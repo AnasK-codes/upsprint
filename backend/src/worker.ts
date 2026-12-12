@@ -7,7 +7,10 @@ import { startWorkerMetricSampling } from "./queues/workerMetrics.js";
 import { closeDb } from "./config/db.js";
 import { closeRedis } from "./config/redis.js";
 import { startAccountTaskDispatcher } from "./queues/accountTasks.js";
-import { closeQueues } from "./queues/index.js";
+import { usesRedisLeaderboard } from "./leaderboard/boards.js";
+import { redisLeaderboardStore } from "./leaderboard/redisStore.js";
+import { LEADERBOARD_QUEUE } from "./queues/config.js";
+import { closeQueues, getQueue } from "./queues/index.js";
 import { registerSchedules } from "./queues/scheduler.js";
 import { reconcileBreakerPauses, startWorkers } from "./queues/workers.js";
 import logger from "./utils/logger.js";
@@ -25,6 +28,11 @@ const HEALTH_PORT = Number(process.env.WORKER_HEALTH_PORT) || 4001;
 await reconcileBreakerPauses();
 const handle = startWorkers();
 if (process.env.BENCH_WORKER_NO_SCHEDULE !== "true") await registerSchedules();
+if (usesRedisLeaderboard() && !await redisLeaderboardStore()) {
+  await getQueue(LEADERBOARD_QUEUE).add("rebuild", {}, {
+    jobId: "redis-initial-reconcile", removeOnComplete: true, removeOnFail: true,
+  });
+}
 const stopAccountTasks = startAccountTaskDispatcher();
 logger.info("Worker started");
 

@@ -1,0 +1,70 @@
+{
+  "users": 1000,
+  "reconcileMs": 86.02104099999997,
+  "projection": {
+    "runs": [
+      {
+        "userId": 1,
+        "m8UserMs": 7.027082999993581,
+        "m11VisibleMs": 38.35358300000371
+      },
+      {
+        "userId": 2,
+        "m8UserMs": 4.842749999996158,
+        "m11VisibleMs": 33.73124999999709
+      },
+      {
+        "userId": 3,
+        "m8UserMs": 3.9974589999910677,
+        "m11VisibleMs": 34.35874999999942
+      }
+    ],
+    "m8UserMedianMs": 4.842749999996158,
+    "m11MedianMs": 34.35874999999942,
+    "m11MaxMs": 38.35358300000371
+  },
+  "sse": {
+    "holdMs": 20000,
+    "requestConcurrency": 4,
+    "p95BudgetMs": 100,
+    "stages": [
+      {
+        "streams": 0,
+        "lost": 0,
+        "successfulReads": 31268,
+        "failures": 0,
+        "requestsPerSecond": 1563,
+        "p95Ms": 3.86,
+        "withinBudget": true
+      },
+      {
+        "streams": 100,
+        "lost": 0,
+        "successfulReads": 34923,
+        "failures": 0,
+        "requestsPerSecond": 1746,
+        "p95Ms": 3.66,
+        "withinBudget": true
+      },
+      {
+        "streams": 250,
+        "lost": 0,
+        "successfulReads": 37995,
+        "failures": 0,
+        "requestsPerSecond": 1900,
+        "p95Ms": 2.75,
+        "withinBudget": true
+      },
+      {
+        "streams": 500,
+        "lost": 0,
+        "successfulReads": 35816,
+        "failures": 0,
+        "requestsPerSecond": 1791,
+        "p95Ms": 3,
+        "withinBudget": true
+      }
+    ],
+    "largestPassingLevel": 500
+  }
+}

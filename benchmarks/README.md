@@ -134,3 +134,30 @@ For SQL-only checks, start and migrate a benchmark database, build the backend,
 then seed and use **scripts/explain.ts** and **scripts/table-sizes.ts**. The
 [recorded Phase 3 sample](../docs/adr/0001-postgres-monthly-partitions.md) uses
 120 users and 90 days at one snapshot per day.
+
+### Phase 4 comparison
+
+Capture three complete Redis runs and three SQL controls at each tier on the same committed
+build. Use the same seed and machine settings for both backends. For 100,000 users, use the
+same reduced-history seed on both sides.
+
+```bash
+ANCHOR=2026-11-12 LEADERBOARD_BACKEND=redis ./benchmarks/run-all.sh phase4-redis-r1 1000
+ANCHOR=2026-11-12 LEADERBOARD_BACKEND=sql BENCH_READ_ONLY=1 ./benchmarks/run-all.sh phase4-sql-r1 1000
+python3 benchmarks/scripts/phase4-report.py --write
+```
+
+Repeat with `r2`, `r3`, and the remaining sizes. Where historical seeds are available,
+match their anchor and history settings. The report links raw data, flags regressions and
+errors, and draws the M1 p95 chart when at least two sizes have comparable medians.
+
+With an isolated benchmark API and worker running in Redis mode,
+`node benchmarks/scripts/phase4-projection.mjs` measures M8 incremental writes and the
+database-commit-to-HTTP portion of M11. It restores the sample scores after measurement.
+
+The SSE probe is independent of k6. Run it against an isolated API instance. The default
+probe uses four concurrent leaderboard readers and a provisional 100 ms p95 budget.
+
+```bash
+node benchmarks/scripts/sse-capacity.mjs http://localhost:4000 0,100,250,500
+```

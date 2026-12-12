@@ -166,6 +166,7 @@ model AccountQueueTask {
   accountId Int?
   platform  String?
   requestId String?
+  projectionOnly Boolean @default(false)
   createdAt DateTime @default(now())
 }
 

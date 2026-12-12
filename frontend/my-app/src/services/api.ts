@@ -1,9 +1,10 @@
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export interface LeaderboardEntry {
   id: number;
   rank: number;
+  position?: number;
   score?: number;
   scoreType?: "normalized" | "leetcode" | "codeforces" | "codechef";
   currentStreak?: number;
@@ -17,6 +18,29 @@ export interface LeaderboardEntry {
     branch: string | null;
     accounts?: LinkedAccount[];
   };
+}
+
+export type GroupMetric = "score" | "activity_7d" | "activity_today" | "leetcode_streak" | "total_solved" | "contest_rating";
+type BoardFilters = { batch?: string; branch?: string; platform?: string };
+type BoardPage = { data: LeaderboardEntry[]; page: number; limit: number; nextCursor: string | null };
+
+function boardParams(filters?: BoardFilters) {
+  const params = new URLSearchParams();
+  if (filters?.batch && filters.batch !== "All") params.set("batch", filters.batch);
+  if (filters?.branch && filters.branch !== "All") params.set("branch", filters.branch);
+  if (filters?.platform) params.set("platform", filters.platform);
+  return params;
+}
+
+function getBoardPage(path: string, page: number, limit: number, filters?: BoardFilters, signal?: AbortSignal) {
+  const params = boardParams(filters);
+  params.set("page", String(page));
+  params.set("limit", String(limit));
+  return request<BoardPage>(`${path}?${params}`, { signal });
+}
+
+export function openLeaderboardStream(params: URLSearchParams) {
+  return new EventSource(`${API_BASE}/leaderboard/stream?${params}`, { withCredentials: true });
 }
 
 export type AccountSyncStatus = "PENDING_SYNC" | "OK" | "FAILED";
@@ -138,69 +162,21 @@ export const api = {
   getTopLeaderboard: (n = 10) =>
     request<LeaderboardEntry[]>(`/leaderboard/top/${n}`),
 
-  getLeaderboard: (
-    page = 1,
-    limit = 50,
-    filters?: { batch?: string; branch?: string; platform?: string }
-  ) => {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
-    });
-    if (filters?.batch && filters.batch !== "All")
-      params.append("batch", filters.batch);
-    if (filters?.branch && filters.branch !== "All")
-      params.append("branch", filters.branch);
-    if (filters?.platform && filters.platform !== "All")
-      params.append("platform", filters.platform);
+  getLeaderboard: (page = 1, limit = 50, filters?: BoardFilters, signal?: AbortSignal) =>
+    getBoardPage("/leaderboard", page, limit, filters, signal),
 
-    return request<{ data: LeaderboardEntry[]; page: number; limit: number }>(
-      `/leaderboard?${params.toString()}`
-    );
+  getLeetCodeLeaderboard: (page = 1, limit = 50, filters?: BoardFilters, signal?: AbortSignal) =>
+    getBoardPage("/leaderboard/leetcode", page, limit, filters, signal),
+
+  getDailyActivityLeaderboard: (page = 1, limit = 50, filters?: BoardFilters, signal?: AbortSignal) =>
+    getBoardPage("/leaderboard/daily-activity", page, limit, filters, signal),
+
+  getUserRank: (userId: number, filters?: BoardFilters & { board?: "score" | "streak"; around?: number }) => {
+    const params = boardParams(filters);
+    if (filters?.board) params.set("board", filters.board);
+    if (filters?.around !== undefined) params.set("around", String(filters.around));
+    return request<LeaderboardEntry & { around?: LeaderboardEntry[] }>(`/leaderboard/user/${userId}?${params}`);
   },
-
-  getLeetCodeLeaderboard: (
-    page = 1,
-    limit = 50,
-    filters?: { batch?: string; branch?: string }
-  ) => {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
-    });
-    if (filters?.batch && filters.batch !== "All")
-      params.append("batch", filters.batch);
-    if (filters?.branch && filters.branch !== "All")
-      params.append("branch", filters.branch);
-
-    return request<{ data: LeaderboardEntry[]; page: number; limit: number }>(
-      `/leaderboard/leetcode?${params.toString()}`
-    );
-  },
-
-  getDailyActivityLeaderboard: (
-    page = 1,
-    limit = 50,
-    filters?: { batch?: string; branch?: string; platform?: string }
-  ) => {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
-    });
-    if (filters?.batch && filters.batch !== "All")
-      params.append("batch", filters.batch);
-    if (filters?.branch && filters.branch !== "All")
-      params.append("branch", filters.branch);
-    if (filters?.platform)
-      params.append("platform", filters.platform);
-
-    return request<{ data: LeaderboardEntry[]; page: number; limit: number }>(
-      `/leaderboard/daily-activity?${params.toString()}`
-    );
-  },
-
-  getUserRank: (userId: number) =>
-    request<LeaderboardEntry>(`/leaderboard/user/${userId}`),
 
   getProfile: () => request<UserProfile>("/users/me"),
 
@@ -255,13 +231,9 @@ export const api = {
   getGroupMembers: (groupId: number) =>
     request<GroupMember[]>(`/groups/${groupId}/members`),
 
-  getGroupLeaderboard: (
-    groupId: number,
-    page = 1,
-    limit = 50,
-    metric: "score" | "activity_7d" | "activity_today" | "leetcode_streak" | "total_solved" | "contest_rating" = "score"
-  ) =>
-    request<{ data: LeaderboardEntry[]; page: number; limit: number }>(
-      `/groups/${groupId}/leaderboard?page=${page}&limit=${limit}&metric=${metric}`
-    ),
+  getGroupLeaderboard: (groupId: number, page = 1, limit = 50, metric: GroupMetric = "score", signal?: AbortSignal) =>
+    request<BoardPage>(`/groups/${groupId}/leaderboard?page=${page}&limit=${limit}&metric=${metric}`, { signal }),
+
+  getMyGroupRank: (groupId: number, metric: GroupMetric) =>
+    request<LeaderboardEntry>(`/groups/${groupId}/leaderboard/me?metric=${metric}`),
 };

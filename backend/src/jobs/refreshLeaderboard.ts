@@ -1,9 +1,13 @@
 import { refreshActivityAfterAccountChange } from "./activityProjection.js";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
 import { currentStatsJoin } from "../services/platformStatsRead.js";
 import { computeScore } from "../services/leaderboard.service.js";
-import { invalidateLeaderboard } from "../utils/cache.js";
+import { invalidateLeaderboard } from "../leaderboard/cache.js";
+import { usesRedisLeaderboard } from "../leaderboard/boards.js";
+import { projectLeaderboardUser } from "../leaderboard/projection.js";
+import { publishBoardEvent } from "../leaderboard/events.js";
+import { getConnectedRedis } from "../config/redis.js";
 
 export const PLATFORM_WEIGHTS: Record<string, number> = {
   codeforces: 0.6,
@@ -11,9 +15,14 @@ export const PLATFORM_WEIGHTS: Record<string, number> = {
   codechef: 0.6,
 };
 
-/** Serialize score changes with the scheduled full rebuild across all replicas. */
-export async function lockLeaderboard(tx: Prisma.TransactionClient) {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(43214321)`;
+/** Let independent user updates run concurrently while excluding durable reconciliation. */
+export async function lockLeaderboard(tx: Prisma.TransactionClient, userId?: number) {
+  if (userId === undefined || !usesRedisLeaderboard()) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(43214321)`;
+    return;
+  }
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(43214321)`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(43214324, ${userId}::int)`;
 }
 
 export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, userId: number, rerank = false) {
@@ -21,7 +30,7 @@ export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, user
     SELECT ps.rating, a.platform
     FROM "LinkedAccount" a
     ${currentStatsJoin}
-    WHERE a."userId" = ${userId}`;
+    WHERE a."userId" = ${userId} ORDER BY a.platform, ps.rating`;
 
   const changed = snapshots.length === 0
     ? (await tx.leaderboard.deleteMany({ where: { userId } })).count
@@ -33,24 +42,32 @@ export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, user
       SET score = EXCLUDED.score, "updatedAt" = CURRENT_TIMESTAMP
       WHERE "Leaderboard".score IS DISTINCT FROM EXCLUDED.score`;
 
-  if (changed || rerank) {
-    await tx.$executeRaw`
-      WITH ranks AS (
-        SELECT l.id, RANK() OVER (ORDER BY l.score DESC)::int AS rank
-        FROM "Leaderboard" l JOIN "User" u ON u.id = l."userId"
-        WHERE u."leaderboardVisibility" = 'GLOBAL_AND_GROUPS'
-      )
-      UPDATE "Leaderboard" l SET rank = COALESCE(r.rank, 0)
-      FROM "Leaderboard" current LEFT JOIN ranks r ON current.id = r.id
-      WHERE l.id = current.id AND l.rank IS DISTINCT FROM COALESCE(r.rank, 0)`;
-  }
+  if (!usesRedisLeaderboard() && (changed || rerank)) await rerankLeaderboard(tx);
 }
 
-export async function refreshUserLeaderboard(userId: number) {
-  await prisma.$transaction(async (tx) => {
-    await lockLeaderboard(tx);
+export async function rerankLeaderboard(tx: Prisma.TransactionClient) {
+  await tx.$executeRaw`
+    WITH ranks AS (
+      SELECT l.id, RANK() OVER (ORDER BY round(l.score * 420) DESC)::int AS rank
+      FROM "Leaderboard" l JOIN "User" u ON u.id = l."userId"
+      WHERE u."leaderboardVisibility" = 'GLOBAL_AND_GROUPS'
+    )
+    UPDATE "Leaderboard" l SET rank = COALESCE(r.rank, 0)
+    FROM "Leaderboard" current LEFT JOIN ranks r ON current.id = r.id
+    WHERE l.id = current.id AND l.rank IS DISTINCT FROM COALESCE(r.rank, 0)`;
+}
+
+export async function refreshUserLeaderboard(userId: number, projectionOnly = false) {
+  if (!projectionOnly) await prisma.$transaction(async (tx) => {
+    await lockLeaderboard(tx, userId);
     await refreshActivityAfterAccountChange(tx, userId);
     await refreshLeaderboardEntry(tx, userId, true);
   }, { timeout: 120_000, maxWait: 10_000 });
-  await invalidateLeaderboard();
+  if (!process.env.REDIS_URL) return;
+  if (usesRedisLeaderboard()) await projectLeaderboardUser(userId);
+  else {
+    await invalidateLeaderboard();
+    await publishBoardEvent(await getConnectedRedis(), { type: "refresh", family: "all" });
+  }
+  await publishBoardEvent(await getConnectedRedis(), { type: "account-refresh", family: `user:${userId}` });
 }

@@ -63,7 +63,7 @@ We use `node-cron` to schedule background tasks:
 
 To ensure sub-100ms response times:
 
-- **In-Memory Cache**: Simple map-based cache (`utils/cache.ts`) for hot endpoints like `/leaderboard`.
+- **Leaderboard cache**: Each API replica uses versioned Redis pages and HTTP revalidation for public boards.
 - **TTL**: Cache entries have a short Time-To-Live (e.g., 60 seconds) to balance freshness and load.
 - **Invalidation**: Cache is automatically cleared after a leaderboard rebuild.
 

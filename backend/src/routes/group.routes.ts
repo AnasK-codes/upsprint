@@ -1,13 +1,16 @@
+import { LeaderboardService } from "../leaderboard/service.js";
+import type { GroupMetric } from "../leaderboard/boards.js";
+import { bypassCache, sendLeaderboard } from "../leaderboard/cache.js";
+import { boardReadError } from "./leaderboard.routes.js";
 import logger from "../utils/logger.js";
 
 import { Router } from "express";
 import prisma from "../config/db.js";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, type AuthRequest } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import { createGroupBody, joinGroupBody, groupIdParams, groupLeaderboardQuery } from "../validation/schemas.js";
 import {
   getUserGroups,
-  getGroupLeaderboard,
   createGroup,
   joinGroup,
   leaveGroup,
@@ -15,6 +18,12 @@ import {
 } from "../services/group.service.js";
 
 const router = Router();
+
+async function isMember(userId: number, groupId: number) {
+  return Boolean(await prisma.groupMember.findUnique({
+    where: { userId_groupId: { userId, groupId } }, select: { id: true },
+  }));
+}
 
 /**
  * GET /groups/me
@@ -133,41 +142,47 @@ router.get("/:groupId/members", authenticate, validate({ params: groupIdParams }
   }
 });
 
+router.get("/:groupId/leaderboard/me", authenticate,
+  validate({ params: groupIdParams, query: groupLeaderboardQuery }), async (req: AuthRequest, res) => {
+    res.set("Cache-Control", "private, no-store");
+    try {
+      const groupId = Number(req.params.groupId);
+      if (!await isMember(req.userId!, groupId)) {
+        return res.status(403).json({ message: "You are not a member of this group" });
+      }
+      const metric = req.query.metric as GroupMetric;
+      const rank = await LeaderboardService.getRank({ kind: "group", groupId, metric }, req.userId!);
+      return rank ? res.json(rank) : res.status(404).json({ message: "User not ranked in this group" });
+    } catch (error) {
+      return boardReadError(error, res);
+    }
+  });
+
 /**
  * GET /groups/:groupId/leaderboard
  * Fetch leaderboard for a specific group
  */
-router.get("/:groupId/leaderboard", authenticate, validate({ params: groupIdParams, query: groupLeaderboardQuery }), async (req: any, res) => {
+router.get("/:groupId/leaderboard", authenticate, validate({ params: groupIdParams, query: groupLeaderboardQuery }), async (req: AuthRequest, res) => {
   try {
     const groupId = Number(req.params.groupId);
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(100, Number(req.query.limit) || 50);
-    const metric = req.query.metric as "score" | "activity_7d" | "leetcode_streak" | "total_solved" | "contest_rating" || "score";
+    const metric = req.query.metric as GroupMetric;
+    const cursor = req.query.cursor as string | undefined;
+    res.set("Cache-Control", "private, no-store");
 
     if (isNaN(groupId)) {
       return res.status(400).json({ message: "Invalid group ID" });
     }
 
-    // Check membership
-    const membership = await prisma.groupMember.findUnique({
-      where: {
-        userId_groupId: {
-          userId: req.userId!,
-          groupId,
-        },
-      },
-    });
-
-    if (!membership) {
+    if (!await isMember(req.userId!, groupId)) {
       return res.status(403).json({ message: "You are not a member of this group" });
     }
 
-    const data = await getGroupLeaderboard(groupId, page, limit, metric);
-
-    res.json({ page, limit, data });
+    const result = await LeaderboardService.getPage({ kind: "group", groupId, metric }, page, limit, cursor, bypassCache(req));
+    return sendLeaderboard(req, res, result, true);
   } catch (err) {
-    logger.error("GET /groups/:groupId/leaderboard error:", { error: err });
-    res.status(500).json({ message: "Internal server error" });
+    return boardReadError(err, res);
   }
 });
 

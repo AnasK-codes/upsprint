@@ -1,9 +1,30 @@
-import type { AccountQueueTask } from "@prisma/client";
+import type { AccountQueueTask, Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
 import { isPlatform } from "../platforms/index.js";
+import { getContext } from "../utils/requestContext.js";
 import logger from "../utils/logger.js";
 import { getQueue } from "./index.js";
 import { LEADERBOARD_QUEUE, syncQueueName } from "./config.js";
+
+export function queueLeaderboardProjection(tx: Prisma.TransactionClient, userId: number) {
+  if (!process.env.REDIS_URL) return;
+  return tx.accountQueueTask.create({ data: { userId, requestId: getContext()?.requestId, projectionOnly: true } });
+}
+
+export async function publishSoon(task: AccountQueueTask) {
+  if (!process.env.REDIS_URL) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      publishAccountTask(task),
+      new Promise<void>((resolve) => { timer = setTimeout(resolve, 100); }),
+    ]);
+  } catch (error) {
+    logger.warn("Immediate account task publication failed", { taskId: task.id, error });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function publishAccountTask(task: AccountQueueTask): Promise<void> {
   const options = { jobId: `account-change-${task.id}`, priority: 1 };
@@ -13,7 +34,7 @@ export async function publishAccountTask(task: AccountQueueTask): Promise<void> 
       "sync", { accountId: task.accountId, requestId }, options
     );
   } else {
-    await getQueue(LEADERBOARD_QUEUE).add("refresh-user", { userId: task.userId, requestId }, options);
+    await getQueue(LEADERBOARD_QUEUE).add("refresh-user", { userId: task.userId, requestId, projectionOnly: task.projectionOnly }, options);
   }
   await prisma.accountQueueTask.deleteMany({ where: { id: task.id } });
 }

@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import LeaderboardQueryProvider from "./LeaderboardQueryProvider";
 import LeaderboardClient from "./LeaderboardClient";
 
 export const metadata: Metadata = {
@@ -13,7 +14,9 @@ import Loading from "@/components/Loading";
 export default function LeaderboardPage() {
   return (
     <Suspense fallback={<Loading />}>
-      <LeaderboardClient />
+      <LeaderboardQueryProvider>
+        <LeaderboardClient />
+      </LeaderboardQueryProvider>
     </Suspense>
   );
 }

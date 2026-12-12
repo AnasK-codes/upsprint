@@ -8,7 +8,7 @@ describe("GET /leaderboard", () => {
   it("returns an empty page when nobody is ranked", async () => {
     const res = await request(app).get("/leaderboard");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ page: 1, limit: 50, data: [] });
+    expect(res.body).toEqual({ page: 1, limit: 50, data: [], nextCursor: null });
   });
 
   it("lists ranked users and hides users who opted out", async () => {

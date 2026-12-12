@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useEffectEvent, useState, useRef, memo, useCallback } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/useToast";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { api, LeaderboardEntry, Group } from "@/services/api";
+import { api, ApiError, openLeaderboardStream, type GroupMetric, type Group } from "@/services/api";
 import LeaderboardTable from "@/components/LeaderboardTable";
 import Skeleton from "@/components/Skeleton";
 import dynamic from "next/dynamic";
@@ -20,7 +23,6 @@ const GroupDetails = dynamic(() => import("@/components/GroupDetails"));
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Plus, Users } from "lucide-react";
 import { AuroraBackground } from "@/components/AuroraBackground";
-import { memo, useCallback } from "react";
 
 const BATCH_OPTIONS = [
   "All",
@@ -50,13 +52,7 @@ export default function LeaderboardPage() {
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
-  const [metric, setMetric] = useState<
-    | "score"
-    | "activity_7d"
-    | "leetcode_streak"
-    | "total_solved"
-    | "contest_rating"
-  >("score");
+  const [metric, setMetric] = useState<GroupMetric>("score");
 
   const [filters, setFilters] = useState({
     batch: searchParams.get("batch") || "All",
@@ -64,13 +60,42 @@ export default function LeaderboardPage() {
     platform: searchParams.get("platform") || "All",
   });
 
-  const [data, setData] = useState<LeaderboardEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [showWelcome, setShowWelcome] = useState(false);
   const [showGroupModal, setShowGroupModal] = useState(false);
+  const [jumping, setJumping] = useState(false);
   const pageSize = 20;
+  const { user } = useAuth();
+  const userId = user?.id;
+  const { info } = useToast();
+  const queryClient = useQueryClient();
+  const platform = filters.platform.toLowerCase();
+  const family = activeTab === "groups" ? selectedGroupId && userId ? `group:${selectedGroupId}` : null
+    : activeTab === "daily" ? "streak"
+      : activeTab === "leetcode" || platform !== "all" ? "platform" : "global";
+  const streamBoard = family === "streak" ? `streak:${platform}`
+    : family === "platform" ? `platform:${activeTab === "leetcode" ? "leetcode" : platform}`
+      : family;
+  const boardKey = streamBoard && !streamBoard.startsWith("group:")
+    ? streamBoard + (filters.batch === "All" ? "" : `:batch:${filters.batch}`) +
+      (filters.branch === "All" ? "" : `:branch:${filters.branch}`)
+    : streamBoard;
+  const scope = JSON.stringify([boardKey, activeTab, activeTab === "groups" ? [metric, userId] : null]);
+
+  const result = useQuery({
+    queryKey: ["leaderboard", scope, page],
+    enabled: Boolean(family),
+    queryFn: ({ signal }) => {
+      if (activeTab === "daily") return api.getDailyActivityLeaderboard(page, pageSize, filters, signal);
+      if (activeTab === "leetcode") return api.getLeetCodeLeaderboard(page, pageSize, filters, signal);
+      if (activeTab === "groups" && selectedGroupId) return api.getGroupLeaderboard(selectedGroupId, page, pageSize, metric, signal);
+      return api.getLeaderboard(page, pageSize, filters, signal);
+    },
+    placeholderData: (previous, query) => query?.queryKey[1] === scope ? keepPreviousData(previous) : undefined,
+  });
+  const data = result.data?.data ?? [];
+  const loading = result.isLoading;
+  const error = result.isError ? "Failed to refresh leaderboard data. Please try again later." : null;
 
   const updateFilters = useCallback(
     (key: keyof typeof filters, value: string) => {
@@ -91,77 +116,86 @@ export default function LeaderboardPage() {
   );
 
   useEffect(() => {
-    // Check for welcome animation
-    const hasWelcomed = sessionStorage.getItem("has_welcomed");
-    if (!hasWelcomed) {
+    if (sessionStorage.getItem("has_welcomed")) return;
+    const timer = setTimeout(() => {
       setShowWelcome(true);
       sessionStorage.setItem("has_welcomed", "true");
-    }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
-    let isMounted = true;
-
-    setLoading(true);
-    setError(null);
-
-    let fetcher;
-    if (activeTab === "leetcode") {
-      // Platform filter doesn't apply to LeetCode tab (it's implicit)
-      const { platform, ...restFilters } = filters;
-      fetcher = api.getLeetCodeLeaderboard(page, pageSize, restFilters);
-    } else if (activeTab === "daily") {
-      fetcher = api.getDailyActivityLeaderboard(page, pageSize, filters);
-    } else if (activeTab === "groups") {
-      if (selectedGroupId) {
-        fetcher = api.getGroupLeaderboard(
-          selectedGroupId,
-          page,
-          pageSize,
-          metric,
-        );
-      } else {
-        // No group selected yet, just resolve empty
-        fetcher = Promise.resolve({ data: [], page: 1, limit: pageSize });
-      }
-    } else {
-      fetcher = api.getLeaderboard(page, pageSize, filters);
-    }
-
-    fetcher
-      .then((res) => {
-        if (isMounted) {
-          setData(res.data);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (isMounted) {
-          console.error("Failed to load leaderboard:", err);
-          setError(
-            "Failed to refresh leaderboard data. Please try again later.",
-          );
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [page, activeTab, filters, selectedGroupId, metric]);
-
-  // Fetch user groups when entering groups tab
   useEffect(() => {
-    if (activeTab === "groups" && groups.length === 0) {
-      api
-        .getUserGroups()
-        .then((res) => {
-          setGroups(res);
-          if (res.length > 0 && !selectedGroupId) {
-            setSelectedGroupId(res[0].id);
-          }
-        })
-        .catch((err) => console.error("Failed to fetch groups", err));
+    if (activeTab !== "groups" || !userId) return;
+    let cancelled = false;
+    api.getUserGroups().then((res) => {
+      if (cancelled) return;
+      setGroups(res);
+      setSelectedGroupId((current) => res.some((group) => group.id === current) ? current : res[0]?.id ?? null);
+    }).catch((error) => console.error("Failed to fetch groups", error));
+    return () => { cancelled = true; };
+  }, [activeTab, userId]);
+
+  const considerOvertake = useEffectEvent((message: MessageEvent<string>) => {
+    const event = JSON.parse(message.data) as {
+      userId: number;
+      name: string | null;
+      changes: Record<string, { before: number | null; after: number | null }>;
+    };
+    const change = boardKey ? event.changes[boardKey] : undefined;
+    const mine = result.isPlaceholderData ? undefined : data.find((row) => row.user.id === userId);
+    if (change && mine && userId !== event.userId && event.name &&
+        change.before !== null && change.after !== null && change.before >= mine.rank && change.after < mine.rank) {
+      info(`${event.name} just overtook you`);
     }
-  }, [activeTab]);
+  });
+
+  useEffect(() => {
+    if (!family) return;
+    const stream = openLeaderboardStream(new URLSearchParams({ family }));
+    let refresh: ReturnType<typeof setTimeout> | undefined;
+    function queueRefresh() {
+      if (refresh) return;
+      refresh = setTimeout(() => {
+        refresh = undefined;
+        void queryClient.invalidateQueries({ queryKey: ["leaderboard", scope] });
+      }, 150);
+    }
+    stream.addEventListener("rank", (message: MessageEvent<string>) => {
+      considerOvertake(message);
+      queueRefresh();
+    });
+    for (const event of ["ready", "refresh", "reset"]) stream.addEventListener(event, queueRefresh);
+    stream.addEventListener("end", () => {
+      stream.close();
+      queueRefresh();
+    });
+    return () => {
+      clearTimeout(refresh);
+      stream.close();
+    };
+  }, [family, queryClient, scope]);
+
+  async function jumpToMyRank() {
+    if (!userId) return;
+    setJumping(true);
+    try {
+      const rank = activeTab === "groups" && selectedGroupId
+        ? await api.getMyGroupRank(selectedGroupId, metric)
+        : await api.getUserRank(userId, {
+            ...filters,
+            platform: activeTab === "leetcode" ? "leetcode" : filters.platform,
+            board: activeTab === "daily" ? "streak" : "score",
+          });
+      if (rank.position) setPage(Math.ceil(rank.position / pageSize));
+      else info("You do not have a rank on this leaderboard yet.");
+    } catch (error) {
+      info(error instanceof ApiError && error.status === 404
+        ? "You do not have a rank on this leaderboard yet."
+        : "Could not look up your rank. Try again.");
+    } finally {
+      setJumping(false);
+    }
+  }
 
   const handleNext = () => setPage((p) => p + 1);
   const handlePrev = () => setPage((p) => Math.max(1, p - 1));
@@ -180,7 +214,7 @@ export default function LeaderboardPage() {
           <p className="font-semibold mb-1">Error Loading Data</p>
           <p className="text-sm">{error}</p>
           <button
-            onClick={() => setPage((p) => p)} // Trigger re-render/fetch
+            onClick={() => void result.refetch()}
             className="mt-4 text-xs font-semibold uppercase tracking-wide bg-white border border-red-200 text-red-600 px-4 py-2 rounded hover:bg-red-50 transition-colors"
           >
             Retry
@@ -337,6 +371,7 @@ export default function LeaderboardPage() {
                       (g) => g.id !== selectedGroupId,
                     );
                     setGroups(updatedGroups);
+                    setPage(1);
                     setSelectedGroupId(
                       updatedGroups.length > 0 ? updatedGroups[0].id : null,
                     );
@@ -346,19 +381,19 @@ export default function LeaderboardPage() {
 
               {/* Metric Selector - Bento Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
-                {[
+                {([
                   { id: "score", label: "Global Score" },
                   { id: "activity_today", label: "Activity (Today)" },
                   { id: "activity_7d", label: "Activity (7d)" },
                   { id: "leetcode_streak", label: "Streak" },
                   { id: "total_solved", label: "Total Solved" },
                   { id: "contest_rating", label: "Rating" },
-                ].map((m) => {
+                ] satisfies { id: GroupMetric; label: string }[]).map((m) => {
                   const isActive = metric === m.id;
                   return (
                     <button
                       key={m.id}
-                      onClick={() => setMetric(m.id as any)}
+                      onClick={() => { setMetric(m.id); setPage(1); }}
                       className={`relative flex items-center justify-center px-4 py-4 rounded-2xl text-sm font-bold transition-all duration-300 outline-none group overflow-hidden ${
                         isActive
                           ? "text-indigo-700 shadow-lg shadow-indigo-500/10 scale-[1.02] ring-1 ring-indigo-500/20"
@@ -410,6 +445,8 @@ export default function LeaderboardPage() {
                 <>
                   <LeaderboardTable
                     rows={data}
+                    viewerId={userId}
+                    key={scope}
                     type={
                       activeTab === "groups"
                         ? metric
@@ -430,6 +467,16 @@ export default function LeaderboardPage() {
                     }
                   />
 
+                  {userId && (
+                    <button
+                      type="button"
+                      onClick={() => void jumpToMyRank()}
+                      disabled={jumping}
+                      className="rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 disabled:opacity-50"
+                    >
+                      {jumping ? "Finding your rank…" : "Jump to my rank"}
+                    </button>
+                  )}
                   <div className="flex items-center justify-between pt-4 border-t border-slate-200/50">
                     <button
                       onClick={handlePrev}
@@ -444,7 +491,7 @@ export default function LeaderboardPage() {
                     </span>
                     <button
                       onClick={handleNext}
-                      disabled={data.length < pageSize}
+                      disabled={result.isPlaceholderData || !result.data?.nextCursor}
                       className="px-4 py-2 text-sm font-medium text-slate-700 bg-white/50 border border-white/60 rounded-xl hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
                     >
                       Next &rarr;
@@ -463,6 +510,7 @@ export default function LeaderboardPage() {
               onGroupJoined={() => {
                 api.getUserGroups().then((res) => {
                   setGroups(res);
+                  setPage(1);
                   if (res.length > 0) {
                     setSelectedGroupId(res[res.length - 1].id);
                   }

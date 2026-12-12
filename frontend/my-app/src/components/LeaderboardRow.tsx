@@ -17,7 +17,7 @@ interface LeaderboardRowProps {
     | "leetcode_streak"
     | "total_solved"
     | "contest_rating";
-  rankChange?: "up" | "down" | "same" | "new";
+  highlighted?: boolean;
 }
 
 import { memo } from "react";
@@ -26,7 +26,7 @@ const LeaderboardRow = memo(function LeaderboardRow({
   entry,
   index,
   type = "score",
-  rankChange = "same",
+  highlighted = false,
 }: LeaderboardRowProps) {
   const isTop3 = entry.rank <= 3;
 
@@ -220,35 +220,12 @@ const LeaderboardRow = memo(function LeaderboardRow({
   return (
     <motion.div
       layout="position"
-      initial={{
-        opacity: 0,
-        backgroundColor: isStreakBroken
-          ? "rgba(248, 250, 252, 0.3)"
-          : entry.rank > 3
-            ? "rgba(255, 255, 255, 0.4)"
-            : "rgba(255, 255, 255, 0)",
-      }}
+      aria-current={highlighted ? "true" : undefined}
+      initial={{ opacity: 0 }}
+      exit={{ opacity: 0 }}
       animate={{
         opacity: isStreakBroken ? 0.7 : 1,
-        y: 0, // Let layout handle position, only animate color/opacity here
-        backgroundColor:
-          rankChange === "up"
-            ? [
-                "rgba(255,255,255,0.6)",
-                "rgba(16, 185, 129, 0.1)",
-                "rgba(255,255,255,0.6)",
-              ]
-            : rankChange === "down"
-              ? [
-                  "rgba(255,255,255,0.6)",
-                  "rgba(239, 68, 68, 0.1)",
-                  "rgba(255,255,255,0.6)",
-                ]
-              : isStreakBroken
-                ? "rgba(248, 250, 252, 0.3)"
-                : entry.rank > 3
-                  ? "rgba(255, 255, 255, 0.4)"
-                  : "rgba(255, 255, 255, 0)",
+        backgroundColor: highlighted ? "rgba(238, 242, 255, 0.9)" : "rgba(255, 255, 255, 0.4)",
       }}
       transition={{
         layout: { duration: 0.3, ease: "easeOut" },

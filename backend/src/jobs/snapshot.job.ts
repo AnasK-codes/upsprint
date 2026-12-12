@@ -7,10 +7,12 @@ import { writeAccountActivity } from "./activityProjection.js";
 import { fetchCodeforcesActivity } from "../services/codeforcesActivity.js";
 import type { SnapshotStats } from "../platforms/types.js";
 import { lockLeaderboard, refreshLeaderboardEntry } from "./refreshLeaderboard.js";
-import { invalidateLeaderboard } from "../utils/cache.js";
+import { queueLeaderboardProjection, publishSoon } from "../queues/accountTasks.js";
+import { publishAccountStatus } from "../leaderboard/events.js";
 
 export interface SnapshotAccount {
   id: number;
+  userId: number;
   platform: string;
   username: string;
   submissionWatermark?: bigint | null;
@@ -41,26 +43,36 @@ export async function syncAccountStats(
     : undefined;
 
   const synced = await prisma.$transaction(async (tx) => {
-    if (refreshLeaderboard) await lockLeaderboard(tx);
-    const accounts = await tx.$queryRaw<Array<{ id: number; userId: number; platform: string; lastSyncedAt: Date | null }>>`
-      SELECT id, "userId", platform, "lastSyncedAt"
+    if (refreshLeaderboard) await lockLeaderboard(tx, account.userId);
+    const accounts = await tx.$queryRaw<Array<{ id: number; userId: number; platform: string; lastSyncedAt: Date | null; syncStatus: string }>>`
+      SELECT id, "userId", platform, "lastSyncedAt", "syncStatus"
       FROM "LinkedAccount" WHERE id = ${account.id} FOR UPDATE`;
     const current = accounts[0];
     if (!current || (current.lastSyncedAt && current.lastSyncedAt > startedAt)) return false;
 
-    await writeAccountActivity(tx, current, stats, submissions);
+    const previous = refreshLeaderboard ? await tx.platformStatsCurrent.findUnique({
+      where: { linkedAccountId: current.id }, select: { rating: true, problemsSolved: true, rankTitle: true },
+    }) : null;
+    const activityChanged = await writeAccountActivity(tx, current, stats, submissions);
     const observedAt = new Date();
     await writePlatformStats(tx, current.id, stats, observedAt);
     await tx.linkedAccount.update({
       where: { id: current.id },
       data: { syncStatus: "OK", lastSyncedAt: observedAt, lastError: null },
     });
-    if (refreshLeaderboard) await refreshLeaderboardEntry(tx, current.userId);
-    return true;
+    const scoreChanged = !previous || previous.rating !== stats.rating;
+    if (refreshLeaderboard && scoreChanged) await refreshLeaderboardEntry(tx, current.userId);
+    const visibleStatsChanged = scoreChanged || previous?.problemsSolved !== stats.problemsSolved ||
+      previous?.rankTitle !== stats.rankTitle;
+    const task = refreshLeaderboard && (visibleStatsChanged || activityChanged)
+      ? await queueLeaderboardProjection(tx, current.userId) : undefined;
+    return { userId: current.userId, statusChanged: current.syncStatus !== "OK", task };
   }, { timeout: 120_000, maxWait: 10_000 });
 
-  if (synced && refreshLeaderboard) await invalidateLeaderboard();
-  if (synced) logger.info("Account snapshot processed", { accountId: account.id });
+  if (!synced) return;
+  if (synced.task) await publishSoon(synced.task);
+  if (synced.statusChanged) await publishAccountStatus(synced.userId, account.id, "OK");
+  logger.info("Account snapshot processed", { accountId: account.id });
 }
 
 /**

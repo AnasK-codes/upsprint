@@ -102,13 +102,19 @@ const limit = z.coerce.number().int().min(1).transform((n) => Math.min(100, n)).
 
 export const paginationQuery = z.object({ page, limit });
 
+const cursor = z.string().max(512).optional();
+
 export const groupLeaderboardQuery = z.object({
+  cursor,
   page,
   limit,
   metric: z.enum(GROUP_METRICS).default("score"),
 });
 
 export const leaderboardFiltersQuery = z.object({
+  cursor,
+  around: z.coerce.number().int().min(0).max(50).optional(),
+  board: z.enum(["score", "streak"]).default("score"),
   page,
   limit,
   batch: z

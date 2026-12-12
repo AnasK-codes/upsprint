@@ -2,6 +2,7 @@ import { Redis } from "ioredis";
 import logger from "../utils/logger.js";
 
 let client: Redis | null = null;
+let connecting: Promise<void> | undefined;
 
 /**
  * Lazily created shared Redis client. Returns null when REDIS_URL is unset
@@ -19,6 +20,7 @@ export function getRedis(): Redis | null {
       enableOfflineQueue: false,
       maxRetriesPerRequest: 1,
       connectTimeout: 2000,
+      commandTimeout: 4000,
     });
     client.on("error", (err: Error) => {
       logger.warn("Redis error", { error: err.message });
@@ -31,7 +33,12 @@ export function getRedis(): Redis | null {
 export async function getConnectedRedis(): Promise<Redis> {
   const c = getRedis();
   if (!c) throw new Error("REDIS_URL is not set");
-  if (c.status === "wait") await c.connect();
+  if (c.status === "ready") return c;
+  if (!connecting && c.status === "wait") {
+    connecting = c.connect().finally(() => { connecting = undefined; });
+  }
+  if (connecting) await connecting;
+  if (String(c.status) !== "ready") throw new Error("Redis is not ready");
   return c;
 }
 

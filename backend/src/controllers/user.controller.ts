@@ -3,33 +3,15 @@ import prisma from "../config/db.js";
 import { AuthRequest } from "../middleware/auth.middleware.js";
 import { VALID_BRANCHES } from "../utils/constants.js";
 import { getAdapter, isPlatform } from "../platforms/index.js";
-import { publishAccountTask } from "../queues/accountTasks.js";
+import { publishSoon, queueLeaderboardProjection } from "../queues/accountTasks.js";
 import { isPermanentError } from "../queues/errors.js";
 import { getContext } from "../utils/requestContext.js";
-import { clearCachePrefix, invalidateLeaderboard } from "../utils/cache.js";
+import { invalidateLeaderboard } from "../leaderboard/cache.js";
 import logger from "../utils/logger.js";
-import type { AccountQueueTask } from "@prisma/client";
 
 const accountStatusSelect = {
   id: true, platform: true, username: true, syncStatus: true, lastSyncedAt: true, lastError: true, activitySupported: true,
 } as const;
-
-async function publishSoon(task: AccountQueueTask) {
-  // Prefer handing the task to Redis before responding. The database copy
-  // remains available to the dispatcher if publication is slow or fails.
-  if (!process.env.REDIS_URL) return;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    await Promise.race([
-      publishAccountTask(task),
-      new Promise<void>((resolve) => { timer = setTimeout(resolve, 100); }),
-    ]);
-  } catch (error) {
-    logger.warn("Immediate account task publication failed", { taskId: task.id, error });
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 export const getProfile = async (req: AuthRequest, res: Response) => {
   try {
@@ -77,7 +59,9 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
 
     const userId = req.userId!;
     const { user, task } = await prisma.$transaction(async (tx) => {
-      const previous = timezone ? await tx.user.findUnique({ where: { id: userId }, select: { timezone: true } }) : null;
+      const previous = await tx.user.findUniqueOrThrow({
+        where: { id: userId }, select: { name: true, batch: true, branch: true, avatarUrl: true, timezone: true },
+      });
       const user = await tx.user.update({
         where: { id: userId },
         data: { name, batch, branch, avatarUrl, timezone },
@@ -87,9 +71,11 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
           accounts: { select: accountStatusSelect },
         },
       });
-      const task = previous && previous.timezone !== timezone
+      const changed = previous.name !== user.name || previous.batch !== user.batch ||
+        previous.branch !== user.branch || previous.avatarUrl !== user.avatarUrl;
+      const task = previous.timezone !== user.timezone
         ? await tx.accountQueueTask.create({ data: { userId, requestId: getContext()?.requestId } })
-        : null;
+        : changed ? await queueLeaderboardProjection(tx, userId) : undefined;
       return { user, task };
     });
     if (task) void publishSoon(task);
@@ -169,7 +155,7 @@ export const disconnectAccount = async (req: AuthRequest, res: Response) => {
       return { status: 200, message: "Account disconnected successfully", task };
     });
     if (result.task) {
-      clearCachePrefix("leaderboard:");
+      await invalidateLeaderboard();
       void publishSoon(result.task);
     }
     res.status(result.status).json({ message: result.message });

@@ -2,7 +2,6 @@ import request from "supertest";
 import prisma from "../src/config/db.js";
 import app from "../src/app.js";
 import { generateToken } from "../src/controllers/auth.controller.js";
-import { clearCachePrefix } from "../src/utils/cache.js";
 
 export { app, prisma };
 
@@ -15,7 +14,7 @@ export async function createUserWithCookie(email = "user@example.test") {
   return { userId: user.id, cookie: `token=${generateToken(user.id)}` };
 }
 
-/** Empty every table (except Prisma's migration table) and the in-memory cache. */
+/** Empty every table (except Prisma's migration table). */
 export async function resetDb() {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
@@ -27,7 +26,6 @@ export async function resetDb() {
     const list = tables.map((t) => `"${t.tablename}"`).join(", ");
     await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
   }
-  clearCachePrefix("leaderboard:");
 }
 
 /** Register a user through the API and return the auth cookie for later requests. */
