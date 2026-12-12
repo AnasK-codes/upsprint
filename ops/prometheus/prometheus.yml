@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 10s
+  scrape_timeout: 5s
+
+scrape_configs:
+  - job_name: upsprint-api
+    authorization:
+      credentials_file: /tmp/upsprint-metrics-token
+    static_configs:
+      - targets: ["api:4000"]
+
+  - job_name: upsprint-worker
+    authorization:
+      credentials_file: /tmp/upsprint-metrics-token
+    dns_sd_configs:
+      - names: ["worker"]
+        type: A
+        port: 4001

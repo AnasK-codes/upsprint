@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import prisma from "../config/db.js";
@@ -37,7 +38,7 @@ export const register = async (req: Request, res: Response) => {
       user: { id: user.id, email: user.email, name: user.name },
     });
   } catch (error) {
-    console.error(error);
+    logger.error("Authentication request failed", { error });
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
@@ -82,7 +83,7 @@ export const login = async (req: Request, res: Response) => {
       }
     });
   } catch (err) {
-    console.error(err);
+    logger.error("Authentication request failed", { error: err });
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -109,7 +110,7 @@ export const exchangeCode = async (req: Request, res: Response) => {
     res.cookie("token", generateToken(user.id), COOKIE_OPTIONS);
     res.json({ message: "Login successful", user });
   } catch (err) {
-    console.error(err);
+    logger.error("Authentication request failed", { error: err });
     res.status(500).json({ message: "Server error" });
   }
 };

@@ -13,7 +13,7 @@ x-api-env: &api-env
   FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
   NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
   ADMIN_EMAILS: ${ADMIN_EMAILS:-admin@example.com}
-  METRICS_TOKEN: ${METRICS_TOKEN:-}
+  METRICS_TOKEN: ${METRICS_TOKEN:-upsprint-local-metrics}
   COOKIE_SAMESITE: ${COOKIE_SAMESITE:-}
   COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
   LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -128,6 +128,45 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        printf '%s' "$$METRICS_TOKEN" > /tmp/upsprint-metrics-token
+        exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=7d
+    environment:
+      METRICS_TOKEN: ${METRICS_TOKEN:-upsprint-local-metrics}
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheusdata:/prometheus
+    depends_on:
+      api:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.3.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
 volumes:
   pgdata:
   redisdata:
+  prometheusdata:
+  grafanadata:

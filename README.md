@@ -126,6 +126,20 @@ REDIS_URL=redis://localhost:6379 node dist/worker.js   # or: docker compose up w
 - Failed jobs retry with exponential backoff and jitter; jobs that exhaust their attempts stay in the queue's failed set (our dead-letter queue). Counts are in `GET /admin/jobs/summary`; a read-only Bull Board is at `/admin/queues` (admin only).
 - With `REDIS_URL` set, API rate limits are shared across replicas through Redis. See `backend/.env.example` for all tunables.
 
+## Account sync and observability
+
+Connecting a platform account validates its handle and returns HTTP `202` with a
+status URL. The profile polls that endpoint while the first sync is pending. The
+worker saves the snapshot and updates the account owner's leaderboard entry.
+Account and leaderboard jobs queued by HTTP requests carry the same `X-Request-Id`
+as the API response and JSON logs.
+
+Docker Compose provisions [Grafana](http://localhost:3001/d/upsprint-phase2)
+and [Prometheus](http://localhost:9090). Grafana uses the `admin` user and the
+password configured by `GRAFANA_ADMIN_PASSWORD`. Prometheus scrapes the API and
+each worker replica with `METRICS_TOKEN`. The dashboard tracks route latency, 5xx
+rate, queue depth, sync outcomes, data freshness, and platform and database latency.
+
 ## Future Improvements
 
 - **Real-time Updates**: WebSocket integration for live leaderboard changes

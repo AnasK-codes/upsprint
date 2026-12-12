@@ -26,7 +26,10 @@ start() {
     saved="$(export -p)"
     set -a; . "$ENV_FILE"; set +a
     eval "$saved" 2>/dev/null || true
-    export DISABLE_CRON=true BENCH_DISABLE_RATE_LIMIT="${BENCH_DISABLE_RATE_LIMIT:-true}"
+    export DISABLE_CRON=true BENCH_DISABLE_RATE_LIMIT="${BENCH_DISABLE_RATE_LIMIT:-true}" BENCH_BYPASS_CACHE=true
+    # server-side limit matching k6's 60 s client timeout, so abandoned requests don't keep queries running
+    case "$DATABASE_URL" in *statement_timeout*) ;; *) DATABASE_URL="${DATABASE_URL}?options=-c%20statement_timeout%3D${BENCH_STATEMENT_TIMEOUT_MS:-60000}";; esac
+    export DATABASE_URL
     nohup node dist/server.js >>"$LOG" 2>&1 &
     echo $! >"$PIDFILE"
   )

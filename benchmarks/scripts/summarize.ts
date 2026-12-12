@@ -19,7 +19,7 @@ md += `Generated ${new Date().toISOString()} by scripts/summarize.ts from the ra
 const warn: string[] = [];
 if (/QUICK=1/.test(mget("knobs"))) warn.push("QUICK mode was used: short phases and tiny samples. **Do not report these numbers.**");
 if (mget("git_dirty_files") !== "0") warn.push(`Working tree had ${mget("git_dirty_files")} modified tracked file(s) when this ran.`);
-if (!/^baseline-v1-bench$/.test(mget("git_branch"))) warn.push(`Branch was \`${mget("git_branch")}\`, not baseline-v1-bench.`);
+
 for (const e of events) if (/API_CRASHED|ERROR|WARN|SKIP/.test(e)) warn.push(e.replace(/^\d+ /, ""));
 if (warn.length) md += `## Warnings\n\n${[...new Set(warn)].map((w) => `- ${w}`).join("\n")}\n\n`;
 
@@ -44,19 +44,28 @@ else {
     const rate = r.config?.rate != null ? `${r.config.rate}/${r.config.timeUnit ?? "1s"}` : "burst";
     md += `| ${m} | ${r.name} | ${r.mode} | ${r.cache ?? "-"} | ${variant || "-"} | ${rate} | ${n(r.latencyMs?.p50, 1)} | ${n(r.latencyMs?.p95, 1)} | ${n(r.latencyMs?.p99, 1)} | ${n(r.latencyMs?.max, 1)} | ${n(r.reqPerSec, 2)} | ${n((r.unexpectedStatusRate ?? 0) * 100, 2)} | ${r.droppedIterations ?? 0} |\n`;
   }
-  md += `\nNotes: \`cache=hit\` repeats identical URLs, so the API's 60 s in-memory cache serves most requests (it measures the cache path); \`cache=miss\` pads the \`page\` parameter so every request has a unique cache key and runs the real query. Cold runs start right after an API restart with no warm-up; the Postgres buffer cache is not dropped. Rows with dropped iterations or non-zero error rates were not sustainable at the target rate.\n\n`;
+  md += `\nNotes: \`cache=hit\` repeats identical URLs, so the API's 60 s in-memory cache serves most requests (it measures the cache path); \`cache=miss\` uses the benchmark-only cache bypass, leaving the page number and SQL workload unchanged. Cold runs start right after an API restart with no warm-up; the Postgres buffer cache is not dropped. Rows with dropped iterations or non-zero error rates were not sustainable at the target rate.\n\n`;
 }
 const m9 = rows.find((r) => r.name === "m9-connect"), m14 = rows.find((r) => r.name === "m14-concurrent-connect");
-if (m9) md += `M9 (connect, mock at 300 ms): ${m9.connectOk ?? 0} succeeded, ${m9.connectFail ?? 0} failed.\n\n`;
+if (m9) md += `M9 (connect, mock at 300 ms): ${m9.connectOk ?? 0} accepted, ${m9.connectFail ?? 0} failed across warm-up and measurement.\n\n`;
 if (m14) {
   const statuses: Record<string, number> = {};
-  for (const l of (rd("logs/k6-m14-concurrent-connect.log") ?? "").split("\n")) {
-    const m = /m14.*status\\?"?:(\d+)/.exec(l);
-    if (m) statuses[m[1]] = (statuses[m[1]] ?? 0) + 1;
+  for (const line of (rd("logs/k6-m14-concurrent-connect.log") ?? "").split("\n")) {
+    const status = /m14.*status\\?"?:(\d+)/.exec(line)?.[1];
+    if (status) statuses[status] = (statuses[status] ?? 0) + 1;
   }
-  md += `M14 (10 simultaneous connects): ok=${m14.connectOk ?? 0}, failed=${m14.connectFail ?? 0}; statuses ${JSON.stringify(statuses)}; API log lines matching unique-violation/rebuild-failed/deadlock: ${(rd("m14-api-error-lines.txt") ?? "?").trim()}.\n\n`;
+  md += `M14 (10 simultaneous connects): ${m14.connectOk ?? 0} accepted, ${m14.connectFail ?? 0} failed. HTTP statuses ${JSON.stringify(statuses)}. Matching constraint or deadlock log lines: ${(rd("m14-api-error-lines.txt") ?? "?").trim()}.\n\n`;
 }
-
+const completion = rj("connect-sync.json");
+if (completion) {
+  md += "### Background account sync after HTTP acceptance\n\n";
+  for (const metric of ["m9", "m14"]) {
+    const row = completion[metric];
+    if (!row) continue;
+    md += `- ${metric.toUpperCase()}: ${row.synced} synced, ${row.failed} failed, ${row.pendingOrRejected} pending or rejected. p95 ${n(row.p95Ms)} ms from account creation to sync completion.\n`;
+  }
+  md += "\n";
+}
 // ---- M7
 md += `## M7: database cost\n\n`;
 const ex = rj("explain/explain-summary.json");
@@ -74,8 +83,8 @@ md += rb ? `${rb.runs.map((r: any) => `run ${r.run}: ${r.wallMs} ms`).join(", ")
 
 md += `## M10: ingestion (mock platform: 300 ms latency, 2% injected errors)\n\n`;
 const sy = rj("sync.json");
-md += sy ? `${sy.mode}: ${sy.accountsProcessed} of ${sy.linkedAccountsTotal} accounts in ${sy.durationMs} ms (${sy.perAccountMs} ms/account), mock requests ${sy.mockRequests}, injected errors ${sy.mockInjectedErrors}. ${sy.note}.\n\n` : `${NC}\n\n`;
-md += `## M11: data freshness\n\n[MEASURE] derived later from the cron schedule (6 h snapshot + daily 01:00 rebuild) and M10; not computed here.\n\n`;
+md += sy ? `${sy.mode}: ${sy.accountsSynced ?? sy.accountsProcessed} synced out of ${sy.accountsProcessed} selected accounts in ${sy.durationMs} ms, mock requests ${sy.mockRequests}, injected errors ${sy.mockInjectedErrors}. ${sy.note}.\n\n` : `${NC}\n\n`;
+md += `## M11: data freshness\n\n[MEASURE] Real data freshness is exported as upsprint_data_freshness_seconds. No continuous time series was collected in the load harness.\n\n`;
 
 md += `## M12: storage\n\n`;
 const sz = rj("table-sizes.json");

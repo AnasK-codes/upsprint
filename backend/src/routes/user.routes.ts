@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { getProfile, updateProfile, connectAccount, disconnectAccount, getAccounts, getUserActivity, updateLeaderboardVisibility } from "../controllers/user.controller.js";
+import { getProfile, updateProfile, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, updateLeaderboardVisibility } from "../controllers/user.controller.js";
 import { updateProfileBody, visibilityBody, connectAccountBody, idParams } from "../validation/schemas.js";
 
 const router = Router();
@@ -20,6 +20,8 @@ router.post("/accounts/connect", authenticate, validate({ body: connectAccountBo
 
 /* DELETE disconnect a coding account */
 router.delete("/accounts/:id", authenticate, validate({ params: idParams }), disconnectAccount);
+
+router.get("/accounts/:id/status", authenticate, validate({ params: idParams }), getAccountStatus);
 
 /* GET connected accounts */
 router.get("/accounts", authenticate, getAccounts);

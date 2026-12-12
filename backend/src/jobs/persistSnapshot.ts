@@ -1,4 +1,4 @@
-import prisma from "../config/db.js";
+import type { Prisma } from "@prisma/client";
 import logger from "../utils/logger.js";
 import type { SnapshotStats } from "../platforms/types.js";
 
@@ -22,7 +22,9 @@ const ONE_DAY_SECS = 86400;
  * - skips every DB write when nothing changed since the last sync,
  * - delta-syncs DailyActivity from the last known activity date.
  */
-export async function persistSnapshot(acc: AccountRef, stats: SnapshotStats): Promise<void> {
+export async function persistSnapshot(
+  tx: Prisma.TransactionClient, acc: AccountRef, stats: SnapshotStats
+): Promise<void> {
   const snapshotData = {
     linkedAccountId: acc.id,
     rating: stats.rating,
@@ -33,7 +35,7 @@ export async function persistSnapshot(acc: AccountRef, stats: SnapshotStats): Pr
 
   const calendar = stats.calendar;
   if (!calendar) {
-    await prisma.platformSnapshot.create({ data: snapshotData });
+    await tx.platformSnapshot.create({ data: snapshotData });
     return;
   }
 
@@ -76,11 +78,18 @@ export async function persistSnapshot(acc: AccountRef, stats: SnapshotStats): Pr
     currentStreak === (acc.currentStreak ?? 0) &&
     totalActiveDays === (acc.totalActiveDays ?? 0);
   if (unchanged) {
-    logger.info(`No changes detected for ${acc.username}, skipping DB writes`);
-    return;
+    const latest = await tx.platformSnapshot.findFirst({
+      where: { linkedAccountId: acc.id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { rating: true, problemsSolved: true },
+    });
+    if (latest && latest.rating === stats.rating && latest.problemsSolved === stats.problemsSolved) {
+      logger.info("No snapshot changes detected", { accountId: acc.id });
+      return;
+    }
   }
 
-  await prisma.platformSnapshot.create({ data: snapshotData });
+  await tx.platformSnapshot.create({ data: snapshotData });
 
   // Delta sync: only upsert days on or after the last known activity day
   // (everything for a new account).
@@ -88,13 +97,13 @@ export async function persistSnapshot(acc: AccountRef, stats: SnapshotStats): Pr
     ? new Date(acc.lastActivityDate).setUTCHours(0, 0, 0, 0)
     : 0;
 
-  const operations = [];
+  const operations: Array<Promise<unknown>> = [];
   for (const [timestampStr, count] of Object.entries(calendar)) {
     const date = new Date(Number(timestampStr) * 1000);
     date.setUTCHours(0, 0, 0, 0);
     if (date.getTime() >= syncFromTime) {
       operations.push(
-        prisma.dailyActivity.upsert({
+        tx.dailyActivity.upsert({
           where: { linkedAccountId_date: { linkedAccountId: acc.id, date } },
           update: { count: Number(count) },
           create: { linkedAccountId: acc.id, date, count: Number(count) },
@@ -104,13 +113,13 @@ export async function persistSnapshot(acc: AccountRef, stats: SnapshotStats): Pr
   }
   const activityRecords = operations.length;
   operations.push(
-    prisma.linkedAccount.update({
+    tx.linkedAccount.update({
       where: { id: acc.id },
       data: { currentStreak, totalActiveDays, lastActivityDate },
-    }) as never
+    })
   );
 
-  await prisma.$transaction(operations);
+  await Promise.all(operations);
   logger.info(
     `Updated streak (${currentStreak}) for ${acc.username} [${activityRecords} activity records synced]`
   );

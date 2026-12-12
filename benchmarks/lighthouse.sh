@@ -30,8 +30,13 @@ fi
 node "$HERE/scripts/first-load-js.mjs" "$FE" "$OUT/first-load-js.json"
 
 # 2. serve it
-(cd "$FE" && NEXT_PUBLIC_API_URL="$API_URL" nohup npx next start -p "$PORT" >"$OUT/next-start.log" 2>&1 & echo $! >"$OUT/next.pid")
-cleanup() { lsof -ti "tcp:$PORT" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null; [ -f "$OUT/next.pid" ] && kill "$(cat "$OUT/next.pid")" 2>/dev/null; return 0; }
+if lsof -ti "tcp:$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "Frontend port $PORT is already in use" >&2; exit 1
+fi
+(cd "$FE" && NEXT_PUBLIC_API_URL="$API_URL" exec node node_modules/next/dist/bin/next start -p "$PORT") >"$OUT/next-start.log" 2>&1 &
+NEXT_PID=$!
+echo "$NEXT_PID" >"$OUT/next.pid"
+cleanup() { kill "$NEXT_PID" 2>/dev/null || true; }
 trap cleanup EXIT
 for _ in $(seq 1 60); do curl -sf "http://localhost:$PORT/" >/dev/null && break; sleep 1; done
 curl -sf "http://localhost:$PORT/" >/dev/null || { echo "next start did not come up; see $OUT/next-start.log" >&2; exit 1; }

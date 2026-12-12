@@ -19,10 +19,16 @@ export interface LeaderboardEntry {
   };
 }
 
+export type AccountSyncStatus = "PENDING_SYNC" | "OK" | "FAILED";
+
 export interface LinkedAccount {
   id: number;
   platform: string;
   username: string;
+  syncStatus?: AccountSyncStatus;
+  lastSyncedAt?: string | null;
+  lastError?: string | null;
+  statusUrl?: string;
 }
 
 export interface UserProfile {
@@ -71,6 +77,12 @@ export interface Activity {
   timestamp: number;
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 async function request<T>(
   url: string,
   options: RequestInit = {}
@@ -89,20 +101,20 @@ async function request<T>(
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || `API error: ${res.status}`);
+    throw new ApiError(errorData.message || `API error: ${res.status}`, res.status);
   }
 
   return res.json();
 }
 
 export const api = {
-  login: (data: any) =>
+  login: (data: { email: string; password: string }) =>
     request<AuthResponse>("/auth/login", {
       method: "POST",
       body: JSON.stringify(data),
     }),
 
-  register: (data: any) =>
+  register: (data: { email: string; password: string; name?: string; batch?: string; branch?: string }) =>
     request<AuthResponse>("/auth/register", {
       method: "POST",
       body: JSON.stringify(data),
@@ -206,6 +218,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ platform, username }),
     }),
+
+  getAccountStatus: (accountId: number, signal?: AbortSignal) =>
+    request<LinkedAccount>(`/users/accounts/${accountId}/status`, { signal }),
 
   disconnectAccount: (accountId: number) =>
     request<{ message: string }>(`/users/accounts/${accountId}`, {

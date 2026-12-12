@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { api, UserProfile } from "../../services/api";
+import { api, ApiError, UserProfile } from "../../services/api";
 import Skeleton from "../../components/Skeleton";
 import ProfileCard from "../../components/ProfileCard";
 import PlatformCard from "../../components/PlatformCard";
@@ -14,7 +14,6 @@ const ActivityTimeline = dynamic(
 );
 import { motion, AnimatePresence } from "framer-motion";
 import { Zap, Lock } from "lucide-react";
-import { useCallback } from "react";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -32,11 +31,7 @@ export default function ProfilePage() {
   const [connectUsername, setConnectUsername] = useState("");
   const [connecting, setConnecting] = useState(false);
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       setLoading(true);
       const data = await api.getProfile();
@@ -54,8 +49,8 @@ export default function ProfilePage() {
               streak: rankData.currentStreak || 0,
             });
           }
-        } catch (e) {
-          // User might not be on leaderboard yet, ignore error
+        } catch {
+          // Newly linked users can be awaiting their first rank.
         }
       }
 
@@ -65,11 +60,8 @@ export default function ProfilePage() {
       } catch (e) {
         console.error("Failed to fetch activity:", e);
       }
-    } catch (err: any) {
-      if (
-        err.message?.includes("401") ||
-        err.message?.includes("Unauthorized")
-      ) {
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
         router.push("/");
       } else {
         setError("Failed to load profile");
@@ -77,7 +69,54 @@ export default function ProfilePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
+
+  useEffect(() => {
+    void fetchProfile();
+  }, [fetchProfile]);
+
+  const pendingAccountIds = user?.accounts
+    .filter((account) => account.syncStatus === "PENDING_SYNC").map((account) => account.id).join(",") ?? "";
+  const profileId = user?.id;
+  const visible = user?.leaderboardVisibility !== "GROUPS_ONLY";
+  useEffect(() => {
+    if (!pendingAccountIds || !profileId) return;
+    const ids = pendingAccountIds.split(",").map(Number);
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      const statuses = await Promise.allSettled(ids.map((id) => api.getAccountStatus(id, controller.signal)));
+      if (controller.signal.aborted) return;
+      const updates = new Map<number, UserProfile["accounts"][number]>();
+      const removed = new Set<number>();
+      statuses.forEach((result, index) => {
+        if (result.status === "fulfilled") updates.set(result.value.id, result.value);
+        else if (result.reason instanceof ApiError && result.reason.status === 404) removed.add(ids[index]);
+      });
+      if (updates.size || removed.size) {
+        setUser((current) => current && ({
+          ...current,
+          accounts: current.accounts.flatMap((account) =>
+            removed.has(account.id) ? [] : [updates.get(account.id) ?? account]
+          ),
+        }));
+      }
+      if (Array.from(updates.values()).some((account) => account.syncStatus === "OK")) {
+        void api.getUserActivity().then((data) => setActivities(data)).catch(() => {});
+        if (visible) {
+          void api.getUserRank(profileId).then((rank) => setStats({
+            rank: rank.rank, score: rank.score ?? 0, streak: rank.currentStreak ?? 0,
+          })).catch(() => {});
+        }
+      }
+      timer = setTimeout(poll, 2_000);
+    };
+    timer = setTimeout(poll, 1_000);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [pendingAccountIds, profileId, visible]);
 
   const handleUpdateProfile = useCallback(
     async (data: Partial<UserProfile>) => {
@@ -115,12 +154,10 @@ export default function ProfilePage() {
         selectedPlatform,
         connectUsername,
       );
-      if (user) {
-        setUser({ ...user, accounts: [...user.accounts, newAccount] });
-      }
+      setUser((current) => current && { ...current, accounts: [...current.accounts, newAccount] });
       setShowConnectModal(false);
-    } catch (err: any) {
-      alert(err.message || "Failed to connect");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to connect");
     } finally {
       setConnecting(false);
     }
@@ -130,12 +167,10 @@ export default function ProfilePage() {
     if (!confirm("Disconnect this account?")) return;
     try {
       await api.disconnectAccount(accountId);
-      if (user) {
-        setUser({
-          ...user,
-          accounts: user.accounts.filter((a) => a.id !== accountId),
-        });
-      }
+      setUser((current) => current && {
+        ...current,
+        accounts: current.accounts.filter((account) => account.id !== accountId),
+      });
     } catch (err) {
       console.error(err);
     }
@@ -153,6 +188,7 @@ export default function ProfilePage() {
       </div>
     );
 
+  if (error) return <p role="alert" className="pt-32 text-center text-red-700">{error}</p>;
   if (!user) return null;
 
   const platforms = ["codeforces", "leetcode", "codechef"];
@@ -179,6 +215,8 @@ export default function ProfilePage() {
                   platform={platform}
                   isConnected={!!account}
                   username={account?.username}
+                  syncStatus={account?.syncStatus}
+                  lastError={account?.lastError}
                   onConnect={() => handleConnectStart(platform)}
                   onDisconnect={() => account && handleDisconnect(account.id)}
                 />
@@ -249,7 +287,7 @@ export default function ProfilePage() {
                     Show my stats only in groups
                   </span>
                   <span className="text-slate-500 text-sm">
-                    Your stats won't appear on public global leaderboards.
+                    Your stats won&apos;t appear on public global leaderboards.
                   </span>
                 </div>
               </label>

@@ -1,3 +1,5 @@
+import { getConnectedRedis, getRedis } from "../config/redis.js";
+import logger from "./logger.js";
 import { LRUCache } from "lru-cache";
 
 /** Upper bound on cached entries; least recently used entries are evicted first. */
@@ -36,4 +38,27 @@ export function clearCachePrefix(prefix: string) {
 
 export function cacheSize() {
   return cache.size;
+}
+
+const LEADERBOARD_CHANNEL = "upsprint:leaderboard:invalidate";
+
+export async function invalidateLeaderboard() {
+  clearCachePrefix("leaderboard:");
+  if (!process.env.REDIS_URL) return;
+  try {
+    await (await getConnectedRedis()).publish(LEADERBOARD_CHANNEL, "invalidate");
+  } catch (error) {
+    logger.warn("Leaderboard cache invalidation could not be broadcast", { error });
+  }
+}
+
+export function subscribeToLeaderboardInvalidations() {
+  const subscriber = getRedis()?.duplicate({ lazyConnect: false, enableOfflineQueue: true });
+  if (!subscriber) return () => {};
+  subscriber.on("error", (error) => logger.warn("Leaderboard cache subscription error", { error }));
+  subscriber.on("ready", () => clearCachePrefix("leaderboard:"));
+  subscriber.on("message", () => clearCachePrefix("leaderboard:"));
+  void subscriber.subscribe(LEADERBOARD_CHANNEL)
+    .catch((error) => logger.warn("Leaderboard cache subscription failed", { error }));
+  return () => subscriber.disconnect();
 }

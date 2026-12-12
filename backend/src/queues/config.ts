@@ -54,6 +54,7 @@ export function platformConfig(platform: PlatformName) {
 }
 
 export const syncQueueName = (p: PlatformName) => `sync-${p}`;
+export const SCHEDULED_PRIORITY = 10;
 export const LEADERBOARD_QUEUE = "leaderboard";
 export const SCHEDULER_QUEUE = "scheduler";
 

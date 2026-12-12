@@ -1,4 +1,7 @@
 import { UnrecoverableError, Worker, type Job } from "bullmq";
+import prisma from "../config/db.js";
+import { jobDuration, jobOutcomes } from "../utils/metrics.js";
+import { withJobContext } from "../utils/requestContext.js";
 import { getConnectedRedis } from "../config/redis.js";
 import logger from "../utils/logger.js";
 import { PLATFORM_NAMES, type PlatformName } from "../platforms/index.js";
@@ -24,14 +27,29 @@ import { runSchedulerTick } from "./scheduler.js";
 
 const breakerKey = (p: PlatformName) => `upsprint:breaker:open:${p}`;
 
-function attachLogging(worker: Worker) {
-  worker.on("error", (err) => logger.error(`[${worker.name}] worker error`, { error: err.message }));
-  worker.on("failed", (job, err) => {
-    const final = job && job.attemptsMade >= (job.opts.attempts ?? 1);
-    logger[final ? "error" : "warn"](`[${worker.name}] job ${job?.id} failed`, {
-      attempt: job?.attemptsMade,
-      final,
-      error: err.message,
+function jobContext(job: Job | undefined, queue: string) {
+  return { jobId: job?.id, queue, requestId: job?.data?.requestId };
+}
+
+function observedJob<T>(job: Job, platform: string, run: () => Promise<T>) {
+  return withJobContext(jobContext(job, job.queueName), async () => {
+    const finish = jobDuration.startTimer({ queue: job.queueName, platform });
+    try {
+      return await run();
+    } finally {
+      finish();
+    }
+  });
+}
+
+function attachLogging(worker: Worker, platform = "none") {
+  worker.on("error", (error) => logger.error("Queue worker error", { queue: worker.name, error }));
+  worker.on("completed", () => jobOutcomes.inc({ queue: worker.name, platform, outcome: "completed" }));
+  worker.on("failed", (job, error) => {
+    const final = error.name === "UnrecoverableError" || Boolean(job && job.attemptsMade >= (job.opts.attempts ?? 1));
+    if (final) jobOutcomes.inc({ queue: worker.name, platform, outcome: "failed" });
+    withJobContext(jobContext(job, worker.name), () => {
+      logger[final ? "error" : "warn"]("Queue job failed", { attempt: job?.attemptsMade, final, error });
     });
   });
 }
@@ -68,19 +86,33 @@ export function createSyncWorker(platform: PlatformName): { worker: Worker; brea
 
   const worker = new Worker(
     syncQueueName(platform),
-    async (job) => {
+    (job) => observedJob(job, platform, async () => {
+      const attemptStartedAt = new Date();
       try {
         const result = await run(job);
         if (!result.neutral) breaker.record(true);
         return result;
-      } catch (err: any) {
-        if (isPermanentError(err)) {
-          throw new UnrecoverableError(err.message); // no retries, straight to failed (DLQ)
+      } catch (error) {
+        const permanent = isPermanentError(error);
+        if (job.data.accountId !== undefined && (permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1))) {
+          await prisma.linkedAccount.updateMany({
+            where: {
+              id: job.data.accountId,
+              OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lte: attemptStartedAt } }],
+            },
+            data: {
+              syncStatus: "FAILED",
+              lastError: permanent ? "Platform account not found." : "Platform sync failed. The next scheduled sync will retry.",
+            },
+          });
+        }
+        if (permanent) {
+          throw new UnrecoverableError(error instanceof Error ? error.message : String(error));
         }
         breaker.record(false);
-        throw err;
+        throw error;
       }
-    },
+    }),
     {
       connection: bullConnection(),
       concurrency: pc.concurrency,
@@ -91,7 +123,7 @@ export function createSyncWorker(platform: PlatformName): { worker: Worker; brea
       },
     }
   );
-  attachLogging(worker);
+  attachLogging(worker, platform);
   return { worker, breaker };
 }
 
@@ -117,11 +149,18 @@ export interface WorkerHandle {
 export function startWorkers(): WorkerHandle {
   const syncs = PLATFORM_NAMES.map((p) => createSyncWorker(p));
 
-  const leaderboard = new Worker(LEADERBOARD_QUEUE, async () => processLeaderboardJob(), {
+  const cfg = getQueueConfig();
+  const leaderboard = new Worker(LEADERBOARD_QUEUE, (job) =>
+    observedJob(job, "none", () => processLeaderboardJob(job)), {
     connection: bullConnection(),
     concurrency: 1,
+    settings: {
+      backoffStrategy: (attemptsMade, type) =>
+        type === BACKOFF_TYPE ? computeBackoff(attemptsMade, cfg.backoffBaseMs, cfg.backoffMaxMs) : 0,
+    },
   });
-  const scheduler = new Worker(SCHEDULER_QUEUE, async () => runSchedulerTick(), {
+  const scheduler = new Worker(SCHEDULER_QUEUE, (job) =>
+    observedJob(job, "none", () => runSchedulerTick()), {
     connection: bullConnection(),
     concurrency: 1,
   });

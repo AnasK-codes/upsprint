@@ -25,10 +25,10 @@ export type LatestSnapshotRow = {
  *
  * This uses a single SQL query to avoid N+1 queries.
  */
-export async function fetchLatestSnapshotsWithAccountUser(): Promise<
+export async function fetchLatestSnapshotsWithAccountUser(db: Prisma.TransactionClient = prisma): Promise<
   LatestSnapshotRow[]
 > {
-  const rows: LatestSnapshotRow[] = await prisma.$queryRaw`
+  const rows: LatestSnapshotRow[] = await db.$queryRaw`
     SELECT
       ps.id,
       ps."linkedAccountId",

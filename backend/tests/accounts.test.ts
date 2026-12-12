@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import { app, prisma, registerUser, resetDb, ORIGIN } from "./helpers.js";
+import { app, prisma, createUserWithCookie, registerUser, resetDb, ORIGIN } from "./helpers.js";
+import { getQueue, closeQueues } from "../src/queues/index.js";
+import { publishAccountTask } from "../src/queues/accountTasks.js";
+import { startWorkers } from "../src/queues/workers.js";
+import { redisUrl, resetQueues, waitFor } from "./queues/helpers.js";
 import { fetchLeetCodeProfile } from "../src/services/leetcode.service.js";
 
 // Platform services are mocked: tests never reach LeetCode, Codeforces or CodeChef.
@@ -13,6 +17,11 @@ const mockedLeetCode = vi.mocked(fetchLeetCodeProfile);
 beforeEach(async () => {
   await resetDb();
   mockedLeetCode.mockReset();
+});
+
+afterEach(async () => {
+  await closeQueues();
+  vi.unstubAllEnvs();
 });
 
 describe("POST /users/accounts/connect", () => {
@@ -44,13 +53,47 @@ describe("POST /users/accounts/connect", () => {
       .set("Origin", ORIGIN)
       .send({ platform: "leetcode", username: "alice" });
 
-    expect(res.status).toBe(201);
-    expect(mockedLeetCode).toHaveBeenCalledWith("alice");
+    expect(res.status).toBe(202);
+    expect(res.body.syncStatus).toBe("PENDING_SYNC");
+    expect(res.headers.location).toBe(res.body.statusUrl);
+    expect(mockedLeetCode).toHaveBeenCalledExactlyOnceWith("alice");
+    expect(await prisma.platformSnapshot.count()).toBe(0);
+    expect(await prisma.leaderboard.count()).toBe(0);
 
-    const list = await request(app).get("/users/accounts").set("Cookie", cookie);
-    expect(list.body).toEqual([expect.objectContaining({ platform: "leetcode", username: "alice" })]);
-    expect(await prisma.platformSnapshot.count()).toBe(1);
-    expect(await prisma.leaderboard.findUnique({ where: { userId } })).not.toBeNull();
+    const other = await createUserWithCookie("other@example.test");
+    expect((await request(app).get(res.body.statusUrl).set("Cookie", other.cookie)).status).toBe(404);
+    const pending = await request(app).get(res.body.statusUrl).set("Cookie", cookie);
+    expect(pending.body.syncStatus).toBe("PENDING_SYNC");
+
+    // The API accepted the account before Redis was available. Recovery publishes the task.
+    vi.stubEnv("REDIS_URL", redisUrl());
+    await resetQueues();
+    const task = await prisma.accountQueueTask.findFirstOrThrow();
+    expect(task.requestId).toBe(res.headers["x-request-id"]);
+    await publishAccountTask(task);
+    const queued = await getQueue("sync-leetcode").getJob(`account-change-${task.id}`);
+    expect(queued?.opts.priority).toBe(1);
+    expect(queued?.data.requestId).toBe(task.requestId);
+
+    const workers = startWorkers();
+    try {
+      await waitFor(async () => {
+        const status = await request(app).get(res.body.statusUrl).set("Cookie", cookie);
+        return status.body.syncStatus === "OK" && status.body.lastSyncedAt;
+      });
+      expect(await prisma.platformSnapshot.count()).toBe(1);
+      const ranked = await prisma.leaderboard.findUniqueOrThrow({ where: { userId } });
+      expect(ranked.rank).toBe(1);
+
+      const removed = await request(app).delete(`/users/accounts/${res.body.id}`)
+        .set("Cookie", cookie).set("Origin", ORIGIN);
+      expect(removed.status).toBe(200);
+      expect(await prisma.platformSnapshot.count()).toBe(0);
+      expect(await prisma.dailyActivity.count()).toBe(0);
+      await waitFor(async () => (await prisma.leaderboard.count()) === 0);
+    } finally {
+      await workers.close();
+    }
   });
 
   it("rolls the account back with 400 when the platform fetch fails", async () => {
@@ -75,9 +118,35 @@ describe("POST /users/accounts/connect", () => {
     const { cookie } = await registerUser();
     const body = { platform: "leetcode", username: "alice" };
 
-    await request(app).post("/users/accounts/connect").set("Cookie", cookie).set("Origin", ORIGIN).send(body);
-    const res = await request(app).post("/users/accounts/connect").set("Cookie", cookie).set("Origin", ORIGIN).send(body);
-
-    expect(res.status).toBe(400);
+    const results = await Promise.all(Array.from({ length: 2 }, () =>
+      request(app).post("/users/accounts/connect").set("Cookie", cookie).set("Origin", ORIGIN).send(body)
+    ));
+    expect(results.map((res) => res.status).sort()).toEqual([202, 400]);
+    expect(await prisma.linkedAccount.count()).toBe(1);
   });
+});
+
+it("exposes a terminal worker failure without removing the accepted account", async () => {
+  mockedLeetCode.mockResolvedValueOnce({
+    username: "alice", totalSolved: 0, easySolved: 0, mediumSolved: 0, hardSolved: 0,
+    rating: null, globalRanking: null, submissionCalendar: {}, raw: {},
+  }).mockRejectedValue(new Error("User not found"));
+  const { cookie } = await createUserWithCookie();
+  const response = await request(app).post("/users/accounts/connect").set("Cookie", cookie)
+    .set("Origin", ORIGIN).send({ platform: "leetcode", username: "alice" });
+  expect(response.status).toBe(202);
+  vi.stubEnv("REDIS_URL", redisUrl());
+  await resetQueues();
+  await publishAccountTask(await prisma.accountQueueTask.findFirstOrThrow());
+  const workers = startWorkers();
+  try {
+    const failed = await waitFor(async () => {
+      const status = await request(app).get(response.body.statusUrl).set("Cookie", cookie);
+      return status.body.syncStatus === "FAILED" && status.body;
+    });
+    expect(failed.lastError).toMatch(/not found/);
+    expect(await prisma.platformSnapshot.count()).toBe(0);
+  } finally {
+    await workers.close();
+  }
 });

@@ -116,3 +116,41 @@ Recorded for the harness validation run (not a benchmark result):
 `run-all.sh` writes `machine.txt` (CPU model, cores, RAM, OS, Node, k6, Postgres version, Docker VM and container limits,
 power state, git SHA/branch/dirty-file count, seed args, all knobs). `summary.md` lists warnings for dirty trees, wrong branch,
 QUICK mode, crashes and skipped steps. Close other apps and run on AC power for reportable runs.
+
+## Harness changes made during the baseline runs (13 Nov 2026)
+
+These change only the harness (no app code) and were made after the three 1k runs.
+
+| Change | Why | Effect on numbers |
+|---|---|---|
+| Seeder inserts all groups before memberships | At 10k the membership batch filled before the group batch, breaking the FK | None: the same RNG sequence, so identical data (verified: 1k checksums unchanged) |
+| Seeder checksum computed per account in batches of 250 accounts and combined in Node (`*_md5_v3`) | v1 (one string over 11.5M rows) was OOM-killed at 10k; v2 (per account, but one query) crashed the Postgres backend at 10k | Checksum values differ in name and format from the 1k runs; data unchanged. `--checksum-only` re-checks a seeded DB |
+| `settle` after every k6 script: cancel queries still running from that script, restart the API | At 10k, abandoned M3 requests kept running in Postgres for minutes and made M4/M5 time out | None when nothing is left running (all 1k scripts); isolates scripts at 10k/100k |
+| API connects with `statement_timeout=60s` (`BENCH_STATEMENT_TIMEOUT_MS`), set in `scripts/api.sh` | Matches k6's 60 s client timeout so abandoned requests stop server-side | A request that would take > 60 s already counts as failed in k6; no effect on successful requests |
+| Each run starts with a fresh DB volume and `fstrim` | Freed blocks stayed inside Colima's disk file; it grew 23 GB and filled the Mac's disk mid-run | None on numbers; prevents disk exhaustion |
+| `disk_guard`: a run stops if the Mac has < 8 GB free (`MIN_FREE_GB`) | Running out of space corrupted the VM's Docker disk (journal aborted, read-only) | Stops a run rather than producing invalid numbers |
+
+The first 10k attempt (13 Nov) is invalid and was discarded: the Mac's disk filled during M6, and M3–M5 were contaminated by
+the M3 backlog described above.
+
+## Phase 2 comparison
+
+The benchmark runner uses a dedicated Postgres and Redis Compose project. It starts
+the worker for mutation and ingestion measurements and disables scheduled ticks
+during the run so they do not compete with the measured jobs.
+
+- The historical baseline accepted M9 and M14 with HTTP 201 after synchronous
+  ingestion and a full rebuild. Phase 2 accepts the same submissions with HTTP 202
+  after handle validation and durable enqueue. The request summary measures that
+  HTTP boundary. `connect-sync.json` measures the worker separately from account
+  creation to a committed snapshot and rank update.
+- Phase 2 bypasses the API cache directly for `CACHE=miss` with a test-only header
+  and an environment gate. The baseline's warm-up and measurement scenarios could
+  reuse padded keys, so its warm-miss rows describe a mixed cache state.
+- M10 submits the historical deterministic account sample to the worker. Its
+  wall-clock measurement includes queueing, batching, configured platform limits
+  and retries. The baseline ran the serial reference path against the same mock
+  latency and error rate.
+- The 1k and 10k runs reuse the recorded baseline seed anchors. The 100k tier
+  uses reduced history (30 days, one snapshot per day). Capture the current
+  request SQL for Phase 2 plans because Step 1.3 changed the ranking queries.

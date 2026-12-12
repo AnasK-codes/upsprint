@@ -12,16 +12,20 @@ import userRoutes from "./routes/user.routes.js";
 import errorHandler from "./middleware/error.middleware.js";
 import { apiLimiter } from "./middleware/rateLimit.middleware.js";
 import adminRoutes from "./routes/admin.routes.js";
-import { getMetricsText } from "./utils/metrics.js";
+import { registry } from "./utils/metrics.js";
 import passport from "passport";
 import oauthRoutes from "./routes/oauth.routes.js";
 import helmet from "helmet";
+import { requestMetrics } from "./middleware/requestMetrics.middleware.js";
+import { requestContext } from "./utils/requestContext.js";
 import healthRoutes from "./routes/health.routes.js";
 import { csrfProtection } from "./middleware/csrf.middleware.js";
 import { requireMetricsToken } from "./middleware/metrics.middleware.js";
 
 const app = express();
 app.set("trust proxy", 1);
+
+app.use(requestContext, requestMetrics);
 
 // Health probes: registered first so they bypass CORS, rate limiting and CSRF.
 app.use(healthRoutes);
@@ -33,7 +37,8 @@ app.use(helmet());
 // CORS configuration
 app.use(cors({
   origin: process.env.FRONTEND_URL || "http://localhost:3000",
-  credentials: true
+  credentials: true,
+  exposedHeaders: ["X-Request-Id", "Location"]
 }));
 
 // Cookie parser
@@ -52,9 +57,9 @@ app.use(apiLimiter);
 app.use(csrfProtection);
 
 // Metrics (token protected; disabled unless METRICS_TOKEN is set)
-app.get("/metrics", requireMetricsToken, (_req, res) => {
-  res.setHeader("Content-Type", "text/plain; version=0.0.4");
-  res.send(getMetricsText());
+app.get("/metrics", requireMetricsToken, async (_req, res) => {
+  res.setHeader("Content-Type", registry.contentType);
+  res.send(await registry.metrics());
 });
 
 // API Routes

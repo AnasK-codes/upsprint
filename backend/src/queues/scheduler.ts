@@ -6,6 +6,7 @@ import { getQueue } from "./index.js";
 import {
   LEADERBOARD_QUEUE,
   SCHEDULER_QUEUE,
+  SCHEDULED_PRIORITY,
   getQueueConfig,
   syncQueueName,
 } from "./config.js";
@@ -39,7 +40,7 @@ export async function enqueueAllSyncs(now: number = Date.now()): Promise<Enqueue
       await getQueue(syncQueueName("codeforces")).add(
         "sync-batch",
         { accountIds: ids, window } satisfies BatchJobData,
-        { jobId: `cf-${window}-${ids[0]}-${ids[ids.length - 1]}`, delay: jitter() }
+        { jobId: `cf-${window}-${ids[0]}-${ids[ids.length - 1]}`, delay: jitter(), priority: SCHEDULED_PRIORITY }
       );
       jobs++;
     }
@@ -71,7 +72,7 @@ export async function enqueueAllSyncs(now: number = Date.now()): Promise<Enqueue
         ids.map((id) => ({
           name: "sync",
           data: { accountId: id, window } satisfies SyncJobData,
-          opts: { jobId: `${id}-${window}`, delay: jitter() },
+          opts: { jobId: `${id}-${window}`, delay: jitter(), priority: SCHEDULED_PRIORITY },
         }))
       );
       jobs += ids.length;

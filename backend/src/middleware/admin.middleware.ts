@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 
 import { Response, NextFunction } from "express";
 import { AuthRequest } from "./auth.middleware.js";
@@ -21,13 +22,13 @@ export const requireAdmin = async (
     });
 
     if (!user || !ADMIN_EMAILS.includes(user.email)) {
-      console.warn(`Unauthorized admin access attempt by User ID ${req.userId} (${user?.email})`);
+      logger.warn("Unauthorized admin access attempt", { userId: req.userId });
       return res.status(403).json({ message: "Forbidden: Admin access required" });
     }
 
     next();
   } catch (error) {
-    console.error("Admin check error:", error);
+    logger.error("Admin check error:", { error: error });
     res.status(500).json({ message: "Internal Server Error" });
   }
 };

@@ -1,0 +1,57 @@
+import { Prisma } from "@prisma/client";
+import prisma from "../config/db.js";
+import { computeScore } from "../services/leaderboard.service.js";
+import { invalidateLeaderboard } from "../utils/cache.js";
+
+export const PLATFORM_WEIGHTS: Record<string, number> = {
+  codeforces: 0.6,
+  leetcode: 0.8,
+  codechef: 0.6,
+};
+
+/** Serialize score changes with the scheduled full rebuild across all replicas. */
+export async function lockLeaderboard(tx: Prisma.TransactionClient) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(43214321)`;
+}
+
+export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, userId: number, rerank = false) {
+  const snapshots = await tx.$queryRaw<Array<{ rating: number | null; platform: string }>>`
+    SELECT latest.rating, a.platform
+    FROM "LinkedAccount" a
+    CROSS JOIN LATERAL (
+      SELECT s.rating FROM "PlatformSnapshot" s
+      WHERE s."linkedAccountId" = a.id
+      ORDER BY s."createdAt" DESC, s.id DESC LIMIT 1
+    ) latest
+    WHERE a."userId" = ${userId}`;
+
+  const changed = snapshots.length === 0
+    ? (await tx.leaderboard.deleteMany({ where: { userId } })).count
+    : await tx.$executeRaw`
+      INSERT INTO "Leaderboard" ("userId", score, rank, "updatedAt")
+      VALUES (${userId}, ${snapshots.reduce((total, row) =>
+          total + computeScore(row.platform, row.rating, PLATFORM_WEIGHTS[row.platform] ?? 1), 0)}, 0, CURRENT_TIMESTAMP)
+      ON CONFLICT ("userId") DO UPDATE
+      SET score = EXCLUDED.score, "updatedAt" = CURRENT_TIMESTAMP
+      WHERE "Leaderboard".score IS DISTINCT FROM EXCLUDED.score`;
+
+  if (changed || rerank) {
+    await tx.$executeRaw`
+      WITH ranks AS (
+        SELECT l.id, RANK() OVER (ORDER BY l.score DESC)::int AS rank
+        FROM "Leaderboard" l JOIN "User" u ON u.id = l."userId"
+        WHERE u."leaderboardVisibility" = 'GLOBAL_AND_GROUPS'
+      )
+      UPDATE "Leaderboard" l SET rank = COALESCE(r.rank, 0)
+      FROM "Leaderboard" current LEFT JOIN ranks r ON current.id = r.id
+      WHERE l.id = current.id AND l.rank IS DISTINCT FROM COALESCE(r.rank, 0)`;
+  }
+}
+
+export async function refreshUserLeaderboard(userId: number) {
+  await prisma.$transaction(async (tx) => {
+    await lockLeaderboard(tx);
+    await refreshLeaderboardEntry(tx, userId, true);
+  }, { timeout: 120_000, maxWait: 10_000 });
+  await invalidateLeaderboard();
+}

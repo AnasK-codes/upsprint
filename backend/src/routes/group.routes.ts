@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 
 import { Router } from "express";
 import prisma from "../config/db.js";
@@ -25,7 +26,7 @@ router.get("/me", authenticate, async (req: any, res) => {
     const groups = await getUserGroups(userId);
     res.json(groups.map((g) => g.group));
   } catch (err) {
-    console.error("GET /groups/me error:", err);
+    logger.error("GET /groups/me error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -52,7 +53,7 @@ router.post("/", authenticate, validate({ body: createGroupBody }), async (req: 
     const group = await createGroup(userId, name, description);
     res.json(group);
   } catch (err) {
-    console.error("POST /groups error:", err);
+    logger.error("POST /groups error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -73,7 +74,7 @@ router.post("/join", authenticate, validate({ body: joinGroupBody }), async (req
     const member = await joinGroup(userId, code);
     res.json(member.group);
   } catch (err: any) {
-    console.error("POST /groups/join error:", err);
+    logger.error("POST /groups/join error:", { error: err });
     if (err.message === "Group not found") {
       return res.status(404).json({ message: "Invalid invite code" });
     }
@@ -96,7 +97,7 @@ router.post("/:groupId/leave", authenticate, validate({ params: groupIdParams })
     await leaveGroup(userId, groupId);
     res.json({ message: "Left group successfully" });
   } catch (err) {
-    console.error("POST /groups/:groupId/leave error:", err);
+    logger.error("POST /groups/:groupId/leave error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -127,7 +128,7 @@ router.get("/:groupId/members", authenticate, validate({ params: groupIdParams }
     const members = await getGroupMembers(groupId);
     res.json(members);
   } catch (err) {
-    console.error("GET /groups/:groupId/members error:", err);
+    logger.error("GET /groups/:groupId/members error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -165,7 +166,7 @@ router.get("/:groupId/leaderboard", authenticate, validate({ params: groupIdPara
 
     res.json({ page, limit, data });
   } catch (err) {
-    console.error("GET /groups/:groupId/leaderboard error:", err);
+    logger.error("GET /groups/:groupId/leaderboard error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });

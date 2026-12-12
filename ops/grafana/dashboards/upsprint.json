@@ -1,0 +1,298 @@
+{
+  "uid": "upsprint-phase2",
+  "title": "UpSprint service health",
+  "tags": [
+    "upsprint"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP latency by route",
+      "description": "Latency percentiles grouped by Express route template and method.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, method, route) (rate(http_request_duration_seconds_bucket{route!~\"/metrics|/healthz|/readyz\"}[$__rate_interval])))",
+          "legendFormat": "{{method}} {{route}} p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, method, route) (rate(http_request_duration_seconds_bucket{route!~\"/metrics|/healthz|/readyz\"}[$__rate_interval])))",
+          "legendFormat": "{{method}} {{route}} p95"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, method, route) (rate(http_request_duration_seconds_bucket{route!~\"/metrics|/healthz|/readyz\"}[$__rate_interval])))",
+          "legendFormat": "{{method}} {{route}} p99"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP server error rate by route",
+      "description": "Share of completed requests returning HTTP 5xx.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "(sum by (method, route) (rate(http_request_duration_seconds_count{status=~\"5..\"}[$__rate_interval])) or 0 * sum by (method, route) (rate(http_request_duration_seconds_count[$__rate_interval]))) / sum by (method, route) (rate(http_request_duration_seconds_count[$__rate_interval]))",
+          "legendFormat": "{{method}} {{route}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Queue depth",
+      "description": "Maximum observed depth across worker replicas for each shared Redis queue.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "max by (queue, state) (upsprint_queue_depth{state=~\"waiting|prioritized|active|delayed\"})",
+          "legendFormat": "{{queue}} {{state}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Sync job success rate",
+      "description": "Share of terminal platform jobs that completed. Codeforces batch jobs count once.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "(sum by (platform) (rate(upsprint_jobs_total{platform!=\"none\",outcome=\"completed\"}[$__rate_interval])) or 0 * sum by (platform) (rate(upsprint_jobs_total{platform!=\"none\"}[$__rate_interval]))) / sum by (platform) (rate(upsprint_jobs_total{platform!=\"none\"}[$__rate_interval]))",
+          "legendFormat": "{{platform}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Data freshness",
+      "description": "Elapsed time since the maximum LinkedAccount.lastSyncedAt. No series when no account has synced.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "min(upsprint_data_freshness_seconds)",
+          "legendFormat": "Latest successful sync"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "External platform latency",
+      "description": "p95 of upstream HTTP calls, including failed attempts.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, platform) (rate(upsprint_external_api_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "{{platform}} p95"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Database query latency",
+      "description": "p95 of SQL durations reported by Prisma, split by API and worker.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (job, le) (rate(upsprint_prisma_query_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "{{job}} p95"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Queue job attempt duration",
+      "description": "p95 duration of each processing attempt, excluding time waiting in the queue.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, queue, platform) (rate(upsprint_job_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "{{queue}} {{platform}} p95"
+        }
+      ]
+    }
+  ]
+}
