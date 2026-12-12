@@ -23,6 +23,10 @@ export DATABASE_URL="postgresql://bench:bench@localhost:5433/upsprint_bench"
 export COMPOSE_PROJECT_NAME="${BENCH_COMPOSE_PROJECT:-upsprint-phase2-bench}"
 export REDIS_URL="redis://127.0.0.1:6383"
 export BENCH_WORKER_NO_SCHEDULE=true WORKER_HEALTH_PORT=4401
+case "$LABEL" in
+  phase4|phase4-redis-*) export LEADERBOARD_BACKEND="${LEADERBOARD_BACKEND:-redis}" ;;
+  *) export LEADERBOARD_BACKEND="${LEADERBOARD_BACKEND:-sql}" ;;
+esac
 export JWT_SECRET="${JWT_SECRET:-bench-secret}"
 EVENTS="$OUT/events.log"
 ev() { echo "$(date +%s) $*" | tee -a "$EVENTS" >&2; }
@@ -87,6 +91,7 @@ command -v k6 >/dev/null || { echo "k6 not installed: brew install k6" >&2; exit
   echo "baseline_v1_sha: $(git -C "$HERE/.." rev-parse baseline-v1 2>/dev/null)"
   echo "git_dirty_files: $(git -C "$HERE/.." status --porcelain -- backend benchmarks frontend | grep -v '^??' | wc -l | tr -d ' ')"
   echo "redis: isolated benchmark Redis at port 6383"
+  echo "leaderboard_backend: $LEADERBOARD_BACKEND"
   echo "seed_anchor: $ANCHOR"; echo "seed_args: ${SEED_ARGS:-}"
   echo "knobs: WARMUP_S=$WARMUP_S DURATION_S=$DURATION_S COLD_DURATION_S=$COLD_DURATION_S G500_DURATION_S=$G500_DURATION_S SYNC_SAMPLE=$SYNC_SAMPLE SYNC_FULL=${SYNC_FULL:-} QUICK=${QUICK:-}"
 } >"$OUT/machine.txt"
@@ -137,12 +142,13 @@ trap 'exit 143' TERM
 psqlb "select pg_stat_statements_reset()" >/dev/null
 ev "PHASE read-start"
 
-# cold: fresh API process (empty in-memory cache, new pool/JIT) right before each script. Postgres buffer cache is NOT dropped.
+# Cold runs start with a fresh API process and connection pool. PostgreSQL and Redis persist across restarts.
 for v in "m1-global|m1-leaderboard-global.js|CACHE=hit" "m1-global|m1-leaderboard-global.js|CACHE=miss" \
          "m2-filtered|m2-leaderboard-filtered.js|CACHE=hit" "m3-p1|m3-leaderboard-platform.js|CACHE=hit PAGE=1" \
          "m3-deep|m3-leaderboard-platform.js|CACHE=hit PAGE=deep" "m4-daily|m4-daily-activity.js|CACHE=hit" "m5-user|m5-user-rank.js|X=1"; do
   IFS='|' read -r n s e <<<"$v"
   api_restart
+  docker compose -f docker-compose.bench.yml exec -T redis redis-cli INCR lb:revision >/dev/null
   k6run "cold-$n-${e//[= ]/_}" "$s" MODE=cold DURATION_S="$COLD_DURATION_S" $e
 done
 
@@ -158,6 +164,11 @@ for v in "m1-global|m1-leaderboard-global.js|CACHE=hit" "m1-global|m1-leaderboar
 done
 k6run "warm-m6-g500" m6-group-leaderboard.js MODE=warm WARMUP_S="$WARMUP_S" DURATION_S="$G500_DURATION_S" GROUP=g500
 ev "PHASE read-end"
+if [ "${BENCH_READ_ONLY:-}" = 1 ]; then
+  npx tsx scripts/summarize.ts "$OUT" >"$OUT/logs/summarize.log" 2>&1 || exit 1
+  ev "wrote $OUT/summary.md"
+  exit 0
+fi
 
 npx tsx scripts/explain.ts "$OUT/explain" --pgss-only >>"$OUT/logs/explain.log" 2>&1 || ev "WARN pgss dump failed"
 npx tsx scripts/explain.ts "$OUT/explain" --capture="$OUT/sql/prisma-queries.jsonl" >>"$OUT/logs/explain.log" 2>&1 || ev "WARN explain failed"
@@ -178,6 +189,9 @@ for _ in $(seq 1 100); do
 done
 curl -sf "http://localhost:$WORKER_HEALTH_PORT/healthz" >/dev/null || { ev "ERROR benchmark worker failed to start"; exit 1; }
 api_restart
+if [ "$LEADERBOARD_BACKEND" = redis ]; then
+  node scripts/phase4-projection.mjs "$OUT/phase4-projection.json" >"$OUT/logs/phase4-projection.log" 2>&1 || ev "WARN leaderboard projection timing failed"
+fi
 k6run "warm-m9-connect" m9-connect.js MODE=warm WARMUP_S="$WARMUP_S" DURATION_S="$DURATION_S" RATE=1
 api_restart
 k6run "m14-concurrent-connect" m14-concurrent-connect.js X=1

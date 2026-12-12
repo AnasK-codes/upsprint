@@ -154,3 +154,24 @@ during the run so they do not compete with the measured jobs.
 - The 1k and 10k runs reuse the recorded baseline seed anchors. The 100k tier
   uses reduced history (30 days, one snapshot per day). Capture the current
   request SQL for Phase 2 plans because Step 1.3 changed the ranking queries.
+
+### Phase 4 leaderboard serving
+
+Compare three full runs per tier on the same build and seed configuration. Set
+`LEADERBOARD_BACKEND=redis` for the full pass and `LEADERBOARD_BACKEND=sql BENCH_READ_ONLY=1`
+for the M1–M6 control. Keep the normal public cache, Redis page cache, and API configuration
+the same across both backends. The cache-miss scenarios bypass the page cache so they
+isolate how each backend computes rankings. An API restart clears its connections and
+JIT state. Redis's shared cache lives outside the API process.
+
+M8 records the wall time for the complete durable-score repair and separate Redis
+reconciliation time. `phase4-projection.json` measures one Redis user projection and
+the delay from a controlled PostgreSQL score change to publication through the durable
+outbox, worker, and rank endpoint. That interval is the downstream component of M11.
+The platform schedule and upstream sync add their own latency. Record the configured
+polling interval and observed queue backlogs when estimating worst-case M11.
+
+The SSE capacity probe uses persistent Node HTTP streams and closed-loop leaderboard GETs.
+It reports the largest tested connection count that met the chosen p95 budget with
+no failed GETs or dropped streams. A run hitting its highest tested level is a lower
+bound on capacity. It uses one API instance and is independent of the k6 scenarios.

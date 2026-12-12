@@ -56,6 +56,7 @@ export async function writeAccountActivity(
   submissionSync: Awaited<ReturnType<typeof fetchCodeforcesActivity>> | undefined
 ) {
   const linkedAccountId = account.id;
+  let changed = false;
   const user = await tx.user.findUniqueOrThrow({
     where: { id: account.userId }, select: { timezone: true },
   });
@@ -76,6 +77,7 @@ export async function writeAccountActivity(
       data: { submissionWatermark: submissionSync.watermark },
     });
 
+    changed = inserted > 0;
     const previous = inserted === 0 ? await tx.platformStatsCurrent.findUnique({
       where: { linkedAccountId }, select: { problemsSolved: true },
     }) : null;
@@ -112,23 +114,36 @@ export async function writeAccountActivity(
     if (calendar.size) {
       const values = Array.from(calendar, ([ms, count]) =>
         Prisma.sql`(${linkedAccountId}, ${new Date(ms)}, ${count}, CURRENT_TIMESTAMP)`);
-      await tx.$executeRaw`
+      const written = await tx.$executeRaw`
         INSERT INTO "DailyActivity" ("linkedAccountId", date, count, "updatedAt")
         VALUES ${Prisma.join(values)}
         ON CONFLICT ("linkedAccountId", date) DO UPDATE
         SET count = EXCLUDED.count, "updatedAt" = EXCLUDED."updatedAt"
         WHERE "DailyActivity".count IS DISTINCT FROM EXCLUDED.count
       `;
+      changed ||= written > 0;
     }
   }
 
   const activitySupported = Boolean(stats.calendar || submissionSync);
   const days = await storedDays(tx, linkedAccountId);
-  await tx.linkedAccount.update({
-    where: { id: linkedAccountId },
-    data: { activitySupported, ...summarizeActivity(days, user.timezone) },
+  const summary = summarizeActivity(days, user.timezone);
+  const before = await tx.linkedAccount.updateMany({
+    where: {
+      id: linkedAccountId,
+      OR: [
+        { activitySupported: { not: activitySupported } },
+        { currentStreak: { not: summary.currentStreak } },
+        { totalActiveDays: { not: summary.totalActiveDays } },
+        ...(summary.lastActivityDate
+          ? [{ lastActivityDate: null }, { lastActivityDate: { not: summary.lastActivityDate } }]
+          : [{ lastActivityDate: { not: null } }]),
+      ],
+    },
+    data: { activitySupported, ...summary },
   });
   await refreshUserActivity(tx, account.userId);
+  return changed || before.count > 0;
 }
 
 /** A profile timezone update or disconnect is applied by the same queued refresh. */

@@ -89,9 +89,9 @@ export async function processCodeforcesBatch(job: Job<BatchJobData>): Promise<Pr
   return { synced, retriedSingly: retrySingly.length };
 }
 
-export async function processLeaderboardJob(job?: Job<{ userId?: number }>): Promise<ProcessResult> {
+export async function processLeaderboardJob(job?: Job<{ userId?: number; projectionOnly?: boolean }>): Promise<ProcessResult> {
   if (job?.name === "refresh-user" && job.data.userId !== undefined) {
-    await refreshUserLeaderboard(job.data.userId);
+    await refreshUserLeaderboard(job.data.userId, job.data.projectionOnly);
     return { refreshed: job.data.userId };
   }
   await rebuildLeaderboard();

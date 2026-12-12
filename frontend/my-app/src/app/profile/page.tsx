@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { api, ApiError, UserProfile } from "../../services/api";
+import { api, ApiError, openLeaderboardStream, UserProfile } from "../../services/api";
 import Skeleton from "../../components/Skeleton";
 import ProfileCard from "../../components/ProfileCard";
 import PlatformCard from "../../components/PlatformCard";
@@ -31,9 +31,9 @@ export default function ProfilePage() {
   const [connectUsername, setConnectUsername] = useState("");
   const [connecting, setConnecting] = useState(false);
 
-  const fetchProfile = useCallback(async () => {
+  const fetchProfile = useCallback(async (showSpinner = true) => {
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       const data = await api.getProfile();
       setUser(data);
       setError(null);
@@ -75,48 +75,22 @@ export default function ProfilePage() {
     void fetchProfile();
   }, [fetchProfile]);
 
-  const pendingAccountIds = user?.accounts
-    .filter((account) => account.syncStatus === "PENDING_SYNC").map((account) => account.id).join(",") ?? "";
   const profileId = user?.id;
-  const visible = user?.leaderboardVisibility !== "GROUPS_ONLY";
   useEffect(() => {
-    if (!pendingAccountIds || !profileId) return;
-    const ids = pendingAccountIds.split(",").map(Number);
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      const statuses = await Promise.allSettled(ids.map((id) => api.getAccountStatus(id, controller.signal)));
-      if (controller.signal.aborted) return;
-      const updates = new Map<number, UserProfile["accounts"][number]>();
-      const removed = new Set<number>();
-      statuses.forEach((result, index) => {
-        if (result.status === "fulfilled") updates.set(result.value.id, result.value);
-        else if (result.reason instanceof ApiError && result.reason.status === 404) removed.add(ids[index]);
-      });
-      if (updates.size || removed.size) {
-        setUser((current) => current && ({
-          ...current,
-          accounts: current.accounts.flatMap((account) =>
-            removed.has(account.id) ? [] : [updates.get(account.id) ?? account]
-          ),
-        }));
-      }
-      if (Array.from(updates.values()).some((account) => account.syncStatus === "OK")) {
-        void api.getUserActivity().then((data) => setActivities(data)).catch(() => {});
-        if (visible) {
-          void api.getUserRank(profileId).then((rank) => setStats({
-            rank: rank.rank, score: rank.score ?? 0, streak: rank.currentStreak ?? 0,
-          })).catch(() => {});
-        }
-      }
-      timer = setTimeout(poll, 2_000);
-    };
-    timer = setTimeout(poll, 1_000);
+    if (!profileId) return;
+    const stream = openLeaderboardStream(new URLSearchParams({ accounts: "1" }));
+    let refresh: ReturnType<typeof setTimeout> | undefined;
+    function onUpdate() {
+      clearTimeout(refresh);
+      refresh = setTimeout(() => void fetchProfile(false), 150);
+    }
+    for (const event of ["ready", "account", "account-refresh", "reset"]) stream.addEventListener(event, onUpdate);
+    stream.addEventListener("end", () => stream.close());
     return () => {
-      clearTimeout(timer);
-      controller.abort();
+      clearTimeout(refresh);
+      stream.close();
     };
-  }, [pendingAccountIds, profileId, visible]);
+  }, [profileId, fetchProfile]);
 
   const handleUpdateProfile = useCallback(
     async (data: Partial<UserProfile>) => {

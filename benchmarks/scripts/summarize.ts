@@ -44,7 +44,7 @@ else {
     const rate = r.config?.rate != null ? `${r.config.rate}/${r.config.timeUnit ?? "1s"}` : "burst";
     md += `| ${m} | ${r.name} | ${r.mode} | ${r.cache ?? "-"} | ${variant || "-"} | ${rate} | ${n(r.latencyMs?.p50, 1)} | ${n(r.latencyMs?.p95, 1)} | ${n(r.latencyMs?.p99, 1)} | ${n(r.latencyMs?.max, 1)} | ${n(r.reqPerSec, 2)} | ${n((r.unexpectedStatusRate ?? 0) * 100, 2)} | ${r.droppedIterations ?? 0} |\n`;
   }
-  md += `\nNotes: \`cache=hit\` repeats identical URLs, so the API's 60 s in-memory cache serves most requests (it measures the cache path); \`cache=miss\` uses the benchmark-only cache bypass, leaving the page number and SQL workload unchanged. Cold runs start right after an API restart with no warm-up; the Postgres buffer cache is not dropped. Rows with dropped iterations or non-zero error rates were not sustainable at the target rate.\n\n`;
+  md += `\nNotes: \`cache=hit\` repeats identical URLs, so repeated requests exercise the configured page cache; \`cache=miss\` uses the benchmark-only cache bypass, leaving the page number and SQL workload unchanged. Cold runs start right after an API restart with no warm-up; the Postgres buffer cache is not dropped. Rows with dropped iterations or non-zero error rates were not sustainable at the target rate.\n\n`;
 }
 const m9 = rows.find((r) => r.name === "m9-connect"), m14 = rows.find((r) => r.name === "m14-concurrent-connect");
 if (m9) md += `M9 (connect, mock at 300 ms): ${m9.connectOk ?? 0} accepted, ${m9.connectFail ?? 0} failed across warm-up and measurement.\n\n`;
@@ -84,7 +84,11 @@ md += rb ? `${rb.runs.map((r: any) => `run ${r.run}: ${r.wallMs} ms`).join(", ")
 md += `## M10: ingestion (mock platform: 300 ms latency, 2% injected errors)\n\n`;
 const sy = rj("sync.json");
 md += sy ? `${sy.mode}: ${sy.accountsSynced ?? sy.accountsProcessed} synced out of ${sy.accountsProcessed} selected accounts in ${sy.durationMs} ms, mock requests ${sy.mockRequests}, injected errors ${sy.mockInjectedErrors}. ${sy.note}.\n\n` : `${NC}\n\n`;
-md += `## M11: data freshness\n\n[MEASURE] Real data freshness is exported as upsprint_data_freshness_seconds. No continuous time series was collected in the load harness.\n\n`;
+md += `## M11: data freshness\n\n`;
+const projection = rj("phase4-projection.json");
+md += projection
+  ? `Controlled update to API visibility: median ${n(projection.m11MedianMs)} ms. M8 incremental projection: median ${n(projection.m8UserMedianMs)} ms. Platform polling and upstream sync are measured separately. Raw runs are in phase4-projection.json.\n\n`
+  : `[MEASURE] The age of the latest data is exported as upsprint_data_freshness_seconds.\n\n`;
 
 md += `## M12: storage\n\n`;
 const sz = rj("table-sizes.json");

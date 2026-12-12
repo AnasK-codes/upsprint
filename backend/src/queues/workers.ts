@@ -1,3 +1,4 @@
+import { publishAccountStatus } from "../leaderboard/events.js";
 import { UnrecoverableError, Worker, type Job } from "bullmq";
 import prisma from "../config/db.js";
 import { jobDuration, jobOutcomes } from "../utils/metrics.js";
@@ -96,7 +97,7 @@ export function createSyncWorker(platform: PlatformName): { worker: Worker; brea
       } catch (error) {
         const permanent = isPermanentError(error);
         if (job.data.accountId !== undefined && (permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1))) {
-          await prisma.linkedAccount.updateMany({
+          const [account] = await prisma.linkedAccount.updateManyAndReturn({
             where: {
               id: job.data.accountId,
               OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lte: attemptStartedAt } }],
@@ -105,7 +106,9 @@ export function createSyncWorker(platform: PlatformName): { worker: Worker; brea
               syncStatus: "FAILED",
               lastError: permanent ? "Platform account not found." : "Platform sync failed. The next scheduled sync will retry.",
             },
+            select: { id: true, userId: true },
           });
+          if (account) await publishAccountStatus(account.userId, account.id, "FAILED");
         }
         if (permanent) {
           throw new UnrecoverableError(error instanceof Error ? error.message : String(error));

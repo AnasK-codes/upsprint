@@ -1,46 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setCache, getCache, delCache, clearCachePrefix, cacheSize, CACHE_MAX_ENTRIES } from "../src/utils/cache.js";
+import { closeRedis } from "../src/config/redis.js";
+import { cachedPage, invalidateLeaderboard } from "../src/leaderboard/cache.js";
+import { flushRedis, redisUrl } from "./queues/helpers.js";
 
-beforeEach(() => {
-
-  vi.useFakeTimers();
-  clearCachePrefix("");
+beforeEach(async () => {
+  vi.stubEnv("REDIS_URL", redisUrl());
+  await flushRedis();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(async () => {
+  await closeRedis();
+  vi.unstubAllEnvs();
+});
 
-describe("cache", () => {
-  it("returns a value until its TTL elapses", () => {
-    setCache("k", "v", 10);
-    expect(getCache("k")).toBe("v");
-    vi.advanceTimersByTime(9_000);
-    expect(getCache("k")).toBe("v");
-    vi.advanceTimersByTime(2_000);
-    expect(getCache("k")).toBeNull();
+describe("Redis leaderboard page cache", () => {
+  it("coalesces misses and changes keys when the projection revision advances", async () => {
+    const load = vi.fn(async () => ({ rows: [1, 2] }));
+    const requests = Array.from({ length: 12 }, () => cachedPage("1:global:p1", load));
+    expect(await Promise.all(requests)).toEqual(Array(12).fill({ rows: [1, 2] }));
+    expect(load).toHaveBeenCalledTimes(1);
+    await invalidateLeaderboard();
+    await cachedPage("1:global:p1", load);
+    await cachedPage("2:global:p1", load);
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
-  it("overwriting a key gets a fresh TTL (old timer must not evict the new value)", () => {
-    setCache("k", "old", 10);
-    vi.advanceTimersByTime(8_000);
-    setCache("k", "new", 10);
-    vi.advanceTimersByTime(5_000); // 13s after the first set, 5s after the second
-    expect(getCache("k")).toBe("new");
-  });
-
-  it("is bounded: oldest entries are evicted past the max size", () => {
-    for (let i = 0; i < CACHE_MAX_ENTRIES + 25; i++) setCache(`k${i}`, i, 60);
-    expect(cacheSize()).toBeLessThanOrEqual(CACHE_MAX_ENTRIES);
-    expect(getCache("k0")).toBeNull();
-    expect(getCache(`k${CACHE_MAX_ENTRIES + 24}`)).toBe(CACHE_MAX_ENTRIES + 24);
-  });
-
-  it("keeps delCache and clearCachePrefix behaviour", () => {
-    setCache("a:1", 1);
-    setCache("a:2", 2);
-    setCache("b:1", 3);
-    delCache("a:1");
-    expect(getCache("a:1")).toBeNull();
-    clearCachePrefix("a:");
-    expect(getCache("a:2")).toBeNull();
-    expect(getCache("b:1")).toBe(3);
+  it("bypasses existing cache entries when benchmark mode requests it", async () => {
+    expect(await cachedPage("p1", async () => "old")).toBe("old");
+    expect(await cachedPage("p1", async () => "new", true)).toBe("new");
+    expect(await cachedPage("p1", async () => "new")).toBe("old");
   });
 });

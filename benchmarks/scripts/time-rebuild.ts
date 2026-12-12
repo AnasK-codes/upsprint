@@ -12,7 +12,7 @@ for (let i = 0; i < runs; i++) {
   const t = process.hrtime.bigint();
   const r = await rebuildLeaderboard();
   const wallMs = Number(process.hrtime.bigint() - t) / 1e6;
-  results.push({ run: i + 1, wallMs: Math.round(wallMs), reportedDurationMs: r.durationMs, totalUsers: r.totalUsers, snapshots: r.snapshots });
+  results.push({ run: i + 1, wallMs: Math.round(wallMs), reportedDurationMs: r.durationMs, reconcileMs: r.reconcileMs ?? null, totalUsers: r.totalUsers, snapshots: r.snapshots });
   console.log(`[rebuild] run ${i + 1}: ${Math.round(wallMs)} ms (users=${r.totalUsers}, latest snapshots=${r.snapshots})`);
 }
 const walls = results.map((r) => r.wallMs).sort((a, b) => a - b);

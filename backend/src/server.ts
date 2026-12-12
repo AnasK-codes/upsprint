@@ -5,13 +5,12 @@ import { closeRedis } from "./config/redis.js";
 import { closeRateLimitRedis } from "./middleware/rateLimit.middleware.js";
 import { closeQueues } from "./queues/index.js";
 import { markShuttingDown } from "./services/health.service.js";
-import { subscribeToLeaderboardInvalidations } from "./utils/cache.js";
+import { closeLeaderboardStreams } from "./leaderboard/stream.js";
 import logger from "./utils/logger.js";
 
 const PORT = process.env.PORT || 4000;
 const SHUTDOWN_TIMEOUT_MS = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10_000;
 
-const unsubscribe = subscribeToLeaderboardInvalidations();
 const server = app.listen(PORT, () => {
   logger.info(`Server is running on port ${PORT}`);
 });
@@ -35,13 +34,13 @@ async function shutdown(signal: string): Promise<void> {
   forceExit.unref();
 
   try {
+    closeLeaderboardStreams();
     await new Promise<void>((resolve, reject) => {
       // Stops accepting new connections; callback fires once all have ended.
       server.close((err) => (err ? reject(err) : resolve()));
       // Drop keep-alive sockets that are idle so they don't hold the drain open.
       server.closeIdleConnections();
     });
-    unsubscribe();
     await Promise.all([closeDb(), closeRedis(), closeRateLimitRedis(), closeQueues()]);
     logger.info("Shutdown complete");
     process.exit(0);
