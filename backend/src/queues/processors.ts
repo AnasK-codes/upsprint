@@ -1,6 +1,6 @@
 import type { Job } from "bullmq";
 import prisma from "../config/db.js";
-import { processAccountSnapshot, saveAccountSnapshot } from "../jobs/snapshot.job.js";
+import { processAccountSnapshot, syncAccountStats } from "../jobs/snapshot.job.js";
 import { refreshUserLeaderboard } from "../jobs/refreshLeaderboard.js";
 import { rebuildLeaderboard } from "../jobs/leaderboard.job.js";
 import { getAdapter } from "../platforms/index.js";
@@ -78,7 +78,7 @@ export async function processCodeforcesBatch(job: Job<BatchJobData>): Promise<Pr
       continue;
     }
     try {
-      await saveAccountSnapshot(acc.id, adapter.toStats(user), true, startedAt);
+      await syncAccountStats(acc, adapter.toStats(user), true, startedAt);
       synced++;
     } catch (err: any) {
       logger.error(`Failed to store Codeforces snapshot for ${acc.username}`, { error: err.message });

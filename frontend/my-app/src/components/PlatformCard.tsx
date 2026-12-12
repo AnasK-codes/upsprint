@@ -9,6 +9,7 @@ interface PlatformCardProps {
   username?: string;
   syncStatus?: AccountSyncStatus;
   lastError?: string | null;
+  activitySupported?: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
 }
@@ -19,6 +20,7 @@ export default function PlatformCard({
   username,
   syncStatus,
   lastError,
+  activitySupported,
   onConnect,
   onDisconnect,
 }: PlatformCardProps) {
@@ -125,7 +127,7 @@ export default function PlatformCard({
         </h3>
 
         {isConnected ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className={clsx(
                 "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border",
@@ -143,6 +145,9 @@ export default function PlatformCard({
             <span className="text-xs font-medium text-slate-400 truncate max-w-[100px]">
               @{username}
             </span>
+            {platform.toLowerCase() === "codechef" && syncStatus === "OK" && activitySupported === false && (
+              <span className="text-xs text-slate-600">Activity unavailable</span>
+            )}
             {syncStatus === "FAILED" && lastError && (
               <span className="sr-only">{lastError}</span>
             )}

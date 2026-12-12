@@ -4,7 +4,7 @@ import http from "node:http";
 import { URL } from "node:url";
 import {
   DAY, dayStart, mulberry32, profileFor, calendarString,
-  leetcodeData, codeforcesUser, codechefHtml,
+  leetcodeData, codeforcesUser, codechefHtml, codeforcesSubmissions,
 } from "../lib/gen.mjs";
 
 const PORT = Number(process.env.MOCK_PORT ?? 4100);
@@ -71,7 +71,42 @@ const server = http.createServer(async (req, res) => {
       }
       const end = today();
       const p = profileFor(username, end).leetcode;
-      return json(res, 200, { data: leetcodeData(username, p, calendarString(p.activity, end)) });
+      const data = leetcodeData(username, p, calendarString(p.activity, end));
+      data.matchedUser.tagProblemCounts = {
+        fundamental: [{ tagSlug: "array", problemsSolved: Math.floor(p.total / 3) }],
+        intermediate: [{ tagSlug: "binary-search", problemsSolved: Math.floor(p.total / 8) }],
+        advanced: [],
+      };
+      data.userContestRankingHistory = [1, 2].map((round) => ({
+        attended: true, rating: (p.rating ?? 1500) - (2 - round) * 20,
+        ranking: 100 + round, contest: { title: `Mock Weekly Contest ${round}`, startTime: end - (3 - round) * 7 * DAY },
+      }));
+      return json(res, 200, { data });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/user.status") {
+      const handle = url.searchParams.get("handle") ?? "";
+      if (!handle || handle.startsWith("nouser_")) {
+        return json(res, 400, { status: "FAILED", comment: "User not found" });
+      }
+      const from = Math.max(1, Number(url.searchParams.get("from") ?? 1));
+      const count = Number(url.searchParams.get("count") ?? 100);
+      const day = today();
+      const end = Math.floor(Date.now() / 1000) < day + 23 * 3600 ? day - DAY : day;
+      return json(res, 200, { status: "OK", result: codeforcesSubmissions(handle, end).slice(from - 1, from - 1 + count) });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/user.rating") {
+      const handle = url.searchParams.get("handle") ?? "";
+      if (!handle || handle.startsWith("nouser_")) {
+        return json(res, 400, { status: "FAILED", comment: "User not found" });
+      }
+      const rating = profileFor(handle, today()).codeforces.rating;
+      return json(res, 200, { status: "OK", result: [1, 2].map((round) => ({
+        contestId: 1000 + round, contestName: `Mock Codeforces Round ${round}`, rank: 120 - round,
+        oldRating: rating - (3 - round) * 20, newRating: rating - (2 - round) * 20,
+        ratingUpdateTimeSeconds: today() - (3 - round) * 7 * DAY,
+      })) });
     }
 
     if (req.method === "GET" && url.pathname === "/api/user.info") {

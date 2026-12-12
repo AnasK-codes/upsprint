@@ -1,4 +1,6 @@
 import logger from "../utils/logger.js";
+import { codechefCalendar, codechefContests } from "./platformHistory.js";
+import type { ContestStats } from "../platforms/types.js";
 import axios from "axios";
 import { observePlatformRequest } from "../utils/metrics.js";
 import { platformRequestConfig } from "../utils/http.js";
@@ -10,6 +12,8 @@ export interface CodeChefProfile {
   globalRank: number | null;
   countryRank: number | null;
   raw: any;
+  contests?: ContestStats[];
+  calendar?: Record<string, number>;
 }
 
 export const fetchCodeChefProfile = async (username: string): Promise<CodeChefProfile> => {
@@ -47,6 +51,8 @@ export const fetchCodeChefProfile = async (username: string): Promise<CodeChefPr
       globalRank,
       countryRank,
       raw: { rating, globalRank, countryRank },
+      contests: codechefContests(html),
+      calendar: codechefCalendar(html),
     };
   } catch (error: any) {
     if (error.response && error.response.status === 404) {

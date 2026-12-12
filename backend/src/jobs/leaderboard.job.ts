@@ -47,7 +47,7 @@ async function rebuildLeaderboardInner() {
 
       const scores = new Map<number, number>();
       for (const snapshot of latest) {
-        const platform = snapshot.platform ?? snapshot.rawData?.platform ?? "codeforces";
+        const platform = snapshot.platform;
         const score = computeScore(platform, snapshot.rating, PLATFORM_WEIGHTS[platform] ?? 1);
         scores.set(snapshot.userId, (scores.get(snapshot.userId) ?? 0) + score);
       }

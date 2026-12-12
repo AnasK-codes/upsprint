@@ -2,13 +2,18 @@ import prisma from "../config/db.js";
 import { getAdapter } from "../platforms/index.js";
 import logger from "../utils/logger.js";
 import { recordJobRun } from "./jobRun.js";
-import { persistSnapshot, type AccountRef } from "./persistSnapshot.js";
+import { writePlatformStats } from "./writePlatformStats.js";
+import { writeAccountActivity } from "./activityProjection.js";
+import { fetchCodeforcesActivity } from "../services/codeforcesActivity.js";
 import type { SnapshotStats } from "../platforms/types.js";
 import { lockLeaderboard, refreshLeaderboardEntry } from "./refreshLeaderboard.js";
 import { invalidateLeaderboard } from "../utils/cache.js";
 
-export interface SnapshotAccount extends AccountRef {
+export interface SnapshotAccount {
+  id: number;
   platform: string;
+  username: string;
+  submissionWatermark?: bigint | null;
 }
 
 /**
@@ -20,33 +25,42 @@ export interface SnapshotAccount extends AccountRef {
 export async function processAccountSnapshot(acc: SnapshotAccount, refreshLeaderboard = false): Promise<void> {
   const startedAt = new Date();
   const adapter = getAdapter(acc.platform);
-  const profile = await adapter.fetchProfile(acc.username);
-  await saveAccountSnapshot(acc.id, adapter.toStats(profile), refreshLeaderboard, startedAt);
+  const profile = await adapter.fetchProfile(acc.username, true);
+  const stats = adapter.toStats(profile);
+  await syncAccountStats(acc, stats, refreshLeaderboard, startedAt);
 }
 
-export async function saveAccountSnapshot(
-  accountId: number, stats: SnapshotStats, refreshLeaderboard: boolean, startedAt: Date
+/** Both single-account and Codeforces-batch workers use the same history and write path. */
+export async function syncAccountStats(
+  account: SnapshotAccount, stats: SnapshotStats, refreshLeaderboard: boolean, startedAt: Date,
 ) {
+  const adapter = getAdapter(account.platform);
+  await adapter.enrichStats?.(account.username, stats);
+  const submissions = account.platform === "codeforces"
+    ? await fetchCodeforcesActivity(account.username, account.submissionWatermark ?? null)
+    : undefined;
+
   const synced = await prisma.$transaction(async (tx) => {
     if (refreshLeaderboard) await lockLeaderboard(tx);
-    const accounts = await tx.$queryRaw<Array<AccountRef & { userId: number; lastSyncedAt: Date | null }>>`
-      SELECT id, "userId", username, "lastActivityDate", "currentStreak", "totalActiveDays", "lastSyncedAt"
-      FROM "LinkedAccount" WHERE id = ${accountId} FOR UPDATE`;
-    const account = accounts[0];
-    // The account may have been disconnected or synced by another job during the lookup.
-    if (!account || (account.lastSyncedAt && account.lastSyncedAt > startedAt)) return false;
+    const accounts = await tx.$queryRaw<Array<{ id: number; userId: number; platform: string; lastSyncedAt: Date | null }>>`
+      SELECT id, "userId", platform, "lastSyncedAt"
+      FROM "LinkedAccount" WHERE id = ${account.id} FOR UPDATE`;
+    const current = accounts[0];
+    if (!current || (current.lastSyncedAt && current.lastSyncedAt > startedAt)) return false;
 
-    await persistSnapshot(tx, account, stats);
+    await writeAccountActivity(tx, current, stats, submissions);
+    const observedAt = new Date();
+    await writePlatformStats(tx, current.id, stats, observedAt);
     await tx.linkedAccount.update({
-      where: { id: account.id },
-      data: { syncStatus: "OK", lastSyncedAt: new Date(), lastError: null },
+      where: { id: current.id },
+      data: { syncStatus: "OK", lastSyncedAt: observedAt, lastError: null },
     });
-    if (refreshLeaderboard) await refreshLeaderboardEntry(tx, account.userId);
+    if (refreshLeaderboard) await refreshLeaderboardEntry(tx, current.userId);
     return true;
   }, { timeout: 120_000, maxWait: 10_000 });
 
   if (synced && refreshLeaderboard) await invalidateLeaderboard();
-  if (synced) logger.info("Account snapshot processed", { accountId });
+  if (synced) logger.info("Account snapshot processed", { accountId: account.id });
 }
 
 /**

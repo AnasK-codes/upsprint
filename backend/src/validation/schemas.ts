@@ -1,3 +1,4 @@
+import { isTimezone } from "../utils/activityDays.js";
 import { z } from "zod";
 import { VALID_BRANCHES, VALID_PLATFORMS } from "../utils/constants.js";
 
@@ -41,6 +42,7 @@ export const oauthCallbackQuery = z.object({
 // ---- users ---------------------------------------------------------------
 
 export const updateProfileBody = z.object({
+  timezone: z.string().trim().max(80).refine(isTimezone, "Use an IANA timezone such as Asia/Kolkata").optional(),
   name: z.string().trim().min(1).max(100).optional(),
   batch: batchYear.nullish(),
   branch: branch.nullish(),

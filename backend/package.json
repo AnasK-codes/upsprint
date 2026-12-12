@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
-    "check": "prisma generate && npm run typecheck && npm run lint && npm test"
+    "check": "prisma generate && npm run typecheck && npm run lint && npm test",
+    "backfill:stats": "node dist/scripts/backfill-stats.js"
   },
   "keywords": [],
   "author": "",

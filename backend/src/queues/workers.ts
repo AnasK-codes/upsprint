@@ -23,6 +23,7 @@ import {
   processSyncJob,
   type ProcessResult,
 } from "./processors.js";
+import { runPartitionMaintenance } from "../jobs/partitionMaintenance.js";
 import { runSchedulerTick } from "./scheduler.js";
 
 const breakerKey = (p: PlatformName) => `upsprint:breaker:open:${p}`;
@@ -160,7 +161,8 @@ export function startWorkers(): WorkerHandle {
     },
   });
   const scheduler = new Worker(SCHEDULER_QUEUE, (job) =>
-    observedJob(job, "none", () => runSchedulerTick()), {
+    observedJob(job, "none", async () => job.name === "maintain-stats-partitions"
+      ? runPartitionMaintenance() : runSchedulerTick()), {
     connection: bullConnection(),
     concurrency: 1,
   });

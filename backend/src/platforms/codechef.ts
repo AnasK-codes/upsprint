@@ -11,5 +11,8 @@ export const codechefAdapter: PlatformAdapter<Profile> = {
     rankTitle: data.stars || null,
     problemsSolved: null,
     rawData: data.raw,
+    globalRank: data.globalRank,
+    contests: data.contests,
+    calendar: data.calendar,
   }),
 };

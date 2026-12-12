@@ -3,53 +3,16 @@ import prisma from "../config/db.js";
 import { competitionRanks } from "../utils/ranking.js";
 
 
-/**
- * Row shape returned by the raw SQL helper.
- * Matches SELECT in fetchLatestSnapshotsWithAccountUser()
- */
-export type LatestSnapshotRow = {
-  id: number;
-  linkedAccountId: number;
-  rating: number | null;
-  rankTitle: string | null;
-  problemsSolved: number | null;
-  rawData: any;
-  createdAt: string;
-  platform: string;
-  userId: number;
-};
+import { currentStatsJoin } from "./platformStatsRead.js";
 
-/**
- * Fetch the latest PlatformSnapshot row for each linked account,
- * including the linked account.platform and the userId.
- *
- * This uses a single SQL query to avoid N+1 queries.
- */
-export async function fetchLatestSnapshotsWithAccountUser(db: Prisma.TransactionClient = prisma): Promise<
-  LatestSnapshotRow[]
-> {
-  const rows: LatestSnapshotRow[] = await db.$queryRaw`
-    SELECT
-      ps.id,
-      ps."linkedAccountId",
-      ps.rating,
-      ps."rankTitle",
-      ps."problemsSolved",
-      ps."rawData",
-      ps."createdAt",
-      la.platform,
-      la."userId"
-    FROM "PlatformSnapshot" ps
-    JOIN (
-      SELECT "linkedAccountId", MAX("createdAt") AS maxc
-      FROM "PlatformSnapshot"
-      GROUP BY "linkedAccountId"
-    ) latest
-      ON ps."linkedAccountId" = latest."linkedAccountId"
-      AND ps."createdAt" = latest.maxc
-    JOIN "LinkedAccount" la ON la.id = ps."linkedAccountId";
+type RankedAccountStats = { rating: number | null; platform: string; userId: number };
+
+export async function fetchLatestSnapshotsWithAccountUser(db: Prisma.TransactionClient = prisma) {
+  return db.$queryRaw<RankedAccountStats[]>`
+    SELECT ps.rating, a.platform, a."userId"
+    FROM "LinkedAccount" a
+    ${currentStatsJoin}
   `;
-  return rows;
 }
 
 /**
@@ -102,21 +65,14 @@ export async function getLeetCodeLeaderboard(
       ps.rating,
       ps."problemsSolved",
       ps."rankTitle",
-      la.username as "handle",
+      a.username as "handle",
       RANK() OVER (
         ORDER BY ps.rating DESC NULLS LAST, ps."problemsSolved" DESC NULLS LAST
       ) AS "rnk"
-    FROM "PlatformSnapshot" ps
-    JOIN "LinkedAccount" la ON la.id = ps."linkedAccountId"
-    JOIN "User" u ON u.id = la."userId"
-    JOIN (
-      SELECT "linkedAccountId", MAX("createdAt") AS maxc
-      FROM "PlatformSnapshot"
-      GROUP BY "linkedAccountId"
-    ) latest
-      ON ps."linkedAccountId" = latest."linkedAccountId"
-      AND ps."createdAt" = latest.maxc
-    WHERE la.platform = 'leetcode'
+    FROM "LinkedAccount" a
+    JOIN "User" u ON u.id = a."userId"
+    ${currentStatsJoin}
+    WHERE a.platform = 'leetcode'
       AND u."leaderboardVisibility" = 'GLOBAL_AND_GROUPS'
       ${batchFilter}
       ${branchFilter}
@@ -169,21 +125,14 @@ export async function getPlatformLeaderboard(
       ps.rating,
       ps."problemsSolved",
       ps."rankTitle",
-      la.username as "handle",
+      a.username as "handle",
       RANK() OVER (
         ORDER BY ps.rating DESC NULLS LAST, ps."problemsSolved" DESC NULLS LAST
       ) AS "rnk"
-    FROM "PlatformSnapshot" ps
-    JOIN "LinkedAccount" la ON la.id = ps."linkedAccountId"
-    JOIN "User" u ON u.id = la."userId"
-    JOIN (
-      SELECT "linkedAccountId", MAX("createdAt") AS maxc
-      FROM "PlatformSnapshot"
-      GROUP BY "linkedAccountId"
-    ) latest
-      ON ps."linkedAccountId" = latest."linkedAccountId"
-      AND ps."createdAt" = latest.maxc
-    WHERE la.platform = ${platformName}
+    FROM "LinkedAccount" a
+    JOIN "User" u ON u.id = a."userId"
+    ${currentStatsJoin}
+    WHERE a.platform = ${platformName}
       AND u."leaderboardVisibility" = 'GLOBAL_AND_GROUPS'
       ${batchFilter}
       ${branchFilter}
@@ -221,8 +170,9 @@ export async function getDailyActivityLeaderboard(
   const skip = (page - 1) * limit;
   const platform = filters?.platform?.toLowerCase() || "leetcode";
 
-  const where: any = {
-    platform: platform === "all" ? undefined : platform,
+  if (platform === "all") return getCombinedActivityLeaderboard(page, limit, filters);
+  const where: Prisma.LinkedAccountWhereInput = {
+    platform,
     totalActiveDays: { gt: 0 },
     user: {
       batch: filters?.batch,
@@ -281,5 +231,29 @@ export async function getDailyActivityLeaderboard(
     currentStreak: row.currentStreak,
     totalActiveDays: row.totalActiveDays,
     lastActivityDate: row.lastActivityDate
+  }));
+}
+
+
+async function getCombinedActivityLeaderboard(
+  page: number, limit: number, filters?: { batch?: string; branch?: string }
+) {
+  const batch = filters?.batch && filters.batch !== "All" ? Prisma.sql`AND batch = ${filters.batch}` : Prisma.empty;
+  const branch = filters?.branch && filters.branch !== "All" ? Prisma.sql`AND branch = ${filters.branch}` : Prisma.empty;
+  const rows = await prisma.$queryRaw<Array<{
+    id: number; name: string | null; avatarUrl: string | null; rank: bigint;
+    currentStreak: number; totalActiveDays: number; lastActivityDate: Date | null;
+  }>>`
+    SELECT id, name, "avatarUrl", "combinedStreak" AS "currentStreak",
+      "combinedActiveDays" AS "totalActiveDays", "combinedLastActivityDate" AS "lastActivityDate",
+      RANK() OVER (ORDER BY "combinedStreak" DESC, "combinedActiveDays" DESC) AS rank
+    FROM "User"
+    WHERE "leaderboardVisibility" = 'GLOBAL_AND_GROUPS' AND "combinedActiveDays" > 0
+      ${batch} ${branch}
+    ORDER BY "combinedStreak" DESC, "combinedActiveDays" DESC, id ASC
+    OFFSET ${(page - 1) * limit} LIMIT ${limit}
+  `;
+  return rows.map(({ id, name, avatarUrl, rank, ...activity }) => ({
+    ...activity, rank: Number(rank), user: { id, name, avatarUrl },
   }));
 }

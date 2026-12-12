@@ -3,12 +3,29 @@ import type { Prisma } from "@prisma/client";
 export const PLATFORM_NAMES = ["leetcode", "codeforces", "codechef"] as const;
 export type PlatformName = (typeof PLATFORM_NAMES)[number];
 
+export interface ContestStats {
+  platform: PlatformName;
+  contestId: string;
+  contestName: string;
+  date: Date;
+  rank: number | null;
+  oldRating: number | null;
+  newRating: number | null;
+}
+
 /** Platform-independent snapshot fields, ready to store in PlatformSnapshot. */
 export interface SnapshotStats {
   rating: number | null;
   rankTitle: string | null;
   problemsSolved: number | null;
   rawData: Prisma.InputJsonValue;
+  maxRating?: number | null;
+  globalRank?: number | null;
+  easy?: number | null;
+  medium?: number | null;
+  hard?: number | null;
+  contests?: ContestStats[];
+  tags?: Record<string, number>;
   /**
    * Submission heatmap (unix-seconds -> count). Only platforms that expose one
    * (LeetCode) set it; it switches on streak calculation and delta activity sync.
@@ -20,7 +37,8 @@ export interface SnapshotStats {
 export interface PlatformAdapter<Profile = unknown> {
   name: PlatformName;
   /** Fetch the public profile. Throws on any failure (callers rely on that). */
-  fetchProfile(username: string): Promise<Profile>;
+  fetchProfile(username: string, includeHistory?: boolean): Promise<Profile>;
+  enrichStats?(username: string, stats: SnapshotStats): Promise<void>;
   /** Pure mapping from the platform profile to stored snapshot fields. */
   toStats(profile: Profile): SnapshotStats;
 }

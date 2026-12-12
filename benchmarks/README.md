@@ -122,3 +122,15 @@ The runner owns a separate `upsprint-phase2-bench` Docker Compose project. Set
 `BENCH_COMPOSE_PROJECT` to use a different dedicated benchmark project. Each run
 recreates that project's benchmark database. For M9 and M14, compare HTTP
 acceptance separately from the worker completion times in `connect-sync.json`.
+
+## Phase 3 SQL checks
+
+The current seeder populates the new read models and partitions with compact
+synthetic observations. Keep the pre-Phase 3 harness when reproducing historical
+payload sizes. Raw archive totals use one representative recent payload per
+seeded account.
+
+For SQL-only checks, start and migrate a benchmark database, build the backend,
+then seed and use **scripts/explain.ts** and **scripts/table-sizes.ts**. The
+[recorded Phase 3 sample](../docs/adr/0001-postgres-monthly-partitions.md) uses
+120 users and 90 days at one snapshot per day.

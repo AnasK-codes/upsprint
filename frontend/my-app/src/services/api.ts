@@ -28,6 +28,7 @@ export interface LinkedAccount {
   syncStatus?: AccountSyncStatus;
   lastSyncedAt?: string | null;
   lastError?: string | null;
+  activitySupported?: boolean;
   statusUrl?: string;
 }
 
@@ -40,6 +41,8 @@ export interface UserProfile {
   avatarUrl: string | null;
   createdAt: string;
   accounts: LinkedAccount[];
+  timezone?: string;
+  combinedStreak?: number;
   leaderboardVisibility: "GLOBAL_AND_GROUPS" | "GROUPS_ONLY";
 }
 
@@ -188,7 +191,7 @@ export const api = {
       params.append("batch", filters.batch);
     if (filters?.branch && filters.branch !== "All")
       params.append("branch", filters.branch);
-    if (filters?.platform && filters.platform !== "All")
+    if (filters?.platform)
       params.append("platform", filters.platform);
 
     return request<{ data: LeaderboardEntry[]; page: number; limit: number }>(

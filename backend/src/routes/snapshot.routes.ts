@@ -1,3 +1,5 @@
+import { writePlatformStats } from "../jobs/writePlatformStats.js";
+import { codeforcesAdapter } from "../platforms/codeforces.js";
 import { Router } from "express";
 import prisma from "../config/db.js";
 import { fetchCodeforcesUser } from "../services/codeforces.service.js";
@@ -33,15 +35,20 @@ router.post("/codeforces/:accountId", authenticate, snapshotLimiter, validate({ 
 
   const data = await fetchCodeforcesUser(account.username);
 
-  const snapshot = await prisma.platformSnapshot.create({
-    data: {
-      linkedAccountId: account.id,
-      rating: data.rating ?? null,
-      rankTitle: data.rank ?? null,
-      problemsSolved: null, // see snapshot.job.ts: solved count comes in Phase 3
-      rawData: { ...data, maxRating: data.maxRating ?? null },
-    },
+  const snapshot = await prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<Array<{ id: number }>>`
+      SELECT id FROM "LinkedAccount" WHERE id = ${account.id} FOR UPDATE
+    `;
+    if (!rows.length) return undefined;
+    const stats = codeforcesAdapter.toStats(data);
+    const current = await tx.platformStatsCurrent.findUnique({
+      where: { linkedAccountId: account.id }, select: { problemsSolved: true },
+    });
+    stats.problemsSolved = current?.problemsSolved ?? null;
+    return (await writePlatformStats(tx, account.id, stats, new Date()))
+      ?? tx.platformSnapshot.findFirst({ where: { linkedAccountId: account.id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
   });
+  if (!snapshot) return res.status(404).json({ message: "Account not found" });
 
   res.json({ message: "Snapshot created", snapshot });
 });

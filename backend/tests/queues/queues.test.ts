@@ -84,7 +84,8 @@ describe("scheduler", () => {
     await registerSchedules();
     await registerSchedules(); // second replica booting
 
-    expect(await getQueue("scheduler").getJobSchedulers()).toHaveLength(1);
+    const schedules = await getQueue("scheduler").getJobSchedulers();
+    expect(schedules.map((schedule) => schedule.key).sort()).toEqual(["stats-partitions", "sync-tick"]);
     expect(await getQueue("leaderboard").getJobSchedulers()).toHaveLength(1);
     // Run every worker, including the scheduler: nothing may fire until a boundary.
     track(startWorkers());

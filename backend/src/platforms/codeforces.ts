@@ -1,4 +1,4 @@
-import { fetchCodeforcesUser } from "../services/codeforces.service.js";
+import { fetchCodeforcesUser, fetchCodeforcesContests } from "../services/codeforces.service.js";
 import type { PlatformAdapter } from "./types.js";
 
 type Profile = Awaited<ReturnType<typeof fetchCodeforcesUser>>;
@@ -8,10 +8,13 @@ export const codeforcesAdapter: PlatformAdapter<Profile> = {
   fetchProfile: (username) => fetchCodeforcesUser(username),
   toStats: (data) => ({
     rating: data.rating ?? null,
+    maxRating: data.maxRating ?? null,
     rankTitle: data.rank ?? null,
     // Codeforces exposes no solved count here; maxRating is kept in rawData.
-    // A real solved count arrives in Phase 3.
     problemsSolved: null,
     rawData: { ...data, maxRating: data.maxRating ?? null },
   }),
+  async enrichStats(username, stats) {
+    stats.contests = await fetchCodeforcesContests(username);
+  },
 };

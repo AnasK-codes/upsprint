@@ -11,7 +11,7 @@ import logger from "../utils/logger.js";
 import type { AccountQueueTask } from "@prisma/client";
 
 const accountStatusSelect = {
-  id: true, platform: true, username: true, syncStatus: true, lastSyncedAt: true, lastError: true,
+  id: true, platform: true, username: true, syncStatus: true, lastSyncedAt: true, lastError: true, activitySupported: true,
 } as const;
 
 async function publishSoon(task: AccountQueueTask) {
@@ -42,6 +42,8 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
         batch: true,
         branch: true,
         avatarUrl: true,
+        timezone: true,
+        combinedStreak: true,
         createdAt: true,
         leaderboardVisibility: true as any,
         accounts: {
@@ -63,7 +65,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
 
 export const updateProfile = async (req: AuthRequest, res: Response) => {
   try {
-    const { name, batch, branch, avatarUrl } = req.body;
+    const { name, batch, branch, avatarUrl, timezone } = req.body;
 
     if (batch && !/^\d{4}$/.test(String(batch))) {
       return res.status(400).json({ message: "Invalid batch year" });
@@ -73,29 +75,24 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ message: "Invalid branch" });
     }
 
-    const user = await prisma.user.update({
-      where: { id: req.userId },
-      data: {
-        name,
-        batch,
-        branch,
-        avatarUrl,
-      },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        batch: true,
-        branch: true,
-        avatarUrl: true,
-        createdAt: true,
-        leaderboardVisibility: true as any,
-        accounts: {
-          select: accountStatusSelect,
+    const userId = req.userId!;
+    const { user, task } = await prisma.$transaction(async (tx) => {
+      const previous = timezone ? await tx.user.findUnique({ where: { id: userId }, select: { timezone: true } }) : null;
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { name, batch, branch, avatarUrl, timezone },
+        select: {
+          id: true, email: true, name: true, batch: true, branch: true, avatarUrl: true,
+          timezone: true, combinedStreak: true, createdAt: true, leaderboardVisibility: true,
+          accounts: { select: accountStatusSelect },
         },
-      } as any,
+      });
+      const task = previous && previous.timezone !== timezone
+        ? await tx.accountQueueTask.create({ data: { userId, requestId: getContext()?.requestId } })
+        : null;
+      return { user, task };
     });
-
+    if (task) void publishSoon(task);
     res.json(user);
   } catch (error) {
     logger.error("Update profile error:", { error: error });
@@ -273,6 +270,8 @@ export const updateLeaderboardVisibility = async (req: AuthRequest, res: Respons
         batch: true,
         branch: true,
         avatarUrl: true,
+        timezone: true,
+        combinedStreak: true,
         createdAt: true,
         leaderboardVisibility: true as any,
         accounts: {

@@ -59,15 +59,23 @@ describe("platform fetchers use a timeout and the shared User-Agent", () => {
 });
 
 describe("Codeforces snapshots", () => {
-  it("job: stores null problemsSolved and keeps maxRating in rawData", async () => {
-    mockedAxios.get.mockResolvedValue({ data: { result: [cfUser] } });
+  it("job: stores a distinct solved count and keeps maxRating in current stats and compact snapshot", async () => {
+    const problem = { contestId: 1, index: "A", name: "Sample", tags: ["math"] };
+    const accepted = { id: 5, creationTimeSeconds: Math.floor(Date.now() / 1000), problem, verdict: "OK" };
+    mockedAxios.get
+      .mockResolvedValueOnce({ data: { result: [cfUser] } })
+      .mockResolvedValueOnce({ data: { result: [] } })
+      .mockResolvedValueOnce({ data: { result: [accepted, { ...accepted, id: 4 }] } });
     const { userId } = await createUserWithCookie();
     const acc = await prisma.linkedAccount.create({ data: { userId, platform: "codeforces", username: "tourist" } });
 
     await processAccountSnapshot(acc);
 
     const snap = await prisma.platformSnapshot.findFirstOrThrow();
-    expect(snap.problemsSolved).toBeNull();
+    expect(snap.problemsSolved).toBe(1);
+    expect(await prisma.tagStat.findFirst()).toMatchObject({ tag: "math", solvedCount: 1 });
+    expect(await prisma.platformStatsCurrent.findFirst()).toMatchObject({ maxRating: 3800, problemsSolved: 1 });
+    expect(await prisma.dailyActivity.findFirst()).toMatchObject({ count: 2 });
     expect((snap.rawData as { maxRating: number }).maxRating).toBe(3800);
     expect(snap.rating).toBe(3500);
   });
