@@ -6,7 +6,7 @@ import { HTTP_TIMEOUT_MS, USER_AGENT } from "../utils/http.js";
 // Resolved per call so tests and benchmarks can point LEETCODE_BASE_URL at the mock server.
 const leetcodeGraphqlUrl = () => `${process.env.LEETCODE_BASE_URL ?? "https://leetcode.com"}/graphql`;
 
-const query = `
+const profileQuery = (includeHistory: boolean) => `
   query getUserProfile($username: String!) {
     matchedUser(username: $username) {
       username
@@ -21,20 +21,28 @@ const query = `
       profile {
         ranking
       }
+      ${includeHistory ? `tagProblemCounts {
+        advanced { tagSlug problemsSolved }
+        intermediate { tagSlug problemsSolved }
+        fundamental { tagSlug problemsSolved }
+      }` : ""}
     }
     userContestRanking(username: $username) {
       rating
       globalRanking
     }
+    ${includeHistory ? `userContestRankingHistory(username: $username) {
+      attended rating ranking contest { title startTime }
+    }` : ""}
   }
 `;
 
-export const fetchLeetCodeProfile = async (username: string) => {
+export const fetchLeetCodeProfile = async (username: string, includeHistory = false) => {
   try {
     const response = await observePlatformRequest("leetcode", () => axios.post(
       leetcodeGraphqlUrl(),
       {
-        query,
+        query: profileQuery(includeHistory),
         variables: { username },
       },
       {

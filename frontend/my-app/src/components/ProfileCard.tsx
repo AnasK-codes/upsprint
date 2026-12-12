@@ -30,11 +30,18 @@ const ProfileCard = memo(function ProfileCard({
     batch: user.batch || "",
     branch: user.branch || "",
     avatarUrl: user.avatarUrl || "",
+    timezone: user.timezone || "UTC",
   });
 
   const handleSave = useCallback(async () => {
     setSaving(true);
-    await onUpdate(formData);
+    await onUpdate({
+      name: formData.name.trim() || undefined,
+      batch: formData.batch.trim() || null,
+      branch: formData.branch.trim() || null,
+      avatarUrl: formData.avatarUrl.trim() || null,
+      timezone: formData.timezone.trim(),
+    });
     setSaving(false);
     setIsEditing(false);
   }, [formData, onUpdate]);
@@ -86,6 +93,19 @@ const ProfileCard = memo(function ProfileCard({
               <div className="w-full">
                 {isEditing ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl bg-slate-50 p-6 rounded-3xl border border-slate-200">
+                    <div className="col-span-2">
+                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">
+                        Time zone
+                        <input
+                          name="timezone"
+                          value={formData.timezone}
+                          onChange={handleChange}
+                          className="mt-2 w-full p-3 bg-white border border-slate-200 rounded-xl"
+                          placeholder="Asia/Kolkata"
+                          required
+                        />
+                      </label>
+                    </div>
                     <div className="col-span-2">
                       <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">
                         Full Name

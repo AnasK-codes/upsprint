@@ -115,6 +115,9 @@ export async function registerSchedules(): Promise<void> {
           startDate: new Date((Math.floor(Date.now() / cfg.syncIntervalMs) + 1) * cfg.syncIntervalMs),
         };
   await getQueue(SCHEDULER_QUEUE).upsertJobScheduler("sync-tick", repeat, { name: "tick" });
+  await getQueue(SCHEDULER_QUEUE).upsertJobScheduler(
+    "stats-partitions", { pattern: "15 2 * * *", tz: "UTC" }, { name: "maintain-stats-partitions" }
+  );
   await getQueue(LEADERBOARD_QUEUE).upsertJobScheduler(
     "leaderboard-rebuild",
     { pattern: cfg.leaderboardCron, tz: "UTC" },

@@ -12,7 +12,7 @@ import pg from "pg";
 // @ts-ignore plain JS module shared with the mock server
 import {
   DAY, dayStart, fnv1a, mulberry32, profileFor, calendarString,
-  leetcodeData, codeforcesUser,
+  leetcodeData, codeforcesUser, codeforcesSubmissions,
 } from "../lib/gen.mjs";
 
 // ---------- args ----------
@@ -55,7 +55,7 @@ const accountsEst = Math.round(N * (P_LC + P_CF + P_CC));
 const snapsEst = accountsEst * DAYS * SPD;
 const bytesEst = Math.round(N * P_LC) * DAYS * SPD * 1700 + Math.round(N * P_CF) * DAYS * SPD * 700 + Math.round(N * P_CC) * DAYS * SPD * 250;
 console.log(`[seed] users=${N} days=${DAYS} snapshots/day=${SPD} anchor=${anchorStr} seed=${SEED}`);
-console.log(`[seed] estimate: ~${accountsEst.toLocaleString()} accounts, ~${snapsEst.toLocaleString()} snapshot rows, ~${(bytesEst / 1e9).toFixed(1)} GB incl. TOAST (calibrated on a 1k-user run; actual sizes printed at the end)`);
+console.log(`[seed] estimate: ~${accountsEst.toLocaleString()} accounts, ~${snapsEst.toLocaleString()} snapshot rows, ~${(bytesEst / 1e9).toFixed(1)} GB incl. TOAST (conservative legacy-payload estimate; actual compact sizes printed at the end)`);
 if (snapsEst > 20_000_000 && !args.has("yes")) {
   console.error("[seed] more than 20M snapshot rows. Reduce --days/--snapshots-per-day (see README tiers) or pass --yes.");
   process.exit(1);
@@ -210,6 +210,7 @@ const accCols: Col[] = [
   { name: "username", type: "text" }, { name: "createdAt", type: "timestamp" },
   { name: "currentStreak", type: "int" }, { name: "lastActivityDate", type: "timestamp" },
   { name: "totalActiveDays", type: "int" },
+  { name: "activitySupported", type: "boolean" }, { name: "submissionWatermark", type: "bigint" },
 ];
 const actCols: Col[] = [
   { name: "linkedAccountId", type: "int" }, { name: "date", type: "timestamp" }, { name: "count", type: "int" },
@@ -218,30 +219,66 @@ const actCols: Col[] = [
 const snapCols: Col[] = [
   { name: "linkedAccountId", type: "int" }, { name: "rating", type: "int" }, { name: "problemsSolved", type: "int" },
   { name: "rawData", type: "text", cast: "jsonb" }, { name: "createdAt", type: "timestamp" }, { name: "rankTitle", type: "text" },
+  { name: "payloadHash", type: "text" },
 ];
 const prefix: Record<string, string> = { leetcode: "lc_", codeforces: "cf_", codechef: "cc_" };
 const accB = new Batcher("LinkedAccount", accCols, 5000);
 const actB = new Batcher("DailyActivity", actCols, 20000);
 const snapB = new Batcher("PlatformSnapshot", snapCols, 10000, 8_000_000);
+const archiveB = new Batcher("RawPlatformArchive", [
+  { name: "linkedAccountId", type: "int" }, { name: "capturedAt", type: "timestamp" },
+  { name: "payloadHash", type: "text" }, { name: "payload", type: "text", cast: "jsonb" },
+]);
+const contestB = new Batcher("ContestResult", [
+  { name: "linkedAccountId", type: "int" }, { name: "platform", type: "text" }, { name: "contestId", type: "text" },
+  { name: "contestName", type: "text" }, { name: "date", type: "timestamp" }, { name: "rank", type: "int" },
+  { name: "oldRating", type: "int" }, { name: "newRating", type: "int" },
+]);
+const tagsB = new Batcher("TagStat", [
+  { name: "linkedAccountId", type: "int" }, { name: "tag", type: "text" }, { name: "solvedCount", type: "int" },
+]);
+const submissionsB = new Batcher("CodeforcesAcceptedSubmission", [
+  { name: "linkedAccountId", type: "int" }, { name: "submissionId", type: "bigint" },
+  { name: "submittedAt", type: "timestamp" }, { name: "problemKey", type: "text" },
+  { name: "tags", type: "text", cast: "text[]" },
+]);
+const hash = (input: string) => crypto.createHash("sha256").update(input).digest("hex");
 
 // Accounts must exist before dependents (FK), so insert them first.
 type Acc = { id: number; userId: number; platform: string; username: string };
 const accounts: Acc[] = userAccounts.map((a, i) => ({ id: i + 1, ...a, username: `${prefix[a.platform]}${a.userId}` }));
-const accStats = new Map<number, { streak: number; last: number | null; active: number; activity?: Map<number, number> }>();
-for (const a of accounts) {
-  let st = { streak: 0, last: null as number | null, active: 0, activity: undefined as Map<number, number> | undefined };
-  if (a.platform === "leetcode") {
-    const activity = profileFor(a.username, ANCHOR).leetcode.activity as Map<number, number>;
-    let last = 0;
-    for (const d of activity.keys()) if (d > last) last = d;
-    // same walk-back-from-today/yesterday rule as processAccountSnapshot
-    let d = ANCHOR, streak = 0;
-    if (!activity.has(d)) d -= DAY;
-    while (activity.has(d)) { streak++; d -= DAY; }
-    st = { streak, last: last || null, active: activity.size, activity };
+function seedActivity(account: Acc, profile = profileFor(account.username, ANCHOR)) {
+  const submissions = account.platform === "codeforces" ? codeforcesSubmissions(account.username, ANCHOR) : [];
+  const activity = new Map<number, number>();
+  if (account.platform === "leetcode") {
+    return { submissions, activity: profile.leetcode.activity as Map<number, number> };
   }
-  accStats.set(a.id, st);
-  await accB.add([a.id, a.userId, a.platform, a.username, iso(ANCHOR - 200 * DAY), st.streak, st.last ? iso(st.last) : null, st.active]);
+  if (account.platform === "codeforces") {
+    for (const row of submissions) {
+      if (row.verdict !== "OK") continue;
+      const day = dayStart(row.creationTimeSeconds);
+      activity.set(day, (activity.get(day) ?? 0) + 1);
+    }
+  } else {
+    for (const offset of [0, 1, 3]) activity.set(ANCHOR - offset * DAY, offset + 1);
+  }
+  return { submissions, activity };
+}
+
+for (const a of accounts) {
+  const { activity, submissions } = seedActivity(a);
+  let last = 0;
+  let streak = 0;
+  let day = activity.has(ANCHOR) ? ANCHOR : ANCHOR - DAY;
+  for (const activeDay of activity.keys()) last = Math.max(last, activeDay);
+  while (activity.has(day)) {
+    streak++;
+    day -= DAY;
+  }
+  await accB.add([
+    a.id, a.userId, a.platform, a.username, iso(ANCHOR - 200 * DAY),
+    streak, last ? iso(last) : null, activity.size, true, submissions[0]?.id ?? null,
+  ]);
 }
 await accB.flush();
 await client.query(`SELECT setval(pg_get_serial_sequence('"LinkedAccount"','id'), $1)`, [Math.max(1, accounts.length)]);
@@ -253,54 +290,97 @@ let doneAcc = 0;
 for (const a of accounts) {
   const rng = mulberry32(fnv1a(`${SEED}:s:${a.id}`));
   const prof = profileFor(a.username, ANCHOR);
-  const st = accStats.get(a.id)!;
-
+  const { activity, submissions } = seedActivity(a, prof);
+  for (const [d, c] of activity) await actB.add([a.id, iso(d), c, iso(ANCHOR), iso(ANCHOR)]);
+  const accepted = submissions.filter((row) => row.verdict === "OK");
+  const tags = new Map<string, number>();
+  for (const row of accepted) {
+    const tag = row.problem.tags[0];
+    tags.set(tag, (tags.get(tag) ?? 0) + 1);
+    await submissionsB.add([a.id, row.id, iso(row.creationTimeSeconds), `contest:${row.problem.contestId}:A`, `{${tag}}`]);
+  }
   if (a.platform === "leetcode") {
-    for (const [d, c] of st.activity!) {
-      await actB.add([a.id, iso(d), c, iso(ANCHOR), iso(ANCHOR)]);
-    }
+    tags.set("array", Math.floor(prof.leetcode.total / 3));
+    tags.set("binary-search", Math.floor(prof.leetcode.total / 8));
+  }
+  for (const [topic, count] of tags) await tagsB.add([a.id, topic, count]);
+
+  const profileRating = prof[a.platform].rating;
+  if (profileRating !== null) {
+    await contestB.add([
+      a.id, a.platform, "seed-1", "Synthetic rated contest", iso(ANCHOR - 7 * DAY),
+      120, profileRating - 20, profileRating,
+    ]);
   }
 
-  const calCache = new Map<number, string>();
   for (let day = 0; day < DAYS; day++) {
     const dayUnix = ANCHOR - (DAYS - 1 - day) * DAY;
-    let cal = "";
-    if (a.platform === "leetcode") cal = calendarString(st.activity!, dayUnix);
     for (let s = 0; s < SPD; s++) {
       const k = day * SPD + s;
       const f = K > 1 ? k / (K - 1) : 1;
       const ts = dayUnix + Math.floor((s * DAY) / SPD) + Math.floor(rng() * 1800);
       const noise = Math.round((rng() - 0.5) * 20);
-      let rating: number | null, solved: number | null, title: string | null, raw: any;
+      let rating: number | null, solved: number | null, title: string | null;
+      let compact: Record<string, number | null>;
+      let archive: unknown;
+      const latest = k === K - 1;
       if (a.platform === "leetcode") {
         const p = prof.leetcode, sc = 0.35 + 0.65 * f;
         const e = Math.round(p.easy * sc), m = Math.round(p.medium * sc), h = Math.round(p.hard * sc);
         rating = p.rating ? Math.round(p.rating - (1 - f) * 150 + noise) : null;
         solved = e + m + h; title = null;
-        raw = leetcodeData(a.username, { ...p, easy: e, medium: m, hard: h, total: solved, rating }, cal);
+        compact = { easy: e, medium: m, hard: h, globalRank: p.globalRanking ?? p.profileRanking };
+        if (latest) {
+          archive = leetcodeData(a.username, { ...p, easy: e, medium: m, hard: h, total: solved, rating },
+            calendarString(activity, dayUnix));
+        }
       } else if (a.platform === "codeforces") {
         const p = prof.codeforces;
         rating = Math.round(p.rating - (1 - f) * 200 + noise);
         const maxR = Math.max(rating, p.maxRating - Math.round((1 - f) * 100));
-        solved = maxR; // app stores maxRating in problemsSolved for Codeforces
-        raw = codeforcesUser(a.username, { ...p, rating, maxRating: maxR }, ts);
-        title = raw.rank;
+        solved = accepted.filter((row) => row.creationTimeSeconds <= (latest ? dayUnix + DAY : ts)).length;
+        compact = { maxRating: maxR };
+        title = codeforcesUser(a.username, { ...p, rating, maxRating: maxR }, ts).rank;
+        if (latest) archive = codeforcesUser(a.username, { ...p, rating, maxRating: maxR }, ts);
       } else {
         const p = prof.codechef;
         rating = Math.round(p.rating - (1 - f) * 150 + noise);
         solved = null;
-        raw = { rating, globalRank: p.globalRank, countryRank: p.countryRank };
+        compact = { globalRank: p.globalRank };
+        if (latest) archive = { rating, globalRank: p.globalRank, countryRank: p.countryRank };
         title = rating < 1400 ? "1★" : rating < 1600 ? "2★" : rating < 1800 ? "3★" : rating < 2000 ? "4★" : rating < 2200 ? "5★" : "6★";
       }
-      const json = JSON.stringify(raw);
+      const json = JSON.stringify(compact);
+      const fullPayload = archive ? JSON.stringify(archive) : null;
+      const payloadHash = hash(fullPayload ?? JSON.stringify({ rating, solved, ...compact }));
       sizeSum += json.length; sizeCnt++;
-      await snapB.add([a.id, rating, solved, json, iso(ts), title], json.length);
+      await snapB.add([a.id, rating, solved, json, iso(ts), title, payloadHash], json.length);
+      if (fullPayload) await archiveB.add([a.id, iso(ts), payloadHash, fullPayload], fullPayload.length);
     }
   }
   if (++doneAcc % 500 === 0) lap(`  accounts processed ${doneAcc}/${accounts.length}, snapshots ${snapB.total + snapB.rows.length}`);
 }
 await actB.flush();
 await snapB.flush();
+await archiveB.flush();
+await contestB.flush();
+await tagsB.flush();
+await submissionsB.flush();
+await client.query(`
+  WITH days AS (
+    SELECT DISTINCT a."userId", d.date::date AS day FROM "DailyActivity" d
+    JOIN "LinkedAccount" a ON a.id = d."linkedAccountId" WHERE d.count > 0 AND d.date::date <= $1::date
+  ), ordered AS (
+    SELECT "userId", day, ROW_NUMBER() OVER (PARTITION BY "userId" ORDER BY day DESC) AS position FROM days
+  ), totals AS (
+    SELECT "userId", MAX(day) AS last_day, COUNT(*)::int AS active_days,
+      COUNT(*) FILTER (WHERE day + (position - 1)::int = $1::date)::int AS streak_today,
+      COUNT(*) FILTER (WHERE day + (position - 1)::int = $1::date - 1)::int AS streak_yesterday
+    FROM ordered GROUP BY "userId"
+  )
+  UPDATE "User" u SET "combinedLastActivityDate" = t.last_day, "combinedActiveDays" = t.active_days,
+    "combinedStreak" = COALESCE(NULLIF(t.streak_today, 0), t.streak_yesterday)
+  FROM totals t WHERE u.id = t."userId"`, [iso(ANCHOR)]);
 await client.query(`UPDATE "LinkedAccount" a
   SET "syncStatus" = 'OK', "lastSyncedAt" = s.latest
   FROM (SELECT "linkedAccountId", MAX("createdAt") latest FROM "PlatformSnapshot" GROUP BY 1) s
@@ -308,10 +388,10 @@ await client.query(`UPDATE "LinkedAccount" a
 lap(`daily activity rows: ${actB.total}, snapshots: ${snapB.total} (avg rawData ${sizeCnt ? Math.round(sizeSum / sizeCnt) : 0} B JSON)`);
 
 // ---------- leaderboard rebuild + vacuum ----------
-if (!args.has("skip-rebuild")) {
+{
   const jobPath = path.resolve(import.meta.dirname, "../../backend/dist/jobs/leaderboard.job.js");
   if (!fs.existsSync(jobPath)) {
-    console.error(`[seed] ${jobPath} missing: run "npm run build" in backend/ first (or pass --skip-rebuild).`);
+    console.error(`[seed] ${jobPath} missing: run "npm run build" in backend/ first.`);
     process.exit(1);
   }
   const defaults: Record<string, string> = {
@@ -321,12 +401,17 @@ if (!args.has("skip-rebuild")) {
   };
   process.env.DATABASE_URL = DB_URL; // never let a stray backend/.env point the rebuild at another DB
   for (const [k, v] of Object.entries(defaults)) process.env[k] ??= v;
-  const { rebuildLeaderboard } = await import(pathToFileURL(jobPath).href);
-  const r = await rebuildLeaderboard();
-  lap(`rebuildLeaderboard(): ${JSON.stringify(r)}`);
+  const { backfillStats } = await import(pathToFileURL(path.join(path.dirname(jobPath), "backfillStats.js")).href);
+  await backfillStats();
+  if (!args.has("skip-rebuild")) {
+    const { rebuildLeaderboard } = await import(pathToFileURL(jobPath).href);
+    const r = await rebuildLeaderboard();
+    lap(`rebuildLeaderboard(): ${JSON.stringify(r)}`);
+  }
 }
 
-for (const t of ["User", "Group", "GroupMember", "LinkedAccount", "PlatformSnapshot", "DailyActivity", "Leaderboard", "JobRun"]) {
+for (const t of ["User", "Group", "GroupMember", "LinkedAccount", "PlatformSnapshot", "DailyActivity", "Leaderboard", "JobRun",
+  "PlatformStatsCurrent", "DailyStat", "ContestResult", "TagStat", "RawPlatformArchive", "CodeforcesAcceptedSubmission"]) {
   await client.query(`VACUUM (ANALYZE) "${t}"`);
 }
 lap("VACUUM ANALYZE done");

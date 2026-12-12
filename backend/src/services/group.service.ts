@@ -1,3 +1,5 @@
+import { calendarDay } from "../utils/activityDays.js";
+import { readAccountStats } from "./platformStatsRead.js";
 
 import { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
@@ -125,14 +127,10 @@ export async function getGroupLeaderboard(
           leaderboard: true,
           accounts: {
             include: {
-              snapshots: {
-                orderBy: { createdAt: "desc" },
-                take: 1,
-              },
               dailyActivity: {
                 where: {
                   date: {
-                    gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // Last 7 days
+                    gte: new Date(Date.now() - 8 * 86_400_000), // Include all possible local date labels
                   },
                 },
               },
@@ -143,6 +141,11 @@ export async function getGroupLeaderboard(
     },
   });
 
+  const accounts = metric === "total_solved" || metric === "contest_rating"
+    ? members.flatMap((member) => member.user.accounts.filter((account) => account.platform === "leetcode").map((account) => account.id))
+    : [];
+  const stats = await readAccountStats(accounts);
+
   // Calculate value for each member
   const rankedMembers = members.map((m) => {
     let value = 0;
@@ -152,27 +155,13 @@ export async function getGroupLeaderboard(
       value = m.user.leaderboard?.score || 0;
     }
 
-    // Activity: Sum of counts in last 7 days
-    else if (metric === "activity_7d") {
-      value = m.user.accounts.reduce((acc: number, account: any) => {
-        return acc + account.dailyActivity.reduce((sum: number, day: any) => sum + day.count, 0);
-      }, 0);
-    }
-
-    // Activity: Today
-    else if (metric === "activity_today") {
-      // DailyActivity dates are stored at UTC midnight, so compare UTC days.
-      const today = new Date();
-      today.setUTCHours(0, 0, 0, 0);
-      value = m.user.accounts.reduce((acc: number, account: any) => {
-        // Filter dailyActivity manually if the DB query didn't limit it strictly enough or for safety
-        const todayActivity = account.dailyActivity.find((d: any) => {
-          const dDate = new Date(d.date);
-          dDate.setUTCHours(0, 0, 0, 0);
-          return dDate.getTime() === today.getTime();
-        });
-        return acc + (todayActivity?.count || 0);
-      }, 0);
+    else if (metric === "activity_today" || metric === "activity_7d") {
+      const end = calendarDay(new Date(), m.user.timezone).getTime();
+      const start = end - (metric === "activity_today" ? 0 : 6 * 86_400_000);
+      value = m.user.accounts.reduce((total, account) => total + account.dailyActivity.reduce((sum, row) => {
+        const day = row.date.getTime();
+        return day >= start && day <= end ? sum + row.count : sum;
+      }, 0), 0);
     }
 
     // LeetCode Streak
@@ -184,14 +173,14 @@ export async function getGroupLeaderboard(
     // Total Solved (LeetCode primarily)
     else if (metric === "total_solved") {
       const lc = m.user.accounts.find((a: any) => a.platform.toLowerCase() === "leetcode");
-      const lastSnap = lc?.snapshots[0];
+      const lastSnap = lc ? stats.get(lc.id) : undefined;
       value = lastSnap?.problemsSolved || 0;
     }
 
     // Contest Rating (LeetCode)
     else if (metric === "contest_rating") {
       const lc = m.user.accounts.find((a: any) => a.platform.toLowerCase() === "leetcode");
-      const lastSnap = lc?.snapshots[0];
+      const lastSnap = lc ? stats.get(lc.id) : undefined;
       value = lastSnap?.rating || 0;
     }
 

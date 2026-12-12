@@ -303,6 +303,7 @@ router.get("/user/:userId", validate({ params: userIdParams }), async (req, res)
             batch: true,
             branch: true,
             avatarUrl: true,
+            combinedStreak: true,
             accounts: {
               select: {
                 id: true,
@@ -318,51 +319,19 @@ router.get("/user/:userId", validate({ params: userIdParams }), async (req, res)
 
 
     if (!row) {
-      // Check if user exists and is visible
-      const userCheck = await prisma.user.findFirst({
-        where: {
-          id: userId,
-          leaderboardVisibility: "GLOBAL_AND_GROUPS" as any
-        }
+      const user = await prisma.user.findFirst({
+        where: { id: userId, leaderboardVisibility: "GLOBAL_AND_GROUPS" },
+        select: { id: true, name: true, avatarUrl: true, combinedStreak: true },
       });
-
-      if (!userCheck) {
-        return res.status(404).json({ message: "User not found or hidden" });
-      }
-    }
-
-
-
-    const accountWithMaxStreak = await prisma.linkedAccount.findFirst({
-      where: {
-        userId,
-        user: {
-          leaderboardVisibility: "GLOBAL_AND_GROUPS" as any
-        }
-      },
-      orderBy: { currentStreak: "desc" },
-    });
-    const currentStreak = accountWithMaxStreak?.currentStreak || 0;
-
-    if (!row) {
-      if (currentStreak > 0) {
-        const userDetails = await prisma.user.findFirst({
-          where: { id: userId, leaderboardVisibility: "GLOBAL_AND_GROUPS" as any },
-          select: { id: true, name: true, avatarUrl: true }
-        });
-
-        if (!userDetails) return res.status(404).json({ message: "User not found" });
-
-        return res.json({
-          rank: 0,
-          score: 0,
-          currentStreak,
-          user: userDetails
-        });
+      if (!user) return res.status(404).json({ message: "User not found or hidden" });
+      const { combinedStreak, ...details } = user;
+      if (combinedStreak > 0) {
+        return res.json({ rank: 0, score: 0, currentStreak: combinedStreak, user: details });
       }
       return res.status(404).json({ message: "User not ranked yet" });
     }
 
+    const { combinedStreak, ...user } = row.user;
     // Explicitly construct object to avoid potential spread issues or hidden properties
     const responseData = {
       id: row.id,
@@ -370,8 +339,8 @@ router.get("/user/:userId", validate({ params: userIdParams }), async (req, res)
       score: row.score,
       rank: row.rank,
       updatedAt: row.updatedAt,
-      user: row.user,
-      currentStreak: currentStreak
+      user,
+      currentStreak: combinedStreak
     };
 
     res.json(responseData);

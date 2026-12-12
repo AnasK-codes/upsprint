@@ -9,6 +9,10 @@ datasource db {
 model User {
   id          Int             @id @default(autoincrement())
   email       String          @unique
+  timezone    String          @default("UTC")
+  combinedStreak Int           @default(0)
+  combinedActiveDays Int       @default(0)
+  combinedLastActivityDate DateTime?
   password    String?
   name        String?
   batch       String?
@@ -25,6 +29,7 @@ model User {
   @@index([batch])
   @@index([branch])
   @@index([leaderboardVisibility])
+  @@index([combinedStreak, combinedActiveDays])
 }
 
 enum LeaderboardVisibility {
@@ -70,12 +75,20 @@ model LinkedAccount {
   currentStreak    Int                @default(0)
   lastActivityDate DateTime?
   totalActiveDays  Int                @default(0)
+  activitySupported Boolean           @default(false)
+  submissionWatermark BigInt?
+  acceptedSubmissions CodeforcesAcceptedSubmission[]
   syncStatus       AccountSyncStatus  @default(PENDING_SYNC)
   lastSyncedAt     DateTime?
   lastError        String?
   dailyActivity    DailyActivity[]
   user             User               @relation(fields: [userId], references: [id])
   snapshots        PlatformSnapshot[]
+  currentStats     PlatformStatsCurrent?
+  dailyStats       DailyStat[]
+  contests         ContestResult[]
+  tags             TagStat[]
+  rawArchive       RawPlatformArchive[]
 
   @@index([platform])
   @@index([currentStreak])
@@ -89,6 +102,7 @@ model PlatformSnapshot {
   rating          Int?
   problemsSolved  Int?
   rawData         Json
+  payloadHash     String?
   createdAt       DateTime      @default(now())
   rankTitle       String?
   linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
@@ -153,4 +167,80 @@ model AccountQueueTask {
   platform  String?
   requestId String?
   createdAt DateTime @default(now())
+}
+
+/// Latest normalized stats for a linked account.
+model PlatformStatsCurrent {
+  linkedAccountId Int           @id
+  rating          Int?
+  maxRating       Int?
+  problemsSolved  Int?
+  easy            Int?
+  medium          Int?
+  hard            Int?
+  rankTitle       String?
+  globalRank      Int?
+  updatedAt       DateTime
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
+}
+
+model DailyStat {
+  linkedAccountId Int
+  date            DateTime @db.Date
+  observedAt      DateTime
+  rating          Int?
+  problemsSolved  Int?
+  easy            Int?
+  medium          Int?
+  hard            Int?
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
+
+  @@id([linkedAccountId, date])
+}
+
+model ContestResult {
+  linkedAccountId Int
+  platform        String
+  contestId       String
+  contestName     String
+  date            DateTime
+  rank            Int?
+  oldRating       Int?
+  newRating       Int?
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
+
+  @@id([linkedAccountId, contestId])
+  @@index([linkedAccountId, date])
+}
+
+model TagStat {
+  linkedAccountId Int
+  tag             String
+  solvedCount     Int
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
+
+  @@id([linkedAccountId, tag])
+}
+
+model RawPlatformArchive {
+  linkedAccountId Int
+  capturedAt      DateTime
+  payloadHash     String
+  payload         Json
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
+
+  @@id([linkedAccountId, capturedAt])
+  @@index([capturedAt])
+}
+
+
+model CodeforcesAcceptedSubmission {
+  linkedAccountId Int
+  submissionId    BigInt
+  submittedAt     DateTime
+  problemKey      String
+  tags            String[]
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
+
+  @@id([linkedAccountId, submissionId])
 }

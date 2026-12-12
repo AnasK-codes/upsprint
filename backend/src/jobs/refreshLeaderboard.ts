@@ -1,5 +1,7 @@
+import { refreshActivityAfterAccountChange } from "./activityProjection.js";
 import { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
+import { currentStatsJoin } from "../services/platformStatsRead.js";
 import { computeScore } from "../services/leaderboard.service.js";
 import { invalidateLeaderboard } from "../utils/cache.js";
 
@@ -16,13 +18,9 @@ export async function lockLeaderboard(tx: Prisma.TransactionClient) {
 
 export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, userId: number, rerank = false) {
   const snapshots = await tx.$queryRaw<Array<{ rating: number | null; platform: string }>>`
-    SELECT latest.rating, a.platform
+    SELECT ps.rating, a.platform
     FROM "LinkedAccount" a
-    CROSS JOIN LATERAL (
-      SELECT s.rating FROM "PlatformSnapshot" s
-      WHERE s."linkedAccountId" = a.id
-      ORDER BY s."createdAt" DESC, s.id DESC LIMIT 1
-    ) latest
+    ${currentStatsJoin}
     WHERE a."userId" = ${userId}`;
 
   const changed = snapshots.length === 0
@@ -51,6 +49,7 @@ export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, user
 export async function refreshUserLeaderboard(userId: number) {
   await prisma.$transaction(async (tx) => {
     await lockLeaderboard(tx);
+    await refreshActivityAfterAccountChange(tx, userId);
     await refreshLeaderboardEntry(tx, userId, true);
   }, { timeout: 120_000, maxWait: 10_000 });
   await invalidateLeaderboard();

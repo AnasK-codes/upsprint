@@ -146,7 +146,7 @@ export function codeforcesUser(handle, p, nowUnix) {
 }
 
 /** HTML containing exactly the fragments codechef.service.ts regexes parse, plus filler. */
-export function codechefHtml(username, p) {
+export function codechefHtml(username, p, day = dayStart(Math.floor(Date.now() / 1000))) {
   const filler = '<div class="filler">'.padEnd(2000, "x") + "</div>";
   return `<!doctype html><html><head><title>${username} | CodeChef</title></head><body>
 <div class="user-details-container"><h1>${username}</h1></div>
@@ -158,6 +158,27 @@ export function codechefHtml(username, p) {
   <div>Global Rank <strong>${p.globalRank}</strong></div>
   <div>Country Rank <strong>${p.countryRank}</strong></div>
 </div>
+<script>var all_rating = ${JSON.stringify([{
+  code: "MOCK1", name: "Mock Starters", date: "2026-01-10",
+  rating: p.rating, old_rating: p.rating - 10, rank: p.globalRank,
+}])};
+${username.startsWith("no_activity") ? "" : `var userDailySubmissionsStats = ${JSON.stringify(
+  [0, 1, 3].map((i) => ({ date: new Date((day - i * DAY) * 1000).toISOString().slice(0, 10), value: i + 1 }))
+)};`}</script>
 ${filler}
 </body></html>`;
+}
+
+/** Synthetic submission IDs remain stable when another day is added. */
+export function codeforcesSubmissions(handle, endDay, days = 14) {
+  return Array.from({ length: days }, (_, i) => {
+    const day = endDay - i * DAY;
+    const problemId = Math.floor(day / DAY) + (fnv1a(handle) % 30);
+    return {
+      id: Math.floor(day / DAY) * 100,
+      creationTimeSeconds: day + 23 * 3600,
+      verdict: problemId % 5 === 4 ? "WRONG_ANSWER" : "OK",
+      problem: { contestId: problemId, index: "A", name: "Mock Problem", tags: [problemId % 2 ? "math" : "strings"] },
+    };
+  });
 }

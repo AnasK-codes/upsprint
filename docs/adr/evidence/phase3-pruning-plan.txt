@@ -1,0 +1,59 @@
+Output format is unaligned.
+SET
+Sort (actual rows=30 loops=1)
+  Sort Key: "DailyStat".date
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=9
+  ->  Append (actual rows=30 loops=1)
+        Buffers: shared hit=6
+        ->  Index Scan using "DailyStat_p202610_pkey" on "DailyStat_p202610" "DailyStat_1" (actual rows=17 loops=1)
+              Index Cond: (("linkedAccountId" = 1) AND (date >= '2026-10-15'::date) AND (date < '2026-11-14'::date))
+              Buffers: shared hit=3
+        ->  Bitmap Heap Scan on "DailyStat_p202611" "DailyStat_2" (actual rows=13 loops=1)
+              Recheck Cond: (("linkedAccountId" = 1) AND (date >= '2026-10-15'::date) AND (date < '2026-11-14'::date))
+              Heap Blocks: exact=1
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on "DailyStat_p202611_pkey" (actual rows=13 loops=1)
+                    Index Cond: (("linkedAccountId" = 1) AND (date >= '2026-10-15'::date) AND (date < '2026-11-14'::date))
+                    Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=233
+Planning Time: 0.270 ms
+Execution Time: 0.038 ms
+SET
+Sort (actual rows=30 loops=1)
+  Sort Key: "DailyStat".date
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=10
+  ->  Append (actual rows=30 loops=1)
+        Buffers: shared hit=10
+        ->  Index Scan using "DailyStat_p202608_pkey" on "DailyStat_p202608" "DailyStat_1" (actual rows=0 loops=1)
+              Index Cond: (("linkedAccountId" = 1) AND (date >= '2026-10-15'::date) AND (date < '2026-11-14'::date))
+              Buffers: shared hit=2
+        ->  Index Scan using "DailyStat_p202609_pkey" on "DailyStat_p202609" "DailyStat_2" (actual rows=0 loops=1)
+              Index Cond: (("linkedAccountId" = 1) AND (date >= '2026-10-15'::date) AND (date < '2026-11-14'::date))
+              Buffers: shared hit=2
+        ->  Index Scan using "DailyStat_p202610_pkey" on "DailyStat_p202610" "DailyStat_3" (actual rows=17 loops=1)
+              Index Cond: (("linkedAccountId" = 1) AND (date >= '2026-10-15'::date) AND (date < '2026-11-14'::date))
+              Buffers: shared hit=3
+        ->  Bitmap Heap Scan on "DailyStat_p202611" "DailyStat_4" (actual rows=13 loops=1)
+              Recheck Cond: (("linkedAccountId" = 1) AND (date >= '2026-10-15'::date) AND (date < '2026-11-14'::date))
+              Heap Blocks: exact=1
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on "DailyStat_p202611_pkey" (actual rows=13 loops=1)
+                    Index Cond: (("linkedAccountId" = 1) AND (date >= '2026-10-15'::date) AND (date < '2026-11-14'::date))
+                    Buffers: shared hit=2
+        ->  Seq Scan on "DailyStat_p202612" "DailyStat_5" (actual rows=0 loops=1)
+              Filter: ((date >= '2026-10-15'::date) AND (date < '2026-11-14'::date) AND ("linkedAccountId" = 1))
+        ->  Seq Scan on "DailyStat_p202701" "DailyStat_6" (actual rows=0 loops=1)
+              Filter: ((date >= '2026-10-15'::date) AND (date < '2026-11-14'::date) AND ("linkedAccountId" = 1))
+        ->  Seq Scan on "DailyStat_p202702" "DailyStat_7" (actual rows=0 loops=1)
+              Filter: ((date >= '2026-10-15'::date) AND (date < '2026-11-14'::date) AND ("linkedAccountId" = 1))
+        ->  Seq Scan on "DailyStat_p202703" "DailyStat_8" (actual rows=0 loops=1)
+              Filter: ((date >= '2026-10-15'::date) AND (date < '2026-11-14'::date) AND ("linkedAccountId" = 1))
+        ->  Seq Scan on "DailyStat_default" "DailyStat_9" (actual rows=0 loops=1)
+              Filter: ((date >= '2026-10-15'::date) AND (date < '2026-11-14'::date) AND ("linkedAccountId" = 1))
+Planning:
+  Buffers: shared hit=254
+Planning Time: 0.288 ms
+Execution Time: 0.035 ms

@@ -19,7 +19,10 @@ export async function createUserWithCookie(email = "user@example.test") {
 export async function resetDb() {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_inherits WHERE inhrelid = to_regclass(format('public.%I', tablename))
+      )`;
   if (tables.length > 0) {
     const list = tables.map((t) => `"${t.tablename}"`).join(", ");
     await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);

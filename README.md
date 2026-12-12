@@ -140,6 +140,19 @@ password configured by `GRAFANA_ADMIN_PASSWORD`. Prometheus scrapes the API and
 each worker replica with `METRICS_TOKEN`. The dashboard tracks route latency, 5xx
 rate, queue depth, sync outcomes, data freshness, and platform and database latency.
 
+## Platform stats and activity
+
+The sync worker maintains current platform stats, daily observations, results,
+topic counts and a short-lived payload archive. Run the resumable read-model
+backfill after migrating an existing database. [Migration and partitioning guide](docs/adr/0001-postgres-monthly-partitions.md)
+
+Set your IANA timezone in profile settings. UpSprint buckets timestamped
+Codeforces submissions into local dates and counts each accepted submission once.
+The combined streak uses the union of active dates, so two platforms on the same
+day count as one day. LeetCode exports daily totals, so UpSprint preserves that
+calendar's date labels. CodeChef activity is available when the profile exposes a
+readable calendar. The profile shows when that data is unavailable.
+
 ## Future Improvements
 
 - **Real-time Updates**: WebSocket integration for live leaderboard changes

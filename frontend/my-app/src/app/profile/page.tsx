@@ -46,7 +46,7 @@ export default function ProfilePage() {
             setStats({
               rank: rankData.rank,
               score: rankData.score || 0,
-              streak: rankData.currentStreak || 0,
+              streak: data.combinedStreak ?? rankData.currentStreak ?? 0,
             });
           }
         } catch {
@@ -217,6 +217,7 @@ export default function ProfilePage() {
                   username={account?.username}
                   syncStatus={account?.syncStatus}
                   lastError={account?.lastError}
+                  activitySupported={account?.activitySupported}
                   onConnect={() => handleConnectStart(platform)}
                   onDisconnect={() => account && handleDisconnect(account.id)}
                 />
