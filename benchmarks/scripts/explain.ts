@@ -7,6 +7,7 @@ import path from "node:path";
 import pg from "pg";
 
 const outDir = path.resolve(process.argv[2] ?? "./explain-out");
+const capturePath = process.argv.find((arg) => arg.startsWith("--capture="))?.slice("--capture=".length);
 const pgssOnly = process.argv.includes("--pgss-only");
 const DB_URL = process.env.DATABASE_URL ?? "postgresql://bench:bench@localhost:5433/upsprint_bench";
 const sqlDir = path.resolve(import.meta.dirname, "../sql");
@@ -40,13 +41,22 @@ const vars: Record<string, string> = {
 const fill = (s: string) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in vars)) throw new Error(`unknown placeholder ${k}`); return vars[k]; });
 
 const files = fs.readdirSync(sqlDir).filter((f) => /^\d\d_.*\.sql$/.test(f) && !f.startsWith("90_")).sort();
+const legacy = files.map((file) => ({ file, sql: fill(fs.readFileSync(path.join(sqlDir, file), "utf8")), params: [] }));
+const captured = capturePath && fs.existsSync(capturePath)
+  ? fs.readFileSync(capturePath, "utf8").trim().split("\n").filter(Boolean).map((line, index) => {
+      const row = JSON.parse(line);
+      const label = row.route.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
+      return { file: `api-${index + 1}-${label}.sql`, sql: row.sql, params: row.params };
+    })
+  : [];
+const statements = captured.length ? [legacy[0], ...captured] : legacy;
+if (capturePath && !captured.length) throw new Error("No captured requests to explain");
 const summary: any[] = [];
 let combined = `# EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) - ${new Date().toISOString()}\n# vars: ${JSON.stringify(vars)}\n# second (warm) execution of each statement\n\n`;
-for (const f of files) {
-  const sql = fill(fs.readFileSync(path.join(sqlDir, f), "utf8")).trim().replace(/;\s*$/, "");
-  const explain = `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) ${sql}`;
-  await c.query(explain); // warm the cache
-  const rows = await c.query(explain);
+for (const { file: f, sql, params } of statements) {
+  const explain = `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) ${sql.trim().replace(/;\s*$/, "")}`;
+  await c.query(explain, params);
+  const rows = await c.query(explain, params);
   const text = rows.rows.map((r: any) => r["QUERY PLAN"]).join("\n");
   fs.writeFileSync(path.join(outDir, f.replace(/\.sql$/, ".explain.txt")), text + "\n");
   combined += `## ${f}\n${text}\n\n`;

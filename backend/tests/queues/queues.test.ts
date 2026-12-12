@@ -33,7 +33,7 @@ afterEach(async () => {
   await resetQueues();
 });
 
-const total = (c: QueueCounts) => c.waiting + c.active + c.delayed + c.completed + c.failed;
+const total = (c: QueueCounts) => c.waiting + c.prioritized + c.active + c.delayed + c.completed + c.failed;
 
 const track = (w: { close(): Promise<void> }) => {
   stopWorkers.push(() => w.close());
@@ -220,12 +220,15 @@ describe("circuit breaker", () => {
 
     const during = await getQueueCounts();
     expect(during["sync-codechef"].paused).toBe(true);
-    expect(during["sync-codechef"].waiting).toBeGreaterThan(0); // not drained: the breaker held them back
+    expect(during["sync-codechef"].waiting + during["sync-codechef"].prioritized).toBeGreaterThan(0); // not drained: the breaker held them back
     expect((await mock.stats()).codechef).toBeLessThan(8);
 
     await mock.control({ failNext: 0 }); // platform recovers
     await waitFor(async () => !(await q.isPaused()), 15_000, "queue to resume");
-    await waitFor(async () => (await getQueueCounts())["sync-codechef"].waiting === 0, 15_000, "queue to drain");
+    await waitFor(async () => {
+      const queue = (await getQueueCounts())["sync-codechef"];
+      return queue.waiting + queue.prioritized === 0;
+    }, 15_000, "queue to drain");
   });
 
   it("resumes a queue left paused by a crashed worker, but not an operator pause", async () => {

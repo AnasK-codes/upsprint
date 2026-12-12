@@ -22,8 +22,15 @@ describe("GET /metrics", () => {
 
   it("serves metrics with the correct token", async () => {
     process.env.METRICS_TOKEN = "s3cret";
+    const observed = await request(app).get("/leaderboard/user/123")
+      .set("X-Request-Id", "metrics-test-request");
+    expect(observed.headers["x-request-id"]).toBe("metrics-test-request");
     const res = await request(app).get("/metrics").set("Authorization", "Bearer s3cret");
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/text\/plain/);
+    expect(res.text).toContain('route="/leaderboard/user/:userId"');
+    expect(res.text).toContain("http_request_duration_seconds_bucket");
+    expect(res.text).toContain("process_cpu_seconds_total");
+    expect(res.text).toContain("upsprint_prisma_query_duration_seconds_count");
   });
 });

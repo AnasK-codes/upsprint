@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -17,7 +18,7 @@ const requiredKeys = [
 const missingKeys = requiredKeys.filter((key) => !process.env[key]);
 
 if (missingKeys.length > 0) {
-  console.error("Missing required environment variables:", missingKeys);
+  logger.error("Missing required environment variables", { missingKeys });
   process.exit(1);
 }
 

@@ -1,11 +1,14 @@
 import { motion } from "framer-motion";
 import { Check, Plus, ExternalLink, X } from "lucide-react";
+import type { AccountSyncStatus } from "@/services/api";
 import { clsx } from "clsx";
 
 interface PlatformCardProps {
   platform: string;
   isConnected: boolean;
   username?: string;
+  syncStatus?: AccountSyncStatus;
+  lastError?: string | null;
   onConnect: () => void;
   onDisconnect: () => void;
 }
@@ -14,6 +17,8 @@ export default function PlatformCard({
   platform,
   isConnected,
   username,
+  syncStatus,
+  lastError,
   onConnect,
   onDisconnect,
 }: PlatformCardProps) {
@@ -48,7 +53,7 @@ export default function PlatformCard({
       layout
       whileHover={{ y: -4, scale: 1.01 }}
       className={clsx(
-        "relative group flex flex-col justify-between p-6 rounded-3xl border transition-all h-44 overflow-hidden",
+        "relative group flex flex-col justify-between p-6 rounded-3xl border transition-all min-h-44 overflow-hidden",
         isConnected
           ? "bg-white border-slate-200 shadow-sm hover:shadow-2xl"
           : "bg-slate-50 border-dashed border-slate-200 hover:border-slate-300 hover:bg-white",
@@ -127,11 +132,20 @@ export default function PlatformCard({
                 getLightTheme(platform),
               )}
             >
-              <Check className="w-3 h-3" /> Connected
+              {syncStatus === "PENDING_SYNC" ? (
+                <span role="status">Syncing…</span>
+              ) : syncStatus === "FAILED" ? (
+                <span className="text-red-700" role="status" title={lastError ?? undefined}>Sync failed</span>
+              ) : (
+                <><Check className="w-3 h-3" /> Connected</>
+              )}
             </span>
             <span className="text-xs font-medium text-slate-400 truncate max-w-[100px]">
               @{username}
             </span>
+            {syncStatus === "FAILED" && lastError && (
+              <span className="sr-only">{lastError}</span>
+            )}
           </div>
         ) : (
           <button

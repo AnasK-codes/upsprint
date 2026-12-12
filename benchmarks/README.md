@@ -105,3 +105,20 @@ Individual pieces (API must be running via `scripts/api.sh start` and the mock v
 | `JWT_SECRET=bench-secret npx tsx scripts/jwt.ts <userId>` | a Bearer token |
 
 `k6` runs with `MODE=cold` right after `scripts/api.sh restart` for cold numbers. The hooks and rules are in METHODOLOGY.md.
+
+## Phase 2 runs
+
+Run the full-duration suite for each tier and build the comparison from the saved
+results. Use the original baseline's seed anchors for existing tiers.
+
+```sh
+ANCHOR=2026-11-12 ./benchmarks/run-all.sh phase2 1000
+ANCHOR=2026-11-13 ./benchmarks/run-all.sh phase2 10000
+ANCHOR=2026-11-13 SEED_ARGS="--days=30 --snapshots-per-day=1 --yes" ./benchmarks/run-all.sh phase2 100000
+python3 benchmarks/scripts/phase2-report.py
+```
+
+The runner owns a separate `upsprint-phase2-bench` Docker Compose project. Set
+`BENCH_COMPOSE_PROJECT` to use a different dedicated benchmark project. Each run
+recreates that project's benchmark database. For M9 and M14, compare HTTP
+acceptance separately from the worker completion times in `connect-sync.json`.

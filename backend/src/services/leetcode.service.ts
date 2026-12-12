@@ -1,4 +1,6 @@
+import logger from "../utils/logger.js";
 import axios from "axios";
+import { observePlatformRequest } from "../utils/metrics.js";
 import { HTTP_TIMEOUT_MS, USER_AGENT } from "../utils/http.js";
 
 // Resolved per call so tests and benchmarks can point LEETCODE_BASE_URL at the mock server.
@@ -29,7 +31,7 @@ const query = `
 
 export const fetchLeetCodeProfile = async (username: string) => {
   try {
-    const response = await axios.post(
+    const response = await observePlatformRequest("leetcode", () => axios.post(
       leetcodeGraphqlUrl(),
       {
         query,
@@ -42,7 +44,7 @@ export const fetchLeetCodeProfile = async (username: string) => {
           "User-Agent": USER_AGENT,
         },
       }
-    );
+    ));
 
     if (response.data.errors) {
       throw new Error(response.data.errors[0].message);
@@ -74,7 +76,7 @@ export const fetchLeetCodeProfile = async (username: string) => {
       raw: data,
     };
   } catch (error: any) {
-    console.error(`Error fetching LeetCode profile for ${username}:`, error.message);
+    logger.error("LeetCode profile lookup failed", { error });
     throw error;
   }
 };

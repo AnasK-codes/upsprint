@@ -1,7 +1,12 @@
 import "dotenv/config";
 import http from "node:http";
+import express from "express";
+import { requireMetricsToken } from "./middleware/metrics.middleware.js";
+import { registry } from "./utils/metrics.js";
+import { startWorkerMetricSampling } from "./queues/workerMetrics.js";
 import { closeDb } from "./config/db.js";
 import { closeRedis } from "./config/redis.js";
+import { startAccountTaskDispatcher } from "./queues/accountTasks.js";
 import { closeQueues } from "./queues/index.js";
 import { registerSchedules } from "./queues/scheduler.js";
 import { reconcileBreakerPauses, startWorkers } from "./queues/workers.js";
@@ -9,7 +14,7 @@ import logger from "./utils/logger.js";
 
 for (const key of ["DATABASE_URL", "REDIS_URL"]) {
   if (!process.env[key]) {
-    console.error(`Missing required environment variable: ${key}`);
+    logger.error(`Missing required environment variable: ${key}`);
     process.exit(1);
   }
 }
@@ -19,17 +24,18 @@ const HEALTH_PORT = Number(process.env.WORKER_HEALTH_PORT) || 4001;
 
 await reconcileBreakerPauses();
 const handle = startWorkers();
-await registerSchedules();
+if (process.env.BENCH_WORKER_NO_SCHEDULE !== "true") await registerSchedules();
+const stopAccountTasks = startAccountTaskDispatcher();
 logger.info("Worker started");
 
-// Liveness endpoint for container orchestration.
-const health = http
-  .createServer((req, res) => {
-    const ok = req.url === "/healthz";
-    res.writeHead(ok ? 200 : 404, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ status: ok ? "ok" : "not found" }));
-  })
-  .listen(HEALTH_PORT);
+const stopMetricSampling = startWorkerMetricSampling();
+const endpoints = express();
+endpoints.get("/healthz", (_req, res) => res.json({ status: "ok" }));
+endpoints.get("/metrics", requireMetricsToken, async (_req, res) => {
+  res.setHeader("Content-Type", registry.contentType);
+  res.send(await registry.metrics());
+});
+const health = http.createServer(endpoints).listen(HEALTH_PORT);
 
 let shuttingDown = false;
 async function shutdown(signal: string) {
@@ -43,6 +49,8 @@ async function shutdown(signal: string) {
   force.unref();
   try {
     health.close();
+    stopMetricSampling();
+    await stopAccountTasks();
     await handle.close(); // let active jobs finish
     await closeQueues();
     await Promise.all([closeDb(), closeRedis()]);

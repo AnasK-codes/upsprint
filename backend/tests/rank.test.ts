@@ -1,3 +1,4 @@
+import { refreshUserLeaderboard } from "../src/jobs/refreshLeaderboard.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app, resetDb, seedRankedUser, createUserWithCookie, prisma, ORIGIN } from "./helpers.js";
@@ -105,6 +106,9 @@ describe("global leaderboard rank consistency", () => {
       .set("Origin", ORIGIN)
       .send({ visibility: "GROUPS_ONLY" });
     expect(res.status).toBe(200);
+    const task = await prisma.accountQueueTask.findFirstOrThrow();
+    expect(task.userId).toBe(userId);
+    await refreshUserLeaderboard(task.userId);
 
     const list = await listAll("/leaderboard");
     expect(list.map((e) => e.rank)).toEqual([1, 2]);

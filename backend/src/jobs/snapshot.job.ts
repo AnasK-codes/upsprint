@@ -3,6 +3,9 @@ import { getAdapter } from "../platforms/index.js";
 import logger from "../utils/logger.js";
 import { recordJobRun } from "./jobRun.js";
 import { persistSnapshot, type AccountRef } from "./persistSnapshot.js";
+import type { SnapshotStats } from "../platforms/types.js";
+import { lockLeaderboard, refreshLeaderboardEntry } from "./refreshLeaderboard.js";
+import { invalidateLeaderboard } from "../utils/cache.js";
 
 export interface SnapshotAccount extends AccountRef {
   platform: string;
@@ -14,11 +17,36 @@ export interface SnapshotAccount extends AccountRef {
  * Errors propagate to the caller: the queue worker needs them for retries and
  * the circuit breaker, and the connect endpoint needs them to roll back.
  */
-export async function processAccountSnapshot(acc: SnapshotAccount): Promise<void> {
+export async function processAccountSnapshot(acc: SnapshotAccount, refreshLeaderboard = false): Promise<void> {
+  const startedAt = new Date();
   const adapter = getAdapter(acc.platform);
   const profile = await adapter.fetchProfile(acc.username);
-  await persistSnapshot(acc, adapter.toStats(profile));
-  logger.info(`Processed ${acc.platform} snapshot for ${acc.username}`);
+  await saveAccountSnapshot(acc.id, adapter.toStats(profile), refreshLeaderboard, startedAt);
+}
+
+export async function saveAccountSnapshot(
+  accountId: number, stats: SnapshotStats, refreshLeaderboard: boolean, startedAt: Date
+) {
+  const synced = await prisma.$transaction(async (tx) => {
+    if (refreshLeaderboard) await lockLeaderboard(tx);
+    const accounts = await tx.$queryRaw<Array<AccountRef & { userId: number; lastSyncedAt: Date | null }>>`
+      SELECT id, "userId", username, "lastActivityDate", "currentStreak", "totalActiveDays", "lastSyncedAt"
+      FROM "LinkedAccount" WHERE id = ${accountId} FOR UPDATE`;
+    const account = accounts[0];
+    // The account may have been disconnected or synced by another job during the lookup.
+    if (!account || (account.lastSyncedAt && account.lastSyncedAt > startedAt)) return false;
+
+    await persistSnapshot(tx, account, stats);
+    await tx.linkedAccount.update({
+      where: { id: account.id },
+      data: { syncStatus: "OK", lastSyncedAt: new Date(), lastError: null },
+    });
+    if (refreshLeaderboard) await refreshLeaderboardEntry(tx, account.userId);
+    return true;
+  }, { timeout: 120_000, maxWait: 10_000 });
+
+  if (synced && refreshLeaderboard) await invalidateLeaderboard();
+  if (synced) logger.info("Account snapshot processed", { accountId });
 }
 
 /**

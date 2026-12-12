@@ -55,6 +55,12 @@ model GroupMember {
   @@index([groupId])
 }
 
+enum AccountSyncStatus {
+  PENDING_SYNC
+  OK
+  FAILED
+}
+
 model LinkedAccount {
   id               Int                @id @default(autoincrement())
   userId           Int
@@ -64,12 +70,17 @@ model LinkedAccount {
   currentStreak    Int                @default(0)
   lastActivityDate DateTime?
   totalActiveDays  Int                @default(0)
+  syncStatus       AccountSyncStatus  @default(PENDING_SYNC)
+  lastSyncedAt     DateTime?
+  lastError        String?
   dailyActivity    DailyActivity[]
   user             User               @relation(fields: [userId], references: [id])
   snapshots        PlatformSnapshot[]
 
   @@index([platform])
   @@index([currentStreak])
+  @@index([userId, platform])
+  @@index([lastSyncedAt])
 }
 
 model PlatformSnapshot {
@@ -80,7 +91,7 @@ model PlatformSnapshot {
   rawData         Json
   createdAt       DateTime      @default(now())
   rankTitle       String?
-  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id])
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
 
   @@index([linkedAccountId, createdAt])
   @@index([createdAt])
@@ -115,7 +126,7 @@ model DailyActivity {
   count           Int           @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
-  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id])
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
 
   @@unique([linkedAccountId, date])
 }
@@ -132,4 +143,14 @@ model OAuthCode {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+}
+
+/// Account changes committed in Postgres and awaiting publication to BullMQ.
+model AccountQueueTask {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  accountId Int?
+  platform  String?
+  requestId String?
+  createdAt DateTime @default(now())
 }

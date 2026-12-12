@@ -31,7 +31,7 @@ export function getQueue(name: string): Queue {
   let q = queues.get(name);
   if (!q) {
     q = new Queue(name, {
-      connection: bullConnection(),
+      connection: bullConnection("producer"),
       defaultJobOptions: defaultJobOptions(name),
     });
     q.on("error", () => {
@@ -50,6 +50,7 @@ export async function closeQueues(): Promise<void> {
 
 export interface QueueCounts {
   waiting: number;
+  prioritized: number;
   active: number;
   completed: number;
   failed: number;
@@ -64,7 +65,7 @@ export async function getQueueCounts(): Promise<Record<string, QueueCounts>> {
     ALL_QUEUE_NAMES.map(async (name) => {
       const q = getQueue(name);
       const [c, paused] = await Promise.all([
-        q.getJobCounts("waiting", "active", "completed", "failed", "delayed"),
+        q.getJobCounts("waiting", "prioritized", "active", "completed", "failed", "delayed"),
         q.isPaused(),
       ]);
       return [name, { ...(c as Omit<QueueCounts, "paused">), paused }] as const;

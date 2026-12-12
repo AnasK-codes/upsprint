@@ -1,20 +1,22 @@
 import type { Job } from "bullmq";
 import prisma from "../config/db.js";
-import { persistSnapshot } from "../jobs/persistSnapshot.js";
-import { processAccountSnapshot } from "../jobs/snapshot.job.js";
+import { processAccountSnapshot, saveAccountSnapshot } from "../jobs/snapshot.job.js";
+import { refreshUserLeaderboard } from "../jobs/refreshLeaderboard.js";
 import { rebuildLeaderboard } from "../jobs/leaderboard.job.js";
 import { getAdapter } from "../platforms/index.js";
 import { fetchCodeforcesUsers } from "../services/codeforces.service.js";
 import logger from "../utils/logger.js";
 import { getQueue } from "./index.js";
-import { syncQueueName } from "./config.js";
+import { syncQueueName, SCHEDULED_PRIORITY } from "./config.js";
 import { isPermanentError } from "./errors.js";
 
 export interface SyncJobData {
   accountId: number;
-  window: number;
+  window?: number;
+  requestId?: string;
 }
 export interface BatchJobData {
+  requestId?: string;
   accountIds: number[];
   window: number;
 }
@@ -27,7 +29,7 @@ export interface ProcessResult {
 export async function processSyncJob(job: Job<SyncJobData>): Promise<ProcessResult> {
   const acc = await prisma.linkedAccount.findUnique({ where: { id: job.data.accountId } });
   if (!acc) return { skipped: "account no longer exists", neutral: true };
-  await processAccountSnapshot(acc);
+  await processAccountSnapshot(acc, true);
   return { synced: acc.id };
 }
 
@@ -37,7 +39,7 @@ async function fanOutToSingles(accountIds: number[], window: number): Promise<vo
     accountIds.map((id) => ({
       name: "sync",
       data: { accountId: id, window } satisfies SyncJobData,
-      opts: { jobId: `${id}-${window}-solo` },
+      opts: { jobId: `${id}-${window}-solo`, priority: SCHEDULED_PRIORITY },
     }))
   );
 }
@@ -54,6 +56,7 @@ export async function processCodeforcesBatch(job: Job<BatchJobData>): Promise<Pr
   });
   if (accounts.length === 0) return { skipped: "no accounts", neutral: true };
 
+  const startedAt = new Date();
   let users: Awaited<ReturnType<typeof fetchCodeforcesUsers>>;
   try {
     users = await fetchCodeforcesUsers(accounts.map((a) => a.username));
@@ -75,7 +78,7 @@ export async function processCodeforcesBatch(job: Job<BatchJobData>): Promise<Pr
       continue;
     }
     try {
-      await persistSnapshot(acc, adapter.toStats(user));
+      await saveAccountSnapshot(acc.id, adapter.toStats(user), true, startedAt);
       synced++;
     } catch (err: any) {
       logger.error(`Failed to store Codeforces snapshot for ${acc.username}`, { error: err.message });
@@ -86,7 +89,11 @@ export async function processCodeforcesBatch(job: Job<BatchJobData>): Promise<Pr
   return { synced, retriedSingly: retrySingly.length };
 }
 
-export async function processLeaderboardJob(): Promise<ProcessResult> {
+export async function processLeaderboardJob(job?: Job<{ userId?: number }>): Promise<ProcessResult> {
+  if (job?.name === "refresh-user" && job.data.userId !== undefined) {
+    await refreshUserLeaderboard(job.data.userId);
+    return { refreshed: job.data.userId };
+  }
   await rebuildLeaderboard();
   return { rebuilt: true };
 }

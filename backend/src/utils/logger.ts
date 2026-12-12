@@ -1,19 +1,19 @@
 import winston from "winston";
+import { getContext } from "./requestContext.js";
 
-const { combine, timestamp, printf, colorize } = winston.format;
-
-const simpleFormat = printf(({ level, message, timestamp, ...meta }) => {
-  const metaStr = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : "";
-  return `${timestamp} ${level}: ${message}${metaStr}`;
+const contextFormat = winston.format((info) => {
+  const fields = getContext();
+  if (fields) Object.assign(info, fields);
+  if (info.error instanceof Error) {
+    const { name, message, code } = info.error as Error & { code?: string };
+    info.error = { name, message, code };
+  }
+  return info;
 });
 
 const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || "info",
-  format: combine(
-    timestamp(),
-    ...(process.env.NODE_ENV !== "production" ? [colorize({ all: true })] : []),
-    simpleFormat
-  ),
+  format: winston.format.combine(winston.format.timestamp(), contextFormat(), winston.format.json()),
   transports: [new winston.transports.Console()],
 });
 

@@ -1,13 +1,16 @@
-import { Router } from "express";
+import logger from "../utils/logger.js";
+import { Router, type Request } from "express";
 import prisma from "../config/db.js";
-import { rebuildLeaderboard } from "../jobs/leaderboard.job.js";
+import { getQueue } from "../queues/index.js";
+import { LEADERBOARD_QUEUE } from "../queues/config.js";
+import { getContext } from "../utils/requestContext.js";
 import {
   getLeetCodeLeaderboard,
   getDailyActivityLeaderboard,
   getPlatformLeaderboard,
 } from "../services/leaderboard.service.js";
 import { authenticate } from "../middleware/auth.middleware.js";
-import { getCache, setCache, clearCachePrefix } from "../utils/cache.js";
+import { getCache, setCache } from "../utils/cache.js";
 import { VALID_BRANCHES, VALID_PLATFORMS } from "../utils/constants.js";
 import { strictLimiter } from "../middleware/rateLimit.middleware.js";
 import { requireAdmin } from "../middleware/admin.middleware.js";
@@ -16,6 +19,10 @@ import { validate } from "../middleware/validate.middleware.js";
 import { leaderboardFiltersQuery, topNParams, userIdParams } from "../validation/schemas.js";
 
 const router = Router();
+
+function bypassCache(req: Request) {
+  return process.env.BENCH_BYPASS_CACHE === "true" && req.get("X-Bench-Cache") === "bypass";
+}
 
 const validateFilters = validate({ query: leaderboardFiltersQuery });
 
@@ -48,7 +55,8 @@ router.get("/daily-activity", validateFilters, async (req, res) => {
     const { batch, branch, platform } = req.query;
 
     const cacheKey = getCacheKey("daily-activity", req.query);
-    const cached = getCache(cacheKey);
+    const bypass = bypassCache(req);
+    const cached = bypass ? null : getCache(cacheKey);
     if (cached) {
       return res.json(cached);
     }
@@ -60,10 +68,10 @@ router.get("/daily-activity", validateFilters, async (req, res) => {
     });
 
     const response = { page, limit, data };
-    setCache(cacheKey, response, 60); // 1 min cache
+    if (!bypass) setCache(cacheKey, response, 60); // 1 min cache
     res.json(response);
   } catch (err) {
-    console.error("GET /leaderboard/daily-activity error:", err);
+    logger.error("GET /leaderboard/daily-activity error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -84,7 +92,7 @@ router.get("/daily-activity/top/:n", validate({ params: topNParams }), async (re
     setCache(cacheKey, data, 60); // 1 min cache
     res.json(data);
   } catch (err) {
-    console.error("GET /leaderboard/daily-activity/top error:", err);
+    logger.error("GET /leaderboard/daily-activity/top error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -99,7 +107,8 @@ router.get("/leetcode", validateFilters, async (req, res) => {
     const { batch, branch } = req.query;
 
     const cacheKey = getCacheKey("leetcode", req.query);
-    const cached = getCache(cacheKey);
+    const bypass = bypassCache(req);
+    const cached = bypass ? null : getCache(cacheKey);
     if (cached) {
       return res.json(cached);
     }
@@ -110,10 +119,10 @@ router.get("/leetcode", validateFilters, async (req, res) => {
     });
 
     const response = { page, limit, data };
-    setCache(cacheKey, response, 60);
+    if (!bypass) setCache(cacheKey, response, 60);
     res.json(response);
   } catch (err) {
-    console.error("GET /leaderboard/leetcode error:", err);
+    logger.error("GET /leaderboard/leetcode error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -134,7 +143,7 @@ router.get("/leetcode/top/:n", validate({ params: topNParams }), async (req, res
     setCache(cacheKey, data, 60); // 1 min cache
     res.json(data);
   } catch (err) {
-    console.error("GET /leaderboard/leetcode/top error:", err);
+    logger.error("GET /leaderboard/leetcode/top error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -151,7 +160,8 @@ router.get("/", validateFilters, async (req, res) => {
     const { batch, branch, platform } = req.query;
 
     const cacheKey = getCacheKey("global", req.query);
-    const cached = getCache(cacheKey);
+    const bypass = bypassCache(req);
+    const cached = bypass ? null : getCache(cacheKey);
     if (cached) {
       return res.json(cached);
     }
@@ -165,7 +175,7 @@ router.get("/", validateFilters, async (req, res) => {
       });
 
       const response = { page, limit, data };
-      setCache(cacheKey, response, 60);
+      if (!bypass) setCache(cacheKey, response, 60);
       return res.json(response);
     }
 
@@ -228,10 +238,10 @@ router.get("/", validateFilters, async (req, res) => {
     }));
 
     const response = { page, limit, data };
-    setCache(cacheKey, response, 60);
+    if (!bypass) setCache(cacheKey, response, 60);
     res.json(response);
   } catch (err) {
-    console.error("GET /leaderboard error:", err);
+    logger.error("GET /leaderboard error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -267,7 +277,7 @@ router.get("/top/:n", validate({ params: topNParams }), async (req, res) => {
     setCache(cacheKey, mapped, 30); // 30s TTL
     res.json(mapped);
   } catch (err) {
-    console.error("GET /leaderboard/top error:", err);
+    logger.error("GET /leaderboard/top error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -366,7 +376,7 @@ router.get("/user/:userId", validate({ params: userIdParams }), async (req, res)
 
     res.json(responseData);
   } catch (err) {
-    console.error("GET /leaderboard/user error:", err);
+    logger.error("GET /leaderboard/user error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -378,13 +388,10 @@ router.get("/user/:userId", validate({ params: userIdParams }), async (req, res)
 router.post("/rebuild", authenticate, requireAdmin, strictLimiter, async (_req, res) => {
 
   try {
-    // Clear all leaderboard caches
-    clearCachePrefix("leaderboard:");
-
-    const result = await rebuildLeaderboard();
-    res.json({ message: "Leaderboard rebuilt", result });
+    const job = await getQueue(LEADERBOARD_QUEUE).add("rebuild", { requestId: getContext()?.requestId });
+    res.status(202).json({ message: "Leaderboard rebuild queued", jobId: job.id });
   } catch (err) {
-    console.error("POST /leaderboard/rebuild error:", err);
+    logger.error("POST /leaderboard/rebuild error:", { error: err });
     res.status(500).json({ message: "Rebuild failed" });
   }
 });

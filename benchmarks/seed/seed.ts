@@ -2,8 +2,9 @@
 //   npm run seed -- --users=1000
 // Flags: --users=N (required) --seed=1 --days=180 --snapshots-per-day=4
 //        --anchor=YYYY-MM-DD (default today UTC) --database-url=... --yes
-//        --no-checksum --skip-rebuild
+//        --no-checksum --skip-rebuild --checksum-only (checksum an already-seeded DB, no truncate)
 // Safety: truncates every table, and refuses databases whose name does not contain "bench".
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -95,8 +96,38 @@ class Batcher {
 const t0 = Date.now();
 const lap = (msg: string) => console.log(`[seed] ${((Date.now() - t0) / 1000).toFixed(1)}s ${msg}`);
 
+// Checksum v3: hashed per account in batches of accounts, combined in Node, so no single query
+// holds more than ~CHUNK accounts of rows. v2 did it in one query; at 10k its per-account aggregate
+// states overran the 2 GB container and crashed the Postgres backend (exit code 2).
+async function checksum() {
+  const CHUNK = 250;
+  const md5 = (x: string) => crypto.createHash("md5").update(x).digest("hex");
+  const counts = (await client.query(`SELECT
+      (SELECT count(*) FROM "User") users, (SELECT count(*) FROM "LinkedAccount") accounts,
+      (SELECT count(*) FROM "PlatformSnapshot") snapshots, (SELECT count(*) FROM "DailyActivity") activity,
+      (SELECT count(*) FROM "Leaderboard") leaderboard`)).rows[0];
+  const ids: string[] = (await client.query(`SELECT id FROM "LinkedAccount" ORDER BY id`)).rows.map((r) => r.id);
+  const perAccount = async (sql: string) => {
+    const hashes: string[] = [];
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const r = await client.query(sql, [ids.slice(i, i + CHUNK)]);
+      const byId = new Map(r.rows.map((x: any) => [x.a, x.h]));
+      for (const id of ids.slice(i, i + CHUNK)) if (byId.has(id)) hashes.push(`${id}=${byId.get(id)}`);
+    }
+    return md5(hashes.join(","));
+  };
+  const snapshot_md5_v3 = await perAccount(`SELECT "linkedAccountId" a,
+      md5(string_agg(id||':'||coalesce(rating,-1)||':'||"createdAt"::text||':'||md5("rawData"::text), ',' ORDER BY id)) h
+    FROM "PlatformSnapshot" WHERE "linkedAccountId" = ANY($1) GROUP BY 1`);
+  const activity_md5_v3 = await perAccount(`SELECT "linkedAccountId" a, md5(string_agg(date::text||':'||count, ',' ORDER BY date)) h
+    FROM "DailyActivity" WHERE "linkedAccountId" = ANY($1) GROUP BY 1`);
+  const leaderboard_md5 = (await client.query(`SELECT md5(string_agg("userId"||':'||score||':'||rank, ',' ORDER BY "userId")) h FROM "Leaderboard"`)).rows[0].h;
+  console.log("[seed] checksum:", JSON.stringify({ ...counts, snapshot_md5_v3, activity_md5_v3, leaderboard_md5 }));
+}
+
 await client.connect();
-await client.query(`TRUNCATE "Leaderboard","DailyActivity","PlatformSnapshot","LinkedAccount","GroupMember","Group","User","JobRun" RESTART IDENTITY CASCADE`);
+if (args.has("checksum-only")) { await checksum(); await client.end(); process.exit(0); }
+await client.query(`TRUNCATE "Leaderboard","DailyActivity","PlatformSnapshot","LinkedAccount","GroupMember","Group","User","JobRun","AccountQueueTask" RESTART IDENTITY CASCADE`);
 lap("truncated");
 
 // ---------- users ----------
@@ -144,11 +175,17 @@ const gmCols: Col[] = [
   const gms = new Batcher("GroupMember", gmCols, 10000);
   const created = iso(ANCHOR - 100 * DAY);
   let members = 0;
+  // All groups first: memberships reference them (FK), and at larger N the membership batch
+  // fills before the group batch. Group rows use no RNG, so the generated data is unchanged.
+  for (let g = 0; g < sizes.length; g++) {
+    const gid = g + 1;
+    const name = g === 0 ? "Bench Group 50" : g === 1 ? "Bench Group 500" : `Bench Small Group ${gid}`;
+    await groups.add([gid, name, null, "B" + gid.toString(36).toUpperCase().padStart(5, "0"), created, created]);
+  }
+  await groups.flush();
   for (let g = 0; g < sizes.length; g++) {
     const gid = g + 1;
     const size = Math.min(sizes[g], N);
-    const name = g === 0 ? "Bench Group 50" : g === 1 ? "Bench Group 500" : `Bench Small Group ${gid}`;
-    await groups.add([gid, name, null, "B" + gid.toString(36).toUpperCase().padStart(5, "0"), created, created]);
     // distinct members: sparse Fisher-Yates over 1..N
     const swapped = new Map<number, number>();
     for (let k = 0; k < size; k++) {
@@ -264,6 +301,10 @@ for (const a of accounts) {
 }
 await actB.flush();
 await snapB.flush();
+await client.query(`UPDATE "LinkedAccount" a
+  SET "syncStatus" = 'OK', "lastSyncedAt" = s.latest
+  FROM (SELECT "linkedAccountId", MAX("createdAt") latest FROM "PlatformSnapshot" GROUP BY 1) s
+  WHERE a.id = s."linkedAccountId"`);
 lap(`daily activity rows: ${actB.total}, snapshots: ${snapB.total} (avg rawData ${sizeCnt ? Math.round(sizeSum / sizeCnt) : 0} B JSON)`);
 
 // ---------- leaderboard rebuild + vacuum ----------
@@ -298,19 +339,7 @@ const sizes = await client.query(`
   FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC`);
 console.table(sizes.rows);
 
-if (!args.has("no-checksum")) {
-  const cs = await client.query(`
-    SELECT
-      (SELECT count(*) FROM "User") users,
-      (SELECT count(*) FROM "LinkedAccount") accounts,
-      (SELECT count(*) FROM "PlatformSnapshot") snapshots,
-      (SELECT count(*) FROM "DailyActivity") activity,
-      (SELECT count(*) FROM "Leaderboard") leaderboard,
-      (SELECT md5(string_agg(id||':'||"linkedAccountId"||':'||coalesce(rating,-1)||':'||"createdAt"::text||':'||md5("rawData"::text), ',' ORDER BY id)) FROM "PlatformSnapshot") snapshot_md5,
-      (SELECT md5(string_agg("linkedAccountId"||':'||date::text||':'||count, ',' ORDER BY "linkedAccountId", date) ) FROM "DailyActivity") activity_md5,
-      (SELECT md5(string_agg("userId"||':'||score||':'||rank, ',' ORDER BY "userId")) FROM "Leaderboard") leaderboard_md5`);
-  console.log("[seed] checksum:", JSON.stringify(cs.rows[0]));
-}
+if (!args.has("no-checksum")) await checksum();
 await client.end();
 lap("done");
 process.exit(0); // backend's prisma pool keeps the loop alive

@@ -1,7 +1,35 @@
 import { Response } from "express";
 import prisma from "../config/db.js";
 import { AuthRequest } from "../middleware/auth.middleware.js";
-import { VALID_PLATFORMS, VALID_BRANCHES } from "../utils/constants.js";
+import { VALID_BRANCHES } from "../utils/constants.js";
+import { getAdapter, isPlatform } from "../platforms/index.js";
+import { publishAccountTask } from "../queues/accountTasks.js";
+import { isPermanentError } from "../queues/errors.js";
+import { getContext } from "../utils/requestContext.js";
+import { clearCachePrefix, invalidateLeaderboard } from "../utils/cache.js";
+import logger from "../utils/logger.js";
+import type { AccountQueueTask } from "@prisma/client";
+
+const accountStatusSelect = {
+  id: true, platform: true, username: true, syncStatus: true, lastSyncedAt: true, lastError: true,
+} as const;
+
+async function publishSoon(task: AccountQueueTask) {
+  // Prefer handing the task to Redis before responding. The database copy
+  // remains available to the dispatcher if publication is slow or fails.
+  if (!process.env.REDIS_URL) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      publishAccountTask(task),
+      new Promise<void>((resolve) => { timer = setTimeout(resolve, 100); }),
+    ]);
+  } catch (error) {
+    logger.warn("Immediate account task publication failed", { taskId: task.id, error });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export const getProfile = async (req: AuthRequest, res: Response) => {
   try {
@@ -17,11 +45,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
         createdAt: true,
         leaderboardVisibility: true as any,
         accounts: {
-          select: {
-            id: true,
-            platform: true,
-            username: true,
-          },
+          select: accountStatusSelect,
         },
       } as any,
     });
@@ -32,7 +56,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
 
     res.json(user);
   } catch (error) {
-    console.error("Get profile error:", error);
+    logger.error("Get profile error:", { error: error });
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -67,129 +91,93 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
         createdAt: true,
         leaderboardVisibility: true as any,
         accounts: {
-          select: {
-            id: true,
-            platform: true,
-            username: true,
-          },
+          select: accountStatusSelect,
         },
       } as any,
     });
 
     res.json(user);
   } catch (error) {
-    console.error("Update profile error:", error);
+    logger.error("Update profile error:", { error: error });
     res.status(500).json({ message: "Internal server error" });
   }
 };
 
 export const connectAccount = async (req: AuthRequest, res: Response) => {
+  const { username } = req.body;
+  const platform = String(req.body.platform).toLowerCase();
+  const userId = req.userId!;
+  if (!isPlatform(platform)) return res.status(400).json({ message: "Invalid platform" });
+
   try {
-    const { platform, username } = req.body;
-
-    if (!platform || !username) {
-      return res.status(400).json({ message: "Platform and username are required" });
-    }
-
-    if (!VALID_PLATFORMS.includes(platform.toLowerCase())) {
-      return res.status(400).json({ message: "Invalid platform" });
-    }
-
-    const existingAccount = await prisma.linkedAccount.findFirst({
-      where: {
-        userId: req.userId,
-        platform: platform.toLowerCase(),
-      },
-    });
-
-    if (existingAccount) {
+    if (await prisma.linkedAccount.findFirst({ where: { userId, platform }, select: { id: true } })) {
       return res.status(400).json({ message: "Account already connected for this platform" });
     }
 
-    const newAccount = await prisma.linkedAccount.create({
-      data: {
-        userId: req.userId!,
-        platform: platform.toLowerCase(),
-        username,
-      },
-    });
-
-
-    // Immediate snapshot fetch and processing (includes Daily Activity for LeetCode)
     try {
-      const { processAccountSnapshot } = await import("../jobs/snapshot.job.js");
-      await processAccountSnapshot(newAccount);
-
-      // --- INSTANT LEADERBOARD UPDATE START ---
-      const { rebuildLeaderboard } = await import("../jobs/leaderboard.job.js");
-      await rebuildLeaderboard();
-      // --- INSTANT LEADERBOARD UPDATE END ---
-
-    } catch (fetchErr: any) {
-      console.error(`Immediate fetch/update failed for ${platform}:${username}`, fetchErr.message);
-      // Undo account creation, including any snapshot/activity rows written before the failure
-      await prisma.$transaction([
-        prisma.platformSnapshot.deleteMany({ where: { linkedAccountId: newAccount.id } }),
-        prisma.dailyActivity.deleteMany({ where: { linkedAccountId: newAccount.id } }),
-        prisma.linkedAccount.delete({ where: { id: newAccount.id } }),
-      ]);
-      return res.status(400).json({ message: "Invalid username or API error" });
+      await getAdapter(platform).fetchProfile(username);
+    } catch (error) {
+      logger.warn("Account handle validation failed", { platform, error });
+      return isPermanentError(error)
+        ? res.status(400).json({ message: "Platform account not found" })
+        : res.status(503).json({ message: "Platform unavailable. Try again shortly." });
     }
 
-    res.status(201).json(newAccount);
+    const result = await prisma.$transaction(async (tx) => {
+      // Serialize the final duplicate check without holding a lock during the platform lookup.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      if (await tx.linkedAccount.findFirst({ where: { userId, platform }, select: { id: true } })) return null;
+      const account = await tx.linkedAccount.create({
+        data: { userId, platform, username },
+        select: accountStatusSelect,
+      });
+      const task = await tx.accountQueueTask.create({
+        data: { userId, accountId: account.id, platform, requestId: getContext()?.requestId },
+      });
+      return { account, task };
+    });
+    if (!result) return res.status(400).json({ message: "Account already connected for this platform" });
 
+    await publishSoon(result.task);
+    const statusUrl = `/users/accounts/${result.account.id}/status`;
+    res.location(statusUrl).status(202).json({ ...result.account, statusUrl });
   } catch (error) {
-    console.error("Connect account error:", error);
+    logger.error("Connect account error", { error });
     res.status(500).json({ message: "Internal server error" });
   }
 };
 
+export const getAccountStatus = async (req: AuthRequest, res: Response) => {
+  const account = await prisma.linkedAccount.findFirst({
+    where: { id: Number(req.params.id), userId: req.userId },
+    select: accountStatusSelect,
+  });
+  if (!account) return res.status(404).json({ message: "Account not found" });
+  res.setHeader("Cache-Control", "no-store");
+  res.json(account);
+};
+
 export const disconnectAccount = async (req: AuthRequest, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+    const userId = req.userId!;
+    const result = await prisma.$transaction(async (tx) => {
+      const account = await tx.linkedAccount.findUnique({ where: { id }, select: { userId: true } });
+      if (!account) return { status: 404, message: "Account not found" };
+      if (account.userId !== userId) return { status: 403, message: "Unauthorized" };
 
-    const account = await prisma.linkedAccount.findUnique({
-      where: { id: Number(id) },
+      const removed = await tx.linkedAccount.deleteMany({ where: { id, userId } });
+      if (!removed.count) return { status: 404, message: "Account not found" };
+      const task = await tx.accountQueueTask.create({ data: { userId, requestId: getContext()?.requestId } });
+      return { status: 200, message: "Account disconnected successfully", task };
     });
-
-    if (!account) {
-      return res.status(404).json({ message: "Account not found" });
+    if (result.task) {
+      clearCachePrefix("leaderboard:");
+      void publishSoon(result.task);
     }
-
-    if (account.userId !== req.userId) {
-      return res.status(403).json({ message: "Unauthorized" });
-    }
-
-    // Delete related data first to avoid Foreign Key constraint errors
-    await prisma.platformSnapshot.deleteMany({
-      where: { linkedAccountId: Number(id) },
-    });
-    await prisma.dailyActivity.deleteMany({
-      where: { linkedAccountId: Number(id) },
-    });
-
-    await prisma.linkedAccount.delete({
-      where: { id: Number(id) },
-    });
-
-    // Check if user has any remaining accounts
-    const remainingAccountsCount = await prisma.linkedAccount.count({
-      where: { userId: req.userId },
-    });
-
-    if (remainingAccountsCount === 0) {
-      await prisma.leaderboard.delete({
-        where: { userId: req.userId },
-      }).catch(() => { }); // Ignore if not found
-    }
-
-    // Always rebuild to ensure correct ranking/scores for everyone
-    const { rebuildLeaderboard } = await import("../jobs/leaderboard.job.js");
-    await rebuildLeaderboard();
-
-    res.json({ message: "Account disconnected successfully" });
+    res.status(result.status).json({ message: result.message });
   } catch (error) {
-    console.error("Disconnect account error:", error);
+    logger.error("Disconnect account error", { error });
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -198,16 +186,12 @@ export const getAccounts = async (req: AuthRequest, res: Response) => {
   try {
     const accounts = await prisma.linkedAccount.findMany({
       where: { userId: req.userId },
-      select: {
-        id: true,
-        platform: true,
-        username: true,
-      },
+      select: accountStatusSelect,
     });
 
     res.json(accounts);
   } catch (error) {
-    console.error("Get accounts error:", error);
+    logger.error("Get accounts error:", { error: error });
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -258,7 +242,7 @@ export const getUserActivity = async (req: AuthRequest, res: Response) => {
 
     res.json(allActivity);
   } catch (error) {
-    console.error("Get user activity error:", error);
+    logger.error("Get user activity error:", { error: error });
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -271,20 +255,13 @@ export const updateLeaderboardVisibility = async (req: AuthRequest, res: Respons
       return res.status(400).json({ message: "Invalid visibility option" });
     }
 
-    const user = await prisma.user.update({
-      where: { id: req.userId },
-      data: {
-        leaderboardVisibility: visibility,
-      } as any,
-      select: {
-        id: true,
-        leaderboardVisibility: true as any,
-      } as any,
+    const userId = req.userId!;
+    const task = await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { leaderboardVisibility: visibility } });
+      return tx.accountQueueTask.create({ data: { userId, requestId: getContext()?.requestId } });
     });
-
-    // Visibility changes who is ranked, so re-rank (this also clears the leaderboard cache)
-    const { rebuildLeaderboard } = await import("../jobs/leaderboard.job.js");
-    await rebuildLeaderboard();
+    await invalidateLeaderboard();
+    void publishSoon(task);
 
     // Fetch full profile to return (ensures consistent state)
     const fullProfile = await prisma.user.findUnique({
@@ -299,11 +276,7 @@ export const updateLeaderboardVisibility = async (req: AuthRequest, res: Respons
         createdAt: true,
         leaderboardVisibility: true as any,
         accounts: {
-          select: {
-            id: true,
-            platform: true,
-            username: true,
-          },
+          select: accountStatusSelect,
         },
       } as any,
     });
@@ -312,7 +285,7 @@ export const updateLeaderboardVisibility = async (req: AuthRequest, res: Respons
 
     res.json(fullProfile);
   } catch (error) {
-    console.error("Update visibility error:", error);
+    logger.error("Update visibility error:", { error: error });
     res.status(500).json({ message: "Internal server error" });
   }
 };

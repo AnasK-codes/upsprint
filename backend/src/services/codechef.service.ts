@@ -1,4 +1,6 @@
+import logger from "../utils/logger.js";
 import axios from "axios";
+import { observePlatformRequest } from "../utils/metrics.js";
 import { platformRequestConfig } from "../utils/http.js";
 
 export interface CodeChefProfile {
@@ -12,10 +14,10 @@ export interface CodeChefProfile {
 
 export const fetchCodeChefProfile = async (username: string): Promise<CodeChefProfile> => {
   try {
-    const response = await axios.get(
+    const response = await observePlatformRequest("codechef", () => axios.get(
       `${process.env.CODECHEF_BASE_URL ?? "https://www.codechef.com"}/users/${encodeURIComponent(username)}`,
       platformRequestConfig
-    );
+    ));
 
     const html = response.data;
 
@@ -34,7 +36,7 @@ export const fetchCodeChefProfile = async (username: string): Promise<CodeChefPr
     const countryRankMatch = html.match(/Country Rank.*?<strong>(\d+)<\/strong>/s);
     const countryRank = countryRankMatch ? parseInt(countryRankMatch[1], 10) : null;
 
-    if (rating === 0 && !response.request.path.includes(username)) {
+    if (!ratingMatch && !/class="[^"]*user-details-container/.test(html)) {
       throw new Error("User not found");
     }
 
@@ -50,7 +52,7 @@ export const fetchCodeChefProfile = async (username: string): Promise<CodeChefPr
     if (error.response && error.response.status === 404) {
       throw new Error("User not found");
     }
-    console.error(`Error fetching CodeChef profile for ${username}:`, error.message);
+    logger.error("CodeChef profile lookup failed", { error });
     throw error;
   }
 };

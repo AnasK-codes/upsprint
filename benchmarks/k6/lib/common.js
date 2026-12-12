@@ -7,11 +7,9 @@
 //                run it right after an API restart)
 //   WARMUP_S     30      DURATION_S 60      RATE  per-script default      MAX_VUS 500
 //   CACHE        hit (default; repeats identical URLs, so the API's in-memory cache serves most requests)
-//                | miss (adds harmless whitespace/zero padding to `page` so every request gets a unique
-//                cache key but identical SQL; measures the DB path)
+//                | miss (uses the benchmark-only cache bypass on the API)
 //   OUT_DIR      directory for the summary JSON (default ./out relative to cwd)
 import http from "k6/http";
-import exec from "k6/execution";
 import { check } from "k6";
 import { Rate, Counter } from "k6/metrics";
 import { SharedArray } from "k6/data";
@@ -59,21 +57,13 @@ export function makeOptions(defaultRate, { preVUs = 50, maxVUs = Number(__ENV.MA
   };
 }
 
-/** Unique-cache-key but semantically identical page param (Number(" 00 7") ... -> 7). */
-export function pageParam(page) {
-  if (CACHE !== "miss") return String(page);
-  const i = exec.scenario.iterationInTest;
-  const zeros = "0".repeat(i % 150);
-  const spaces = "%20".repeat(Math.floor(i / 150) % 100);
-  return `${spaces}${zeros}${page}`;
-}
-
 export function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
 export function get(path, params = {}, expected = 200) {
-  const res = http.get(`${BASE}${path}`, params);
+  const headers = CACHE === "miss" ? { ...params.headers, "X-Bench-Cache": "bypass" } : params.headers;
+  const res = http.get(`${BASE}${path}`, { ...params, headers });
   const ok = res.status === expected;
   benchErrors.add(!ok);
   check(res, { [`status ${expected}`]: () => ok });

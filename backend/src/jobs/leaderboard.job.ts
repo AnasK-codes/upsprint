@@ -3,18 +3,13 @@ import {
   fetchLatestSnapshotsWithAccountUser,
   computeScore,
 } from "../services/leaderboard.service.js";
-import { clearCachePrefix } from "../utils/cache.js";
+import { invalidateLeaderboard } from "../utils/cache.js";
 import logger from "../utils/logger.js";
 import { competitionRanks } from "../utils/ranking.js";
 import { recordJobRun } from "./jobRun.js";
-import { incCounter, setGauge } from "../utils/metrics.js";
+import { leaderboardRebuild } from "../utils/metrics.js";
 
-/** Simple platform weights (tweakable) */
-const PLATFORM_WEIGHTS: Record<string, number> = {
-  codeforces: 0.6,
-  leetcode: 0.8,
-  codechef: 0.6,
-};
+import { lockLeaderboard, PLATFORM_WEIGHTS } from "./refreshLeaderboard.js";
 
 /**
  * Rebuilds the Global Leaderboard.
@@ -42,96 +37,48 @@ export async function rebuildLeaderboard() {
 
 async function rebuildLeaderboardInner() {
   const start = Date.now();
-  incCounter("leaderboard_rebuild_runs", "Number of times leaderboard rebuild ran");
+  leaderboardRebuild.runs.inc();
   try {
     logger.info("leaderboard.rebuild started");
+    const { totalUsers, snapshots } = await prisma.$transaction(async (tx) => {
+      await lockLeaderboard(tx);
+      const latest = await fetchLatestSnapshotsWithAccountUser(tx);
+      leaderboardRebuild.snapshots.inc(latest.length);
 
-    const latest = await fetchLatestSnapshotsWithAccountUser();
-    incCounter("leaderboard_rebuild_snapshots_fetched", "Number of snapshots fetched", latest.length);
+      const scores = new Map<number, number>();
+      for (const snapshot of latest) {
+        const platform = snapshot.platform ?? snapshot.rawData?.platform ?? "codeforces";
+        const score = computeScore(platform, snapshot.rating, PLATFORM_WEIGHTS[platform] ?? 1);
+        scores.set(snapshot.userId, (scores.get(snapshot.userId) ?? 0) + score);
+      }
+      const rows = Array.from(scores, ([userId, score]) => ({ userId, score }))
+        .sort((a, b) => b.score - a.score || a.userId - b.userId);
+      const hidden = new Set((await tx.user.findMany({
+        where: { leaderboardVisibility: "GROUPS_ONLY" }, select: { id: true },
+      })).map((u) => u.id));
+      const visible = rows.filter((r) => !hidden.has(r.userId));
+      const ranks = competitionRanks(visible, (r) => r.score);
+      const entries = [
+        ...visible.map((r, i) => ({ ...r, rank: ranks[i] })),
+        ...rows.filter((r) => hidden.has(r.userId)).map((r) => ({ ...r, rank: 0 })),
+      ];
 
-    // aggregate per user
-    const scoreMap = new Map<number, number>();
-    for (const s of latest) {
-      const platform = s.platform ?? s.rawData?.platform ?? "codeforces";
-      const weight = PLATFORM_WEIGHTS[platform] ?? 1;
-
-      const score = computeScore(platform, s.rating, weight);
-      scoreMap.set(s.userId, (scoreMap.get(s.userId) ?? 0) + score);
-    }
-
-    const rows = Array.from(scoreMap.entries()).map(([userId, score]) => ({
-      userId,
-      score,
-    }));
-    // Deterministic order: best score first, then lowest userId.
-    rows.sort((a, b) => b.score - a.score || a.userId - b.userId);
-
-    // Ranks are what a viewer sees: standard competition ranking (1,2,2,4)
-    // over users who appear on the public leaderboard. GROUPS_ONLY users are
-    // never listed, so they don't take up ranks; they are stored with rank 0.
-    const hidden = new Set(
-      (
-        await prisma.user.findMany({
-          where: { leaderboardVisibility: "GROUPS_ONLY" },
-          select: { id: true },
-        })
-      ).map((u) => u.id)
-    );
-    const visibleRows = rows.filter((r) => !hidden.has(r.userId));
-    const visibleRanks = competitionRanks(visibleRows, (r) => r.score);
-    const entries = [
-      ...visibleRows.map((r, i) => ({ ...r, rank: visibleRanks[i] })),
-      ...rows.filter((r) => hidden.has(r.userId)).map((r) => ({ ...r, rank: 0 })),
-    ];
-
-    // Build all createMany batch operations upfront
-    const BATCH = 200;
-    const createBatches = [];
-    for (let i = 0; i < entries.length; i += BATCH) {
-      const batchData = entries.slice(i, i + BATCH).map((row) => ({
-        userId: row.userId,
-        score: row.score,
-        rank: row.rank,
-      }));
-      createBatches.push(prisma.leaderboard.createMany({ data: batchData }));
-    }
-
-    // ATOMIC TRANSACTION: wipe and rebuild in one DB transaction.
-    // Guarantees zero downtime — users never see an empty or partial leaderboard.
-    // If any batch insert fails, the deleteMany is rolled back and the old
-    // leaderboard is preserved intact.
-    await prisma.$transaction([
-      prisma.leaderboard.deleteMany({}),
-      ...createBatches,
-    ]);
-
-    // clear cache so API returns fresh data
-    clearCachePrefix("leaderboard:");
+      await tx.leaderboard.deleteMany();
+      for (let i = 0; i < entries.length; i += 200) {
+        await tx.leaderboard.createMany({ data: entries.slice(i, i + 200) });
+      }
+      return { totalUsers: rows.length, snapshots: latest.length };
+    }, { timeout: 120_000, maxWait: 10_000 });
+    await invalidateLeaderboard();
 
     const durationMs = Date.now() - start;
-    setGauge(
-      "leaderboard_rebuild_last_duration_ms",
-      "Duration of last leaderboard rebuild in ms",
-      durationMs
-    );
-
-    setGauge(
-      "leaderboard_users_ranked",
-      "Number of users ranked in last rebuild",
-      rows.length
-    );
-
-    logger.info("leaderboard.rebuild complete", {
-      users: rows.length,
-      snapshots: latest.length,
-      durationMs,
-    });
-
-    return { totalUsers: rows.length, snapshots: latest.length, durationMs };
-  } catch (err) {
-    const durationMs = Date.now() - start;
-    logger.error("leaderboard.rebuild failed", { error: err, durationMs });
-    setGauge("leaderboard_rebuild_last_failed_timestamp", "Timestamp of last leaderboard rebuild failure", Date.now());
-    throw err;
+    leaderboardRebuild.lastDuration.set(durationMs / 1000);
+    leaderboardRebuild.users.set(totalUsers);
+    logger.info("leaderboard.rebuild complete", { totalUsers, snapshots, durationMs });
+    return { totalUsers, snapshots, durationMs };
+  } catch (error) {
+    logger.error("leaderboard.rebuild failed", { error, durationMs: Date.now() - start });
+    leaderboardRebuild.lastFailure.set(Date.now() / 1000);
+    throw error;
   }
 }
