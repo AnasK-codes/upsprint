@@ -1,3 +1,4 @@
+import { eligibleAccount } from "../leaderboard/eligibility.js";
 import { Prisma } from "@prisma/client";
 import { summarizeActivity } from "../utils/activityDays.js";
 import type { SnapshotStats } from "../platforms/types.js";
@@ -9,7 +10,7 @@ export async function refreshUserActivity(tx: Prisma.TransactionClient, userId: 
   const rows = await tx.$queryRaw<Array<{ date: Date }>>`
     SELECT DISTINCT d.date
     FROM "DailyActivity" d JOIN "LinkedAccount" a ON a.id = d."linkedAccountId"
-    WHERE a."userId" = ${userId} AND d.count > 0
+    WHERE a."userId" = ${userId} AND ${eligibleAccount("a")} AND d.count > 0
   `;
   const summary = summarizeActivity(rows.map((row) => row.date), user.timezone);
   await tx.user.update({
@@ -142,7 +143,6 @@ export async function writeAccountActivity(
     },
     data: { activitySupported, ...summary },
   });
-  await refreshUserActivity(tx, account.userId);
   return changed || before.count > 0;
 }
 
@@ -152,7 +152,7 @@ export async function refreshActivityAfterAccountChange(tx: Prisma.TransactionCl
     where: { id: userId },
     select: {
       timezone: true,
-      accounts: { select: { id: true, platform: true, _count: { select: { acceptedSubmissions: true } } } },
+      accounts: { where: { archivedAt: null }, select: { id: true, platform: true, _count: { select: { acceptedSubmissions: true } } } },
     },
   });
   if (!user) return;

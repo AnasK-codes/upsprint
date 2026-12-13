@@ -27,7 +27,7 @@ export interface ProcessResult {
 }
 
 export async function processSyncJob(job: Job<SyncJobData>): Promise<ProcessResult> {
-  const acc = await prisma.linkedAccount.findUnique({ where: { id: job.data.accountId } });
+  const acc = await prisma.linkedAccount.findUnique({ where: { id: job.data.accountId, archivedAt: null } });
   if (!acc) return { skipped: "account no longer exists", neutral: true };
   await processAccountSnapshot(acc, true);
   return { synced: acc.id };
@@ -52,7 +52,7 @@ async function fanOutToSingles(accountIds: number[], window: number): Promise<vo
 export async function processCodeforcesBatch(job: Job<BatchJobData>): Promise<ProcessResult> {
   const { accountIds, window } = job.data;
   const accounts = await prisma.linkedAccount.findMany({
-    where: { id: { in: accountIds }, platform: "codeforces" },
+    where: { id: { in: accountIds }, platform: "codeforces", archivedAt: null },
   });
   if (accounts.length === 0) return { skipped: "no accounts", neutral: true };
 

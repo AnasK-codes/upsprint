@@ -84,7 +84,7 @@ export function sendLeaderboard(req: Request, res: Response, body: unknown, isPr
   }
   const json = JSON.stringify(body);
   res.set({
-    "Cache-Control": "public, max-age=0, s-maxage=5, stale-while-revalidate=5",
+    "Cache-Control": "public, max-age=0, s-maxage=0, must-revalidate",
     ETag: `"${hash(json)}"`,
   });
   if (req.fresh) return res.status(304).end();

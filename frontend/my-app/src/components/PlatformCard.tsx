@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Check, Plus, ExternalLink, X } from "lucide-react";
 import type { AccountSyncStatus } from "@/services/api";
+import type { ReactNode } from "react";
 import { clsx } from "clsx";
 
 interface PlatformCardProps {
@@ -12,6 +13,8 @@ interface PlatformCardProps {
   activitySupported?: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
+  onChangeHandle: () => void;
+  ownership?: ReactNode;
 }
 
 export default function PlatformCard({
@@ -23,6 +26,8 @@ export default function PlatformCard({
   activitySupported,
   onConnect,
   onDisconnect,
+  onChangeHandle,
+  ownership,
 }: PlatformCardProps) {
   const getTheme = (p: string) => {
     switch (p.toLowerCase()) {
@@ -160,6 +165,14 @@ export default function PlatformCard({
             Connect Now{" "}
             <ExternalLink className="w-3 h-3 transition-transform group-hover/btn:translate-x-0.5" />
           </button>
+        )}
+        {isConnected && (
+          <>
+            {ownership}
+            <button type="button" onClick={onChangeHandle} className="mt-3 text-xs font-semibold text-indigo-700 underline">
+              Change handle
+            </button>
+          </>
         )}
       </div>
     </motion.div>

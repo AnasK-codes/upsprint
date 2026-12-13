@@ -66,7 +66,12 @@ async function currentlyVisible(board: Board, userIds: number[]) {
   return count === userIds.length;
 }
 
-async function read<T>(board: Board, load: (store?: RedisLeaderboardStore) => Promise<T>) {
+async function read<T>(board: Board, load: (store?: RedisLeaderboardStore, fresh?: boolean) => Promise<T>) {
+  // SQL ranks are updated in the ownership transaction. Until the worker has caught up,
+  // skip both Redis ranks and cached SQL pages so every user's position is correct.
+  if (process.env.REDIS_URL && await prisma.user.findFirst({
+    where: { ownershipProjection: { not: null } }, select: { id: true },
+  })) return load(undefined, true);
   if (usesRedisLeaderboard() && !(board.kind === "group" && liveGroupMetric(board.metric))) {
     try {
       const store = await redisLeaderboardStore();
@@ -82,8 +87,8 @@ async function read<T>(board: Board, load: (store?: RedisLeaderboardStore) => Pr
 export const LeaderboardService = {
   getPage(board: Board, page: number, limit: number, cursor?: string, bypass = false) {
     const key = boardKey(board);
-    return read(board, async (store) => {
-      const version = store?.version ?? "sql";
+    return read(board, async (store, fresh) => {
+      const version = store?.version ?? "sql-verified";
       const anchor = cursor ? decodeCursor(cursor, key, version) : undefined;
       const scope = JSON.stringify([version, key, page, limit, cursor ?? null]);
       const load = async (source?: RedisLeaderboardStore) => {
@@ -95,7 +100,7 @@ export const LeaderboardService = {
         }) : null;
         return { page, limit, data, nextCursor };
       };
-      const result = await cachedPage(scope, () => load(store), bypass);
+      const result = await cachedPage(scope, () => load(store), bypass || fresh);
       if ((store || (!bypass && process.env.REDIS_URL)) &&
           !await currentlyVisible(board, result.data.map((entry) => entry.user.id))) return load();
       return result;

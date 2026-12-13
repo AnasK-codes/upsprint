@@ -32,7 +32,7 @@ describe("POST /users/accounts/connect", () => {
     expect(res.status).toBe(401);
   });
 
-  it("connects an account, snapshots it and ranks the user", async () => {
+  it("connects and syncs privately before ownership verification", async () => {
     mockedLeetCode.mockResolvedValue({
       username: "alice",
       totalSolved: 120,
@@ -82,8 +82,11 @@ describe("POST /users/accounts/connect", () => {
         return status.body.syncStatus === "OK" && status.body.lastSyncedAt;
       });
       expect(await prisma.platformSnapshot.count()).toBe(1);
-      const ranked = await prisma.leaderboard.findUniqueOrThrow({ where: { userId } });
-      expect(ranked.rank).toBe(1);
+      const status = await request(app).get(res.body.statusUrl).set("Cookie", cookie);
+      expect(status.body.verifiedAt).toBeNull();
+      expect(await prisma.leaderboard.findUnique({ where: { userId } })).toBeNull();
+      expect((await request(app).get("/users/activity").set("Cookie", cookie)).body)
+        .toEqual(expect.arrayContaining([expect.objectContaining({ type: "solve" })]));
 
       const removed = await request(app).delete(`/users/accounts/${res.body.id}`)
         .set("Cookie", cookie).set("Origin", ORIGIN);

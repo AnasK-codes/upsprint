@@ -1,9 +1,10 @@
+import { eligibleAccount } from "../leaderboard/eligibility.js";
 import { refreshActivityAfterAccountChange } from "./activityProjection.js";
 import type { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
 import { currentStatsJoin } from "../services/platformStatsRead.js";
 import { computeScore } from "../services/leaderboard.service.js";
-import { invalidateLeaderboard } from "../leaderboard/cache.js";
+import { CACHE_REVISION } from "../leaderboard/cache.js";
 import { usesRedisLeaderboard } from "../leaderboard/boards.js";
 import { projectLeaderboardUser } from "../leaderboard/projection.js";
 import { publishBoardEvent } from "../leaderboard/events.js";
@@ -25,14 +26,14 @@ export async function lockLeaderboard(tx: Prisma.TransactionClient, userId?: num
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(43214324, ${userId}::int)`;
 }
 
-export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, userId: number, rerank = false) {
+export async function refreshLeaderboardScore(tx: Prisma.TransactionClient, userId: number) {
   const snapshots = await tx.$queryRaw<Array<{ rating: number | null; platform: string }>>`
     SELECT ps.rating, a.platform
     FROM "LinkedAccount" a
     ${currentStatsJoin}
-    WHERE a."userId" = ${userId} ORDER BY a.platform, ps.rating`;
+    WHERE a."userId" = ${userId} AND ${eligibleAccount("a")} ORDER BY a.platform, ps.rating`;
 
-  const changed = snapshots.length === 0
+  return snapshots.length === 0
     ? (await tx.leaderboard.deleteMany({ where: { userId } })).count
     : await tx.$executeRaw`
       INSERT INTO "Leaderboard" ("userId", score, rank, "updatedAt")
@@ -41,7 +42,10 @@ export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, user
       ON CONFLICT ("userId") DO UPDATE
       SET score = EXCLUDED.score, "updatedAt" = CURRENT_TIMESTAMP
       WHERE "Leaderboard".score IS DISTINCT FROM EXCLUDED.score`;
+}
 
+export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, userId: number, rerank = false) {
+  const changed = await refreshLeaderboardScore(tx, userId);
   if (!usesRedisLeaderboard() && (changed || rerank)) await rerankLeaderboard(tx);
 }
 
@@ -64,10 +68,19 @@ export async function refreshUserLeaderboard(userId: number, projectionOnly = fa
     await refreshLeaderboardEntry(tx, userId, true);
   }, { timeout: 120_000, maxWait: 10_000 });
   if (!process.env.REDIS_URL) return;
+  // A concurrent eligibility change replaces this marker and gets its own projection.
+  const pending = await prisma.user.findUnique({ where: { id: userId }, select: { ownershipProjection: true } });
+  const redis = await getConnectedRedis();
   if (usesRedisLeaderboard()) await projectLeaderboardUser(userId);
-  else {
-    await invalidateLeaderboard();
-    await publishBoardEvent(await getConnectedRedis(), { type: "refresh", family: "all" });
+  if (pending?.ownershipProjection || !usesRedisLeaderboard()) {
+    await redis.incr(CACHE_REVISION);
+    if (pending?.ownershipProjection) {
+      await prisma.user.updateMany({
+        where: { id: userId, ownershipProjection: pending.ownershipProjection },
+        data: { ownershipProjection: null },
+      });
+    }
+    await publishBoardEvent(redis, { type: "refresh", family: "all" });
   }
-  await publishBoardEvent(await getConnectedRedis(), { type: "account-refresh", family: `user:${userId}` });
+  await publishBoardEvent(redis, { type: "account-refresh", family: `user:${userId}` });
 }

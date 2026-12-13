@@ -9,6 +9,7 @@ import { validate } from "../middleware/validate.middleware.js";
 import { isPlatform } from "../platforms/index.js";
 import { leaderboardFiltersQuery, topNParams, userIdParams } from "../validation/schemas.js";
 import { InvalidLeaderboardCursor, type Board } from "../leaderboard/boards.js";
+import { verifiedAccount } from "../leaderboard/eligibility.js";
 import { bypassCache, sendLeaderboard } from "../leaderboard/cache.js";
 import { LeaderboardService } from "../leaderboard/service.js";
 import { leaderboardStream } from "../leaderboard/stream.js";
@@ -66,7 +67,7 @@ router.get("/user/:userId", validate({ params: userIdParams, query: leaderboardF
     const user = await prisma.user.findFirst({
       where: { id: userId, leaderboardVisibility: "GLOBAL_AND_GROUPS" },
       select: { id: true, name: true, batch: true, branch: true, avatarUrl: true, combinedStreak: true,
-        accounts: { select: { id: true, platform: true, username: true, currentStreak: true } } },
+        accounts: { where: verifiedAccount, select: { id: true, platform: true, username: true, currentStreak: true } } },
     });
     if (!user) return res.status(404).json({ message: "User not found or hidden" });
     const board = fromQuery(req, req.query.board === "streak" ? "streak" : "score");

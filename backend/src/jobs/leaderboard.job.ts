@@ -5,7 +5,8 @@ import logger from "../utils/logger.js";
 import { recordJobRun } from "./jobRun.js";
 import { leaderboardRebuild } from "../utils/metrics.js";
 import { currentStatsJoin } from "../services/platformStatsRead.js";
-import { lockLeaderboard, rerankLeaderboard } from "./refreshLeaderboard.js";
+import { eligibleAccount } from "../leaderboard/eligibility.js";
+import { lockLeaderboard, rerankLeaderboard, refreshUserLeaderboard } from "./refreshLeaderboard.js";
 
 /** Repair changed durable scores, then publish a fully verified Redis version. */
 export async function rebuildLeaderboard() {
@@ -17,7 +18,7 @@ export async function rebuildLeaderboard() {
         await lockLeaderboard(tx);
         const [counts] = await tx.$queryRaw<{ totalUsers: number; snapshots: number }[]>`
           WITH latest AS MATERIALIZED (
-            SELECT a."userId", a.platform, ps.rating FROM "LinkedAccount" a ${currentStatsJoin}
+            SELECT a."userId", a.platform, ps.rating FROM "LinkedAccount" a ${currentStatsJoin} WHERE ${eligibleAccount("a")}
           ), scores AS MATERIALIZED (
             SELECT "userId",
               sum(CASE platform
@@ -45,6 +46,19 @@ export async function rebuildLeaderboard() {
       const reconcile = await reconcileRedisLeaderboard();
       const reconcileMs = reconcile.version ? performance.now() - reconcileStarted : null;
       await invalidateLeaderboard();
+      // Repair markers left by failed projection jobs, including SQL cache invalidation.
+      if (process.env.REDIS_URL) {
+        let cursor = 0;
+        for (;;) {
+          const pending = await prisma.user.findMany({
+            where: { id: { gt: cursor }, ownershipProjection: { not: null } },
+            select: { id: true }, orderBy: { id: "asc" }, take: 100,
+          });
+          if (!pending.length) break;
+          for (const { id } of pending) await refreshUserLeaderboard(id, true);
+          cursor = pending[pending.length - 1].id;
+        }
+      }
 
       const durationMs = Date.now() - start;
       leaderboardRebuild.snapshots.inc(snapshots);

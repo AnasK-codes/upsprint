@@ -9,6 +9,7 @@ import type { ContestStats } from "../platforms/types.js";
 
 interface CodeforcesUser {
   handle: string;
+  firstName?: string;
   rating?: number;
   maxRating?: number;
   rank?: string;
@@ -83,8 +84,11 @@ async function callCodeforces<T>(path: string): Promise<T> {
 export const fetchCodeforcesUsers = (handles: string[]) =>
   callCodeforces<CodeforcesUser[]>(`/api/user.info?handles=${handles.map(encodeURIComponent).join(";")}`);
 
-export const fetchCodeforcesUser = async (handle: string) => {
-  const [user] = await fetchCodeforcesUsers([handle]);
+export const fetchCodeforcesUser = async (handle: string, currentHandleOnly = false) => {
+  const users = currentHandleOnly
+    ? await callCodeforces<CodeforcesUser[]>(`/api/user.info?handles=${encodeURIComponent(handle)}&checkHistoricHandles=false&locale=en`)
+    : await fetchCodeforcesUsers([handle]);
+  const [user] = users;
   if (!user) throw new Error("User not found");
   return user;
 };

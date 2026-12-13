@@ -120,3 +120,39 @@ npx prisma migrate dev
 # Run Dev Server
 npm run dev
 ```
+
+## Coding handle ownership
+
+Linking a handle starts private sync. Ownership is separate from sync status and
+controls eligibility for public rankings and private group competitions, including
+scores, activity totals, and streaks.
+
+From **Profile → Connected Platforms**, select **Verify handle** and paste the
+generated code into the specified public field. Save the field, then select
+**Check profile** in UpSprint. Restore the previous field value once verified.
+
+| Provider | Editable field | Ownership check |
+| --- | --- | --- |
+| LeetCode | Summary | Public GraphQL profile `aboutMe` and username |
+| Codeforces | First Name (English) | Official `user.info` API with historical handle lookup disabled |
+| CodeChef | Full Name | Public profile header and the displayed CodeChef username |
+
+Codes last 15 minutes. Getting a new code replaces the previous one. UpSprint
+checks the current profile field against the stored hash and consumes the code
+after verification. The same normalized handle can have only one active
+verified claim per platform. UpSprint applies a 12-request limit per signed-in
+user per 15 minutes across challenge creation, confirmation, and handle changes.
+
+Existing links get a **30-day transition period** starting when the ownership
+migration runs. The profile card shows the deadline as a reminder to verify.
+Existing links stay connected, retain their history, and continue private sync
+during and after the transition. Competition eligibility starts upon successful
+verification. **Change handle** archives the old link and its activity, begins
+private sync for the replacement, and requires a fresh proof. Disconnecting
+removes the active link and releases its claim.
+
+Deploy the migration with the updated API and worker together. The migration
+clears old ranked scores and combined streaks. The updated API serves SQL
+ranks until Redis has a verification-aware projection. The scheduled
+leaderboard rebuild creates that projection, or an admin can queue a rebuild
+immediately via `POST /leaderboard/rebuild`.

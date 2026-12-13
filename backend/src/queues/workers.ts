@@ -100,6 +100,7 @@ export function createSyncWorker(platform: PlatformName): { worker: Worker; brea
           const [account] = await prisma.linkedAccount.updateManyAndReturn({
             where: {
               id: job.data.accountId,
+              archivedAt: null,
               OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lte: attemptStartedAt } }],
             },
             data: {

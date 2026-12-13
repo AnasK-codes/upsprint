@@ -3,7 +3,7 @@ import { getAdapter } from "../platforms/index.js";
 import logger from "../utils/logger.js";
 import { recordJobRun } from "./jobRun.js";
 import { writePlatformStats } from "./writePlatformStats.js";
-import { writeAccountActivity } from "./activityProjection.js";
+import { refreshUserActivity, writeAccountActivity } from "./activityProjection.js";
 import { fetchCodeforcesActivity } from "../services/codeforcesActivity.js";
 import type { SnapshotStats } from "../platforms/types.js";
 import { lockLeaderboard, refreshLeaderboardEntry } from "./refreshLeaderboard.js";
@@ -22,7 +22,7 @@ export interface SnapshotAccount {
  * Fetches and stores a snapshot for a single linked account.
  *
  * Errors propagate to the caller: the queue worker needs them for retries and
- * the circuit breaker, and the connect endpoint needs them to roll back.
+ * the circuit breaker to classify failures.
  */
 export async function processAccountSnapshot(acc: SnapshotAccount, refreshLeaderboard = false): Promise<void> {
   const startedAt = new Date();
@@ -44,16 +44,18 @@ export async function syncAccountStats(
 
   const synced = await prisma.$transaction(async (tx) => {
     if (refreshLeaderboard) await lockLeaderboard(tx, account.userId);
-    const accounts = await tx.$queryRaw<Array<{ id: number; userId: number; platform: string; lastSyncedAt: Date | null; syncStatus: string }>>`
-      SELECT id, "userId", platform, "lastSyncedAt", "syncStatus"
-      FROM "LinkedAccount" WHERE id = ${account.id} FOR UPDATE`;
+    const accounts = await tx.$queryRaw<Array<{ id: number; userId: number; platform: string; lastSyncedAt: Date | null; syncStatus: string; verifiedAt: Date | null }>>`
+      SELECT id, "userId", platform, "lastSyncedAt", "syncStatus", "verifiedAt"
+      FROM "LinkedAccount" WHERE id = ${account.id} AND "archivedAt" IS NULL FOR UPDATE`;
     const current = accounts[0];
     if (!current || (current.lastSyncedAt && current.lastSyncedAt > startedAt)) return false;
 
-    const previous = refreshLeaderboard ? await tx.platformStatsCurrent.findUnique({
+    const ranked = refreshLeaderboard && current.verifiedAt !== null;
+    const previous = ranked ? await tx.platformStatsCurrent.findUnique({
       where: { linkedAccountId: current.id }, select: { rating: true, problemsSolved: true, rankTitle: true },
     }) : null;
     const activityChanged = await writeAccountActivity(tx, current, stats, submissions);
+    if (current.verifiedAt) await refreshUserActivity(tx, current.userId);
     const observedAt = new Date();
     await writePlatformStats(tx, current.id, stats, observedAt);
     await tx.linkedAccount.update({
@@ -61,10 +63,10 @@ export async function syncAccountStats(
       data: { syncStatus: "OK", lastSyncedAt: observedAt, lastError: null },
     });
     const scoreChanged = !previous || previous.rating !== stats.rating;
-    if (refreshLeaderboard && scoreChanged) await refreshLeaderboardEntry(tx, current.userId);
+    if (ranked && scoreChanged) await refreshLeaderboardEntry(tx, current.userId);
     const visibleStatsChanged = scoreChanged || previous?.problemsSolved !== stats.problemsSolved ||
       previous?.rankTitle !== stats.rankTitle;
-    const task = refreshLeaderboard && (visibleStatsChanged || activityChanged)
+    const task = ranked && (visibleStatsChanged || activityChanged)
       ? await queueLeaderboardProjection(tx, current.userId) : undefined;
     return { userId: current.userId, statusChanged: current.syncStatus !== "OK", task };
   }, { timeout: 120_000, maxWait: 10_000 });
@@ -85,7 +87,7 @@ export async function runAllSnapshots() {
   return recordJobRun(
     "snapshot",
     async () => {
-      const accounts = await prisma.linkedAccount.findMany();
+      const accounts = await prisma.linkedAccount.findMany({ where: { archivedAt: null } });
       for (const acc of accounts) {
         try {
           await processAccountSnapshot(acc);

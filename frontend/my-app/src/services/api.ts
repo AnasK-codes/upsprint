@@ -54,6 +54,15 @@ export interface LinkedAccount {
   lastError?: string | null;
   activitySupported?: boolean;
   statusUrl?: string;
+  verifiedAt?: string | null;
+  verificationGraceUntil?: string | null;
+}
+
+export interface OwnershipChallenge {
+  code: string;
+  expiresAt: string;
+  field: string;
+  settingsUrl: string;
 }
 
 export interface UserProfile {
@@ -197,6 +206,18 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ platform, username }),
     }),
+
+  changeAccountHandle: (accountId: number, username: string) =>
+    request<LinkedAccount>(`/users/accounts/${accountId}/handle`, {
+      method: "PATCH",
+      body: JSON.stringify({ username }),
+    }),
+
+  createOwnershipChallenge: (accountId: number) =>
+    request<OwnershipChallenge>(`/users/accounts/${accountId}/verification/challenge`, { method: "POST" }),
+
+  verifyAccount: (accountId: number) =>
+    request<LinkedAccount>(`/users/accounts/${accountId}/verification/confirm`, { method: "POST" }),
 
   getAccountStatus: (accountId: number, signal?: AbortSignal) =>
     request<LinkedAccount>(`/users/accounts/${accountId}/status`, { signal }),

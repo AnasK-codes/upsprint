@@ -18,7 +18,7 @@ router.post("/codeforces/:accountId", authenticate, snapshotLimiter, validate({ 
   const accountId = Number(req.params.accountId);
 
   const account = await prisma.linkedAccount.findUnique({
-    where: { id: accountId },
+    where: { id: accountId, archivedAt: null },
   });
 
   if (!account) {
@@ -37,7 +37,7 @@ router.post("/codeforces/:accountId", authenticate, snapshotLimiter, validate({ 
 
   const snapshot = await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<Array<{ id: number }>>`
-      SELECT id FROM "LinkedAccount" WHERE id = ${account.id} FOR UPDATE
+      SELECT id FROM "LinkedAccount" WHERE id = ${account.id} AND "archivedAt" IS NULL FOR UPDATE
     `;
     if (!rows.length) return undefined;
     const stats = codeforcesAdapter.toStats(data);

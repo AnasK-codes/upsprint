@@ -2,8 +2,8 @@ import type { Redis } from "ioredis";
 import { getConnectedRedis } from "../config/redis.js";
 import logger from "../utils/logger.js";
 
-export const EVENT_STREAM = "lb:events";
-export const EVENT_CHANNEL = "lb:event:";
+export const EVENT_STREAM = "lb:verified:events";
+export const EVENT_CHANNEL = "lb:verified:event:";
 export type BoardEvent =
   | { type: "rank"; family: string; userId: number; name: string | null; changes: Record<string, { before: number | null; after: number | null }> }
   | { type: "refresh"; family: "all" }

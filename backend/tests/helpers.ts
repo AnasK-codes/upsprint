@@ -64,6 +64,7 @@ export async function seedRankedUser(opts: {
       userId: user.id,
       platform: opts.platform ?? "leetcode",
       username: opts.email.split("@")[0],
+      verifiedAt: new Date(),
       currentStreak: opts.currentStreak ?? 0,
       totalActiveDays: opts.totalActiveDays ?? 0,
     },

@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
+import { eligibleAccount } from "./eligibility.js";
 import { currentStatsJoin } from "../services/platformStatsRead.js";
 import { GLOBAL_SCALE, MAX_RATING, MIN_RATING, SOLVED_STRIDE, liveGroupMetric, type Board, type Cursor, type Slot } from "./boards.js";
 
@@ -16,15 +17,16 @@ const streak = (score: Prisma.Sql, days: Prisma.Sql) => Prisma.sql`
 function groupScores(board: Extract<Board, { kind: "group" }>) {
   const members = Prisma.sql`FROM "GroupMember" gm JOIN "User" u ON u.id = gm."userId"`;
   const group = Prisma.sql`WHERE gm."groupId" = ${board.groupId}`;
+  const hasVerified = Prisma.sql`EXISTS (SELECT 1 FROM "LinkedAccount" a WHERE a."userId" = u.id AND ${eligibleAccount("a")})`;
   if (board.metric === "score") {
     return Prisma.sql`SELECT u.id, ${globalScore} AS points ${members}
-      LEFT JOIN "Leaderboard" l ON l."userId" = u.id ${group}`;
+      LEFT JOIN "Leaderboard" l ON l."userId" = u.id ${group} AND ${hasVerified}`;
   }
   if (board.metric === "activity_today" || board.metric === "activity_7d") {
     const days = board.metric === "activity_today" ? 0 : 6;
     const today = Prisma.sql`timezone(u.timezone, ${new Date().toISOString()}::timestamptz)::date`;
     return Prisma.sql`SELECT u.id, COALESCE(sum(d.count), 0) AS points ${members}
-      LEFT JOIN "LinkedAccount" a ON a."userId" = u.id
+      JOIN "LinkedAccount" a ON a."userId" = u.id AND ${eligibleAccount("a")}
       LEFT JOIN "DailyActivity" d ON d."linkedAccountId" = a.id
         AND d.date >= ${today} - ${days}::int AND d.date < ${today} + 1
       ${group} GROUP BY u.id`;
@@ -32,8 +34,8 @@ function groupScores(board: Extract<Board, { kind: "group" }>) {
   const value = board.metric === "leetcode_streak" ? Prisma.sql`lc."currentStreak"`
     : board.metric === "total_solved" ? Prisma.sql`ps."problemsSolved"` : Prisma.sql`ps.rating`;
   return Prisma.sql`SELECT u.id, COALESCE(${value}, 0) AS points ${members}
-    LEFT JOIN LATERAL (
-      SELECT * FROM "LinkedAccount" ac WHERE ac."userId" = u.id AND ac.platform = 'leetcode' ORDER BY id LIMIT 1
+    JOIN LATERAL (
+      SELECT * FROM "LinkedAccount" ac WHERE ac."userId" = u.id AND ac.platform = 'leetcode' AND ${eligibleAccount("ac")} ORDER BY id LIMIT 1
     ) lc ON true
     ${board.metric === "leetcode_streak" ? Prisma.empty : Prisma.sql`
       LEFT JOIN LATERAL (
@@ -61,7 +63,7 @@ function candidates(board: Board) {
   return Prisma.sql`SELECT DISTINCT ON (u.id) u.id, ${value} AS points
     FROM "LinkedAccount" a JOIN "User" u ON u.id = a."userId"
     ${platform ? currentStatsJoin : Prisma.empty}
-    ${visible} AND a.platform = ${board.platform}
+    ${visible} AND a.platform = ${board.platform} AND ${eligibleAccount("a")}
     ${platform ? Prisma.empty : Prisma.sql`AND a."totalActiveDays" > 0`}
     ORDER BY u.id, a.id`;
 }

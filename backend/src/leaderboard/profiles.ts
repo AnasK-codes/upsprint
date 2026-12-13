@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
+import { eligibleAccount, verifiedAccount } from "./eligibility.js";
 import { currentStatsJoin } from "../services/platformStatsRead.js";
 
 const profileSelect = {
@@ -8,6 +9,7 @@ const profileSelect = {
   leaderboard: { select: { id: true, score: true, updatedAt: true } },
   groups: { select: { groupId: true } },
   accounts: {
+    where: verifiedAccount,
     orderBy: { id: "asc" },
     select: { id: true, platform: true, username: true, currentStreak: true, totalActiveDays: true, lastActivityDate: true },
   },
@@ -26,7 +28,7 @@ export async function readBoardProfiles(db: Prisma.TransactionClient, where: Pri
     SELECT a.id, ps.rating, ps."problemsSolved", ps."rankTitle"
     FROM "LinkedAccount" a
     ${currentStatsJoin}
-    WHERE a."userId" = ANY(${profiles.map((profile) => profile.id)}::int[])
+    WHERE a."userId" = ANY(${profiles.map((profile) => profile.id)}::int[]) AND ${eligibleAccount("a")}
   `;
   const byAccount = new Map(stats.map((stat) => [stat.id, stat]));
   return profiles.map((profile) => ({

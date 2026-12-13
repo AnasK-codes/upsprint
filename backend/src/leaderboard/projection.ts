@@ -7,7 +7,7 @@ import { isPlatform } from "../platforms/index.js";
 import { registry } from "../utils/metrics.js";
 import { globalPoints, platformPoints, streakPoints, filteredBoards, boardKey, memberKey, usesRedisLeaderboard } from "./boards.js";
 import { readBoardProfiles, type BoardProfile } from "./profiles.js";
-import { activeLeaderboardVersion, versionKey, versionMembership, versionProfiles } from "./redisStore.js";
+import { ACTIVE_LEADERBOARD_VERSION, activeLeaderboardVersion, versionKey, versionMembership, versionProfiles } from "./redisStore.js";
 import { CACHE_REVISION } from "./cache.js";
 import { publishBoardEvent, type BoardEvent } from "./events.js";
 
@@ -28,6 +28,7 @@ const boardDrift = new Counter({
 });
 const BUILD_TTL = 36 * 60 * 60;
 const RETIRE_TTL = 60;
+const LEGACY_ACTIVE_VERSION = "lb:active";
 const BATCH_SIZE = 250;
 
 
@@ -54,8 +55,10 @@ export function boardMembership(profile: BoardProfile) {
   }
 
   const leetcode = profile.accounts.find((account) => account.platform === "leetcode");
+  if (!profile.accounts.length) return boards;
   for (const { groupId } of profile.groups) {
     boards[boardKey({ kind: "group", groupId, metric: "score" })] = globalPoints(profile.leaderboard?.score ?? 0);
+    if (!leetcode) continue;
     boards[boardKey({ kind: "group", groupId, metric: "leetcode_streak" })] = leetcode?.currentStreak ?? 0;
     boards[boardKey({ kind: "group", groupId, metric: "total_solved" })] = leetcode?.stats?.problemsSolved ?? 0;
     boards[boardKey({ kind: "group", groupId, metric: "contest_rating" })] = leetcode?.stats?.rating ?? 0;
@@ -220,7 +223,8 @@ export async function reconcileRedisLeaderboard() {
       if (membershipSize !== users || profileSize !== users) throw new Error("Leaderboard projection user count mismatch");
       const ready = versionKey(version, "ready");
       const keys = await redis.smembers(registryKey);
-      const retired = previous ? await redis.smembers(versionKey(previous, "keys")) : [];
+      const retiredVersion = previous ?? await redis.get(LEGACY_ACTIVE_VERSION);
+      const retired = retiredVersion ? await redis.smembers(versionKey(retiredVersion, "keys")) : [];
       let driftedBoards = 0;
       if (previous) {
         const prefix = versionKey(previous, "");
@@ -235,13 +239,14 @@ export async function reconcileRedisLeaderboard() {
           driftedBoards += batch.filter((board, index) => counts[index] !== (expected.get(board) ?? 0)).length;
         }
       }
-      const promote = redis.multi().set(ready, "1").set("lb:active", version).incr(CACHE_REVISION);
+      const promote = redis.multi().set(ready, "1").set(ACTIVE_LEADERBOARD_VERSION, version).incr(CACHE_REVISION);
       for (const key of [...keys, registryKey]) promote.persist(key);
-      if (previous) {
-        for (const key of [...retired, versionKey(previous, "keys"), versionKey(previous, "ready")]) {
+      if (retiredVersion) {
+        for (const key of [...retired, versionKey(retiredVersion, "keys"), versionKey(retiredVersion, "ready")]) {
           promote.expire(key, RETIRE_TTL);
         }
       }
+      promote.del(LEGACY_ACTIVE_VERSION);
       await execute(promote);
       if (driftedUsers) drift.inc(driftedUsers);
       if (driftedBoards) boardDrift.inc(driftedBoards);

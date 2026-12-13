@@ -93,7 +93,7 @@ describe("global leaderboard rank consistency", () => {
 
   it("re-ranks when a user switches to GROUPS_ONLY", async () => {
     const { cookie, userId } = await createUserWithCookie("me@x.test");
-    const acc = await prisma.linkedAccount.create({ data: { userId, platform: "leetcode", username: "me" } });
+    const acc = await prisma.linkedAccount.create({ data: { userId, platform: "leetcode", username: "me", verifiedAt: new Date() } });
     await prisma.platformSnapshot.create({ data: { linkedAccountId: acc.id, rating: 3000, problemsSolved: 1, rawData: {} } });
     await seedRankedUser({ email: "a@x.test", rating: 1800 });
     await seedRankedUser({ email: "b@x.test", rating: 1700 });
@@ -142,6 +142,7 @@ describe("tie-aware ranks in other lists", () => {
 
   it("group leaderboard ranks equal values together", async () => {
     const { cookie, userId } = await createUserWithCookie("g@x.test");
+    await prisma.linkedAccount.create({ data: { userId, platform: "leetcode", username: "g", verifiedAt: new Date() } });
     const b = await seedRankedUser({ email: "gb@x.test", rating: 1 });
     const c = await seedRankedUser({ email: "gc@x.test", rating: 1 });
     await prisma.leaderboard.createMany({

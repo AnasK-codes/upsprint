@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/auth.middleware.js";
+import { ownershipLimiter } from "../middleware/rateLimit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { getProfile, updateProfile, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, updateLeaderboardVisibility } from "../controllers/user.controller.js";
-import { updateProfileBody, visibilityBody, connectAccountBody, idParams } from "../validation/schemas.js";
+import { getProfile, updateProfile, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
+import { updateProfileBody, visibilityBody, connectAccountBody, idParams, changeAccountHandleBody } from "../validation/schemas.js";
 
 const router = Router();
 
@@ -17,6 +18,13 @@ router.patch("/leaderboard-visibility", authenticate, validate({ body: visibilit
 
 /* POST connect a coding account */
 router.post("/accounts/connect", authenticate, validate({ body: connectAccountBody }), connectAccount);
+
+router.patch("/accounts/:id/handle", authenticate, ownershipLimiter,
+  validate({ params: idParams, body: changeAccountHandleBody }), changeAccountHandle);
+router.post("/accounts/:id/verification/challenge", authenticate, ownershipLimiter,
+  validate({ params: idParams }), startAccountVerification);
+router.post("/accounts/:id/verification/confirm", authenticate, ownershipLimiter,
+  validate({ params: idParams }), verifyAccount);
 
 /* DELETE disconnect a coding account */
 router.delete("/accounts/:id", authenticate, validate({ params: idParams }), disconnectAccount);

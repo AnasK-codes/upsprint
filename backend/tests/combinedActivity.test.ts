@@ -10,7 +10,7 @@ it("ranks one entry per visible user over the union of active days", async () =>
   const visible = await seedRankedUser({ email: "visible@example.test", rating: 1500 });
   const hidden = await seedRankedUser({ email: "hidden@example.test", rating: 2000, visibility: "GROUPS_ONLY" });
   const second = await prisma.linkedAccount.create({
-    data: { userId: visible.user.id, platform: "codeforces", username: "visible" },
+    data: { userId: visible.user.id, platform: "codeforces", username: "visible", verifiedAt: new Date() },
   });
   const today = calendarDay(new Date(), "UTC");
   const yesterday = new Date(today.getTime() - 86_400_000);
