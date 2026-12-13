@@ -1,81 +1,45 @@
 "use client";
 
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  ReactNode,
-} from "react";
-import { ToastContainer, ToastData, ToastType } from "@/components/Toast";
-import { v4 as uuidv4 } from "uuid";
+import type { CSSProperties, ReactNode } from "react";
+import { Toaster, toast as notify } from "sonner";
+import { useTheme } from "./useTheme";
 
-interface ToastContextType {
-  toast: (options: {
-    title?: string;
-    description: string;
-    type?: ToastType;
-    duration?: number;
-  }) => void;
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
+type ToastType = "success" | "error" | "info";
+type ToastOptions = { title?: string; description: string; type?: ToastType; duration?: number };
+
+function toast({ title, description, type = "info", duration }: ToastOptions) {
+  return notify[type](title ?? description, { description: title ? description : undefined, duration });
 }
 
-const ToastContext = createContext<ToastContextType | undefined>(undefined);
+const actions = {
+  toast,
+  success: (description: string) => toast({ description, type: "success" }),
+  error: (description: string) => toast({ description, type: "error" }),
+  info: (description: string) => toast({ description, type: "info" }),
+};
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastData[]>([]);
-
-  const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const addToast = useCallback(
-    ({
-      description,
-      type = "info",
-      duration = 5000,
-    }: {
-      title?: string;
-      description: string;
-      type?: ToastType;
-      duration?: number;
-    }) => {
-      const id = uuidv4();
-      setToasts((prev) => [
-        ...prev,
-        { id, message: description, type, duration },
-      ]);
-    },
-    [],
-  );
-
-  const success = useCallback(
-    (message: string) => addToast({ description: message, type: "success" }),
-    [addToast],
-  );
-  const error = useCallback(
-    (message: string) => addToast({ description: message, type: "error" }),
-    [addToast],
-  );
-  const info = useCallback(
-    (message: string) => addToast({ description: message, type: "info" }),
-    [addToast],
-  );
-
+  const theme = useTheme();
   return (
-    <ToastContext.Provider value={{ toast: addToast, success, error, info }}>
+    <>
       {children}
-      <ToastContainer toasts={toasts} removeToast={removeToast} />
-    </ToastContext.Provider>
+      <Toaster
+        theme={theme}
+        position="bottom-right"
+        closeButton
+        style={{
+          "--normal-bg": "var(--card-bg)",
+          "--normal-text": "var(--foreground)",
+          "--normal-border": "var(--card-border)",
+          "--border-radius": "var(--radius-control)",
+          "--success-text": "var(--success)",
+          "--error-text": "var(--danger)",
+        } as CSSProperties}
+      />
+    </>
   );
 }
 
 export function useToast() {
-  const context = useContext(ToastContext);
-  if (context === undefined) {
-    throw new Error("useToast must be used within a ToastProvider");
-  }
-  return context;
+  return actions;
 }

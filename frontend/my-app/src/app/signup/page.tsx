@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
 import { api } from "@/services/api";
-import { AuroraBackground } from "@/components/AuroraBackground";
+import { AppBackground } from "@/components/AppBackground";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/utils/cn";
@@ -60,18 +60,18 @@ export default function SignupPage() {
       setTimeout(() => {
         router.push("/login");
       }, 1500);
-    } catch (err: any) {
-      setFormError(err.message || "Something went wrong. Please try again.");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <AuroraBackground className="pt-20 sm:pt-24">
-      <div className="w-full max-w-md mx-auto rounded-none md:rounded-2xl p-4 md:p-8 shadow-input bg-white">
-        <h2 className="font-bold text-xl text-neutral-800">Create Account</h2>
-        <p className="text-neutral-600 text-sm max-w-sm mt-2">
+    <AppBackground variant="minimal" className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md mx-auto rounded-none md:rounded-2xl p-4 md:p-8 shadow-input bg-surface">
+        <h2 className="font-bold text-xl text-ink">Create Account</h2>
+        <p className="text-muted text-sm max-w-sm mt-2">
           Join the community and start your journey
         </p>
 
@@ -155,7 +155,7 @@ export default function SignupPage() {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-600 border border-red-100"
+              className="mb-4 flex items-center gap-2 rounded-lg bg-danger-soft p-3 text-sm text-danger border border-red-100"
             >
               <AlertCircle className="h-4 w-4 flex-shrink-0" />
               <p>{formError}</p>
@@ -173,18 +173,18 @@ export default function SignupPage() {
 
           <div className="bg-gradient-to-r from-transparent via-neutral-300 to-transparent my-8 h-[1px] w-full" />
 
-          <p className="text-center text-sm text-neutral-600">
+          <p className="text-center text-sm text-muted">
             Already have an account?{" "}
             <Link
               href="/login"
-              className="font-bold text-indigo-600 hover:underline"
+              className="font-bold text-accent hover:underline"
             >
               Log in
             </Link>
           </p>
         </form>
       </div>
-    </AuroraBackground>
+    </AppBackground>
   );
 }
 

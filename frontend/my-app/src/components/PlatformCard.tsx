@@ -49,9 +49,9 @@ export default function PlatformCard({
       case "codeforces":
         return "bg-blue-50 text-blue-600 border-blue-100";
       case "codechef":
-        return "bg-amber-50 text-amber-800 border-amber-100";
+        return "bg-amber-50 text-warning border-amber-100";
       default:
-        return "bg-gray-50 text-gray-700 border-gray-100";
+        return "bg-canvas text-ink border-line";
     }
   };
 
@@ -62,8 +62,8 @@ export default function PlatformCard({
       className={clsx(
         "relative group flex flex-col justify-between p-6 rounded-3xl border transition-all min-h-44 overflow-hidden",
         isConnected
-          ? "bg-white border-slate-200 shadow-sm hover:shadow-2xl"
-          : "bg-slate-50 border-dashed border-slate-200 hover:border-slate-300 hover:bg-white",
+          ? "bg-surface border-line shadow-sm hover:shadow-2xl"
+          : "bg-canvas border-dashed border-line hover:border-slate-300 hover:bg-surface",
         // Platform specific hover glows
         isConnected &&
           platform.toLowerCase() === "leetcode" &&
@@ -94,7 +94,7 @@ export default function PlatformCard({
             "w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg transition-transform group-hover:scale-105 bg-gradient-to-br",
             isConnected
               ? getTheme(platform)
-              : "from-slate-200 to-slate-200 text-slate-400 shadow-none",
+              : "from-slate-200 to-slate-200 text-muted shadow-none",
           )}
         >
           {/* Logo or Initials */}
@@ -107,13 +107,13 @@ export default function PlatformCard({
               e.stopPropagation();
               onDisconnect();
             }}
-            className="p-2 rounded-full text-slate-300 hover:bg-red-50 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+            className="p-2 rounded-full text-slate-300 hover:bg-danger-soft hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
             title="Disconnect"
           >
             <X className="w-5 h-5" />
           </button>
         ) : (
-          <div className="w-10 h-10 rounded-full bg-white border border-slate-100 flex items-center justify-center text-slate-300 group-hover:text-indigo-500 group-hover:border-indigo-100 transition-colors shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-surface border border-line flex items-center justify-center text-slate-300 group-hover:text-indigo-500 group-hover:border-indigo-100 transition-colors shadow-sm">
             <Plus className="w-5 h-5" />
           </div>
         )}
@@ -124,8 +124,8 @@ export default function PlatformCard({
           className={clsx(
             "font-black text-xl tracking-tight mb-1",
             isConnected
-              ? "text-slate-900"
-              : "text-slate-400 group-hover:text-slate-600 transition-colors",
+              ? "text-ink"
+              : "text-muted group-hover:text-muted transition-colors",
           )}
         >
           {platform}
@@ -142,16 +142,16 @@ export default function PlatformCard({
               {syncStatus === "PENDING_SYNC" ? (
                 <span role="status">Syncing…</span>
               ) : syncStatus === "FAILED" ? (
-                <span className="text-red-700" role="status" title={lastError ?? undefined}>Sync failed</span>
+                <span className="text-danger" role="status" title={lastError ?? undefined}>Sync failed</span>
               ) : (
                 <><Check className="w-3 h-3" /> Connected</>
               )}
             </span>
-            <span className="text-xs font-medium text-slate-400 truncate max-w-[100px]">
+            <span className="text-xs font-medium text-muted truncate max-w-[100px]">
               @{username}
             </span>
             {platform.toLowerCase() === "codechef" && syncStatus === "OK" && activitySupported === false && (
-              <span className="text-xs text-slate-600">Activity unavailable</span>
+              <span className="text-xs text-muted">Activity unavailable</span>
             )}
             {syncStatus === "FAILED" && lastError && (
               <span className="sr-only">{lastError}</span>
@@ -160,7 +160,7 @@ export default function PlatformCard({
         ) : (
           <button
             onClick={onConnect}
-            className="mt-1 text-sm font-bold text-indigo-600 flex items-center gap-1 group/btn"
+            className="mt-1 text-sm font-bold text-accent flex items-center gap-1 group/btn"
           >
             Connect Now{" "}
             <ExternalLink className="w-3 h-3 transition-transform group-hover/btn:translate-x-0.5" />
@@ -169,7 +169,7 @@ export default function PlatformCard({
         {isConnected && (
           <>
             {ownership}
-            <button type="button" onClick={onChangeHandle} className="mt-3 text-xs font-semibold text-indigo-700 underline">
+            <button type="button" onClick={onChangeHandle} className="mt-3 text-xs font-semibold text-accent underline">
               Change handle
             </button>
           </>

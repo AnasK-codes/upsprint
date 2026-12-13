@@ -9,7 +9,6 @@ import React, {
 } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { UserProfile, api } from "@/services/api";
-import { useToast } from "./useToast";
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -26,9 +25,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
-  const { error } = useToast();
-
-  const publicRoutes = ["/login", "/signup", "/"]; // Add public paths here
 
   const fetchUser = async () => {
     try {
@@ -36,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // If unauthorized, api throws and we catch it.
       const userData = await api.getProfile();
       setUser(userData);
-    } catch (err) {
+    } catch {
       // Expected if not logged in
       setUser(null);
     } finally {
@@ -58,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Routes that authenticated users should NOT see
     const authRoutes = ["/login", "/signup"];
     // Routes that REQUIRE authentication
-    const protectedRoutes = ["/profile", "/leaderboard"];
+    const protectedRoutes = ["/profile"];
 
     const isAuthRoute = authRoutes.includes(pathname);
     const isProtectedRoute = protectedRoutes.some((route) =>

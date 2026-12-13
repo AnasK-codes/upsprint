@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { api } from "@/services/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { AlertCircle, LogIn } from "lucide-react";
-import { AuroraBackground } from "@/components/AuroraBackground";
+import { AppBackground } from "@/components/AppBackground";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/utils/cn";
@@ -22,7 +21,6 @@ export default function LoginPage() {
   const [formError, setFormError] = useState("");
   const { login } = useAuth();
   const { success } = useToast();
-  const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -42,16 +40,16 @@ export default function LoginPage() {
       // The backend set the httpOnly cookie; no token is exposed to JS.
       await login(response.user);
       success("Login successful!");
-    } catch (err: any) {
-      setFormError(err.message || "Invalid email or password.");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Invalid email or password.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <AuroraBackground className="pt-20 sm:pt-24">
-      <div className="w-full max-w-md mx-auto rounded-none md:rounded-2xl p-4 md:p-8 shadow-input bg-white">
+    <AppBackground variant="minimal" className="flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md mx-auto rounded-none md:rounded-2xl p-4 md:p-8 shadow-input bg-surface">
         <div className="text-center mb-8">
           <motion.div
             initial={{ scale: 0 }}
@@ -61,8 +59,8 @@ export default function LoginPage() {
           >
             <LogIn className="h-8 w-8" />
           </motion.div>
-          <h2 className="font-bold text-xl text-neutral-800">Welcome Back</h2>
-          <p className="text-neutral-600 text-sm max-w-sm mt-2 mx-auto">
+          <h2 className="font-bold text-xl text-ink">Welcome Back</h2>
+          <p className="text-muted text-sm max-w-sm mt-2 mx-auto">
             Enter your credentials to access your workspace
           </p>
         </div>
@@ -97,7 +95,7 @@ export default function LoginPage() {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-600 border border-red-100"
+              className="mb-4 flex items-center gap-2 rounded-lg bg-danger-soft p-3 text-sm text-danger border border-red-100"
             >
               <AlertCircle className="h-4 w-4 flex-shrink-0" />
               <p>{formError}</p>
@@ -124,7 +122,7 @@ export default function LoginPage() {
                 process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
               window.location.href = `${apiUrl}/auth/google`;
             }}
-            className="group/btn shadow-input relative flex h-10 w-full items-center justify-start space-x-2 rounded-md bg-gray-50 px-4 font-medium text-black"
+            className="group/btn shadow-input relative flex h-10 w-full items-center justify-start space-x-2 rounded-md bg-canvas px-4 font-medium text-ink"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24">
               <path
@@ -144,24 +142,24 @@ export default function LoginPage() {
                 fill="#EA4335"
               />
             </svg>
-            <span className="text-sm text-neutral-700">
+            <span className="text-sm text-ink">
               Continue with Google
             </span>
             <BottomGradient />
           </motion.button>
 
-          <p className="mt-4 text-center text-sm text-neutral-600">
+          <p className="mt-4 text-center text-sm text-muted">
             Don&apos;t have an account?{" "}
             <Link
               href="/signup"
-              className="font-bold text-indigo-600 hover:underline"
+              className="font-bold text-accent hover:underline"
             >
               Sign up free
             </Link>
           </p>
         </form>
       </div>
-    </AuroraBackground>
+    </AppBackground>
   );
 }
 

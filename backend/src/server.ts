@@ -7,10 +7,12 @@ import { closeQueues } from "./queues/index.js";
 import { markShuttingDown } from "./services/health.service.js";
 import { closeLeaderboardStreams } from "./leaderboard/stream.js";
 import logger from "./utils/logger.js";
+import { startPublicStatsRefresh } from "./services/publicStats.js";
 
 const PORT = process.env.PORT || 4000;
 const SHUTDOWN_TIMEOUT_MS = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10_000;
 
+const stopPublicStats = startPublicStatsRefresh();
 const server = app.listen(PORT, () => {
   logger.info(`Server is running on port ${PORT}`);
 });
@@ -41,6 +43,7 @@ async function shutdown(signal: string): Promise<void> {
       // Drop keep-alive sockets that are idle so they don't hold the drain open.
       server.closeIdleConnections();
     });
+    await stopPublicStats();
     await Promise.all([closeDb(), closeRedis(), closeRateLimitRedis(), closeQueues()]);
     logger.info("Shutdown complete");
     process.exit(0);

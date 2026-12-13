@@ -251,3 +251,13 @@ model CodeforcesAcceptedSubmission {
 
   @@id([linkedAccountId, submissionId])
 }
+
+model CollegeInterest {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  college   String
+  message   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
