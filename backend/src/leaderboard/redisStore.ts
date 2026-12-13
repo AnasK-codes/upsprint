@@ -7,8 +7,10 @@ export const versionKey = (version: string, name: string) => `lb:${version}:${na
 export const versionProfiles = (version: string) => versionKey(version, "profiles");
 export const versionMembership = (version: string) => versionKey(version, "membership");
 
+export const ACTIVE_LEADERBOARD_VERSION = "lb:verified:active";
+
 export async function activeLeaderboardVersion(redis: Redis) {
-  const active = await redis.get("lb:active");
+  const active = await redis.get(ACTIVE_LEADERBOARD_VERSION);
   if (!active) return null;
   // A Redis reset or an evicted read model has a distinct failure mode from an empty board.
   if (!await redis.exists(versionKey(active, "ready"))) return null;

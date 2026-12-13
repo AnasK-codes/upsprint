@@ -6,6 +6,18 @@ import { HTTP_TIMEOUT_MS, USER_AGENT } from "../utils/http.js";
 // Resolved per call so tests and benchmarks can point LEETCODE_BASE_URL at the mock server.
 const leetcodeGraphqlUrl = () => `${process.env.LEETCODE_BASE_URL ?? "https://leetcode.com"}/graphql`;
 
+export async function fetchLeetCodePublicSummary(username: string) {
+  const { data } = await observePlatformRequest("leetcode", () => axios.post(leetcodeGraphqlUrl(), {
+    query: `query OwnershipProfile($username: String!) {
+      matchedUser(username: $username) { username profile { aboutMe } }
+    }`,
+    variables: { username },
+  }, { timeout: HTTP_TIMEOUT_MS, headers: { "User-Agent": USER_AGENT } }));
+  if (data.errors?.length || data.data?.matchedUser === undefined) throw new Error("LeetCode profile unavailable");
+  const user = data.data.matchedUser;
+  return user && { handle: user.username, field: user.profile?.aboutMe };
+}
+
 const profileQuery = (includeHistory: boolean) => `
   query getUserProfile($username: String!) {
     matchedUser(username: $username) {

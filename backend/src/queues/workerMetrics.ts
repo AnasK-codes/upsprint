@@ -19,7 +19,7 @@ export function startWorkerMetricSampling() {
       })(),
       (async () => {
         const latest = await prisma.linkedAccount.findFirst({
-          where: { lastSyncedAt: { not: null } },
+          where: { archivedAt: null, lastSyncedAt: { not: null } },
           orderBy: { lastSyncedAt: "desc" },
           select: { lastSyncedAt: true },
         });

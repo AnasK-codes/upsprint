@@ -53,16 +53,18 @@ export const visibilityBody = z.object({
   visibility: z.enum(["GLOBAL_AND_GROUPS", "GROUPS_ONLY"], { error: "Invalid visibility option" }),
 });
 
+const codingHandle = z.string({ error: "Platform and username are required" }).trim()
+  .min(1, "Platform and username are required").max(100)
+  .regex(/^[a-z0-9_][a-z0-9_.-]*$/i, "Invalid coding handle");
+
+export const changeAccountHandleBody = z.object({ username: codingHandle });
+
 export const connectAccountBody = z.object({
   platform: z
     .string({ error: "Platform and username are required" })
     .min(1, "Platform and username are required")
     .refine((p) => VALID_PLATFORMS.includes(p.toLowerCase()), "Invalid platform"),
-  username: z
-    .string({ error: "Platform and username are required" })
-    .trim()
-    .min(1, "Platform and username are required")
-    .max(100),
+  username: codingHandle,
 });
 
 export const idParams = z.object({ id: positiveInt });

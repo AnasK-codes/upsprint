@@ -211,6 +211,7 @@ const accCols: Col[] = [
   { name: "currentStreak", type: "int" }, { name: "lastActivityDate", type: "timestamp" },
   { name: "totalActiveDays", type: "int" },
   { name: "activitySupported", type: "boolean" }, { name: "submissionWatermark", type: "bigint" },
+  { name: "verifiedAt", type: "timestamp" },
 ];
 const actCols: Col[] = [
   { name: "linkedAccountId", type: "int" }, { name: "date", type: "timestamp" }, { name: "count", type: "int" },
@@ -278,6 +279,7 @@ for (const a of accounts) {
   await accB.add([
     a.id, a.userId, a.platform, a.username, iso(ANCHOR - 200 * DAY),
     streak, last ? iso(last) : null, activity.size, true, submissions[0]?.id ?? null,
+    iso(ANCHOR - 200 * DAY), // Generated handles stand in for the verified competition population.
   ]);
 }
 await accB.flush();

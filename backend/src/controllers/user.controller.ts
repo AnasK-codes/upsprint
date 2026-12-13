@@ -8,10 +8,11 @@ import { isPermanentError } from "../queues/errors.js";
 import { getContext } from "../utils/requestContext.js";
 import { invalidateLeaderboard } from "../leaderboard/cache.js";
 import logger from "../utils/logger.js";
-
-const accountStatusSelect = {
-  id: true, platform: true, username: true, syncStatus: true, lastSyncedAt: true, lastError: true, activitySupported: true,
-} as const;
+import { normalizeHandle } from "../platforms/ownership.js";
+import {
+  AccountOwnershipError, accountStatusSelect, createOwnershipChallenge, refreshOwnershipRanks, verifyOwnershipChallenge,
+} from "../services/accountOwnership.js";
+import { lockLeaderboard } from "../jobs/refreshLeaderboard.js";
 
 export const getProfile = async (req: AuthRequest, res: Response) => {
   try {
@@ -27,11 +28,12 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
         timezone: true,
         combinedStreak: true,
         createdAt: true,
-        leaderboardVisibility: true as any,
+        leaderboardVisibility: true,
         accounts: {
+          where: { archivedAt: null },
           select: accountStatusSelect,
         },
-      } as any,
+      },
     });
 
     if (!user) {
@@ -68,7 +70,7 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
         select: {
           id: true, email: true, name: true, batch: true, branch: true, avatarUrl: true,
           timezone: true, combinedStreak: true, createdAt: true, leaderboardVisibility: true,
-          accounts: { select: accountStatusSelect },
+          accounts: { where: { archivedAt: null }, select: accountStatusSelect },
         },
       });
       const changed = previous.name !== user.name || previous.batch !== user.batch ||
@@ -93,23 +95,16 @@ export const connectAccount = async (req: AuthRequest, res: Response) => {
   if (!isPlatform(platform)) return res.status(400).json({ message: "Invalid platform" });
 
   try {
-    if (await prisma.linkedAccount.findFirst({ where: { userId, platform }, select: { id: true } })) {
+    if (await prisma.linkedAccount.findFirst({ where: { userId, platform, archivedAt: null }, select: { id: true } })) {
       return res.status(400).json({ message: "Account already connected for this platform" });
     }
 
-    try {
-      await getAdapter(platform).fetchProfile(username);
-    } catch (error) {
-      logger.warn("Account handle validation failed", { platform, error });
-      return isPermanentError(error)
-        ? res.status(400).json({ message: "Platform account not found" })
-        : res.status(503).json({ message: "Platform unavailable. Try again shortly." });
-    }
+    await validatePlatformHandle(platform, username);
 
     const result = await prisma.$transaction(async (tx) => {
       // Serialize the final duplicate check without holding a lock during the platform lookup.
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
-      if (await tx.linkedAccount.findFirst({ where: { userId, platform }, select: { id: true } })) return null;
+      if (await tx.linkedAccount.findFirst({ where: { userId, platform, archivedAt: null }, select: { id: true } })) return null;
       const account = await tx.linkedAccount.create({
         data: { userId, platform, username },
         select: accountStatusSelect,
@@ -125,14 +120,85 @@ export const connectAccount = async (req: AuthRequest, res: Response) => {
     const statusUrl = `/users/accounts/${result.account.id}/status`;
     res.location(statusUrl).status(202).json({ ...result.account, statusUrl });
   } catch (error) {
+    if (error instanceof AccountOwnershipError) return res.status(error.status).json({ message: error.message });
     logger.error("Connect account error", { error });
     res.status(500).json({ message: "Internal server error" });
   }
 };
 
+async function validatePlatformHandle(platform: string, username: string) {
+  try {
+    await getAdapter(platform).fetchProfile(username);
+  } catch (error) {
+    if (isPermanentError(error)) throw new AccountOwnershipError(400, "Platform account not found");
+    throw new AccountOwnershipError(503, "Platform unavailable. Try again shortly.");
+  }
+}
+
+export const changeAccountHandle = async (req: AuthRequest, res: Response) => {
+  const id = Number(req.params.id);
+  const userId = req.userId!;
+  const { username } = req.body;
+  try {
+    const account = await prisma.linkedAccount.findFirst({
+      where: { id, userId, archivedAt: null }, select: accountStatusSelect,
+    });
+    if (!account) return res.status(404).json({ message: "Account not found" });
+    if (normalizeHandle(account.username) === normalizeHandle(username)) return res.json(account);
+    await validatePlatformHandle(account.platform, username);
+
+    const result = await prisma.$transaction(async (tx) => {
+      await lockLeaderboard(tx, userId);
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const previous = await tx.linkedAccount.findFirst({ where: { id, userId, archivedAt: null } });
+      if (!previous) return null;
+      await tx.linkedAccount.update({
+        where: { id },
+        data: { archivedAt: new Date(), verifiedAt: null, verificationCodeHash: null, verificationExpiresAt: null },
+      });
+      const replacement = await tx.linkedAccount.create({
+        data: { userId, platform: previous.platform, username }, select: accountStatusSelect,
+      });
+      const projection = previous.verifiedAt ? await refreshOwnershipRanks(tx, userId) : undefined;
+      const sync = await tx.accountQueueTask.create({
+        data: { userId, accountId: replacement.id, platform: replacement.platform, requestId: getContext()?.requestId },
+      });
+      return { replacement, projection, sync };
+    });
+    if (!result) return res.status(409).json({ message: "This account changed. Refresh your profile and try again." });
+    await Promise.all([publishSoon(result.sync), result.projection && publishSoon(result.projection)]);
+    const statusUrl = `/users/accounts/${result.replacement.id}/status`;
+    return res.location(statusUrl).status(202).json({ ...result.replacement, statusUrl });
+  } catch (error) {
+    if (error instanceof AccountOwnershipError) return res.status(error.status).json({ message: error.message });
+    logger.error("Change account handle failed", { error });
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const startAccountVerification = async (req: AuthRequest, res: Response) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    return res.status(201).json(await createOwnershipChallenge(req.userId!, Number(req.params.id)));
+  } catch (error) {
+    if (error instanceof AccountOwnershipError) return res.status(error.status).json({ message: error.message });
+    throw error;
+  }
+};
+
+export const verifyAccount = async (req: AuthRequest, res: Response) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    return res.json(await verifyOwnershipChallenge(req.userId!, Number(req.params.id)));
+  } catch (error) {
+    if (error instanceof AccountOwnershipError) return res.status(error.status).json({ message: error.message });
+    throw error;
+  }
+};
+
 export const getAccountStatus = async (req: AuthRequest, res: Response) => {
   const account = await prisma.linkedAccount.findFirst({
-    where: { id: Number(req.params.id), userId: req.userId },
+    where: { id: Number(req.params.id), userId: req.userId, archivedAt: null },
     select: accountStatusSelect,
   });
   if (!account) return res.status(404).json({ message: "Account not found" });
@@ -145,19 +211,19 @@ export const disconnectAccount = async (req: AuthRequest, res: Response) => {
     const id = Number(req.params.id);
     const userId = req.userId!;
     const result = await prisma.$transaction(async (tx) => {
-      const account = await tx.linkedAccount.findUnique({ where: { id }, select: { userId: true } });
+      await lockLeaderboard(tx, userId);
+      const account = await tx.linkedAccount.findUnique({
+        where: { id, archivedAt: null }, select: { userId: true, verifiedAt: true },
+      });
       if (!account) return { status: 404, message: "Account not found" };
       if (account.userId !== userId) return { status: 403, message: "Unauthorized" };
 
-      const removed = await tx.linkedAccount.deleteMany({ where: { id, userId } });
+      const removed = await tx.linkedAccount.deleteMany({ where: { id, userId, archivedAt: null } });
       if (!removed.count) return { status: 404, message: "Account not found" };
-      const task = await tx.accountQueueTask.create({ data: { userId, requestId: getContext()?.requestId } });
+      const task = account.verifiedAt ? await refreshOwnershipRanks(tx, userId) : undefined;
       return { status: 200, message: "Account disconnected successfully", task };
     });
-    if (result.task) {
-      await invalidateLeaderboard();
-      void publishSoon(result.task);
-    }
+    if (result.task) await publishSoon(result.task);
     res.status(result.status).json({ message: result.message });
   } catch (error) {
     logger.error("Disconnect account error", { error });
@@ -168,7 +234,7 @@ export const disconnectAccount = async (req: AuthRequest, res: Response) => {
 export const getAccounts = async (req: AuthRequest, res: Response) => {
   try {
     const accounts = await prisma.linkedAccount.findMany({
-      where: { userId: req.userId },
+      where: { userId: req.userId, archivedAt: null },
       select: accountStatusSelect,
     });
 
@@ -259,11 +325,12 @@ export const updateLeaderboardVisibility = async (req: AuthRequest, res: Respons
         timezone: true,
         combinedStreak: true,
         createdAt: true,
-        leaderboardVisibility: true as any,
+        leaderboardVisibility: true,
         accounts: {
+          where: { archivedAt: null },
           select: accountStatusSelect,
         },
-      } as any,
+      },
     });
 
 

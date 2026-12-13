@@ -19,7 +19,7 @@ describe("activity_today uses UTC days", () => {
     vi.setSystemTime(new Date("2026-11-12T20:00:00Z"));
 
     const { userId } = await createUserWithCookie();
-    const acc = await prisma.linkedAccount.create({ data: { userId, platform: "leetcode", username: "x" } });
+    const acc = await prisma.linkedAccount.create({ data: { userId, platform: "leetcode", username: "x", verifiedAt: new Date() } });
     await prisma.dailyActivity.create({
       data: { linkedAccountId: acc.id, date: new Date("2026-11-12T00:00:00Z"), count: 7 },
     });

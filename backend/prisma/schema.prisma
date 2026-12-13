@@ -13,6 +13,7 @@ model User {
   combinedStreak Int           @default(0)
   combinedActiveDays Int       @default(0)
   combinedLastActivityDate DateTime?
+  ownershipProjection String?
   password    String?
   name        String?
   batch       String?
@@ -78,6 +79,11 @@ model LinkedAccount {
   activitySupported Boolean           @default(false)
   submissionWatermark BigInt?
   acceptedSubmissions CodeforcesAcceptedSubmission[]
+  verifiedAt       DateTime?
+  verificationGraceUntil DateTime?
+  verificationCodeHash String?
+  verificationExpiresAt DateTime?
+  archivedAt       DateTime?
   syncStatus       AccountSyncStatus  @default(PENDING_SYNC)
   lastSyncedAt     DateTime?
   lastError        String?

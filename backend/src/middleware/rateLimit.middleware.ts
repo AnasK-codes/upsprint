@@ -1,4 +1,5 @@
 import rateLimit from "express-rate-limit";
+import type { AuthRequest } from "./auth.middleware.js";
 import { RedisStore } from "rate-limit-redis";
 import { Redis } from "ioredis";
 import logger from "../utils/logger.js";
@@ -62,4 +63,13 @@ export const strictLimiter = rateLimit({
   message: { message: "Too many requests, please try again later" },
   store: store("strict"),
   passOnStoreError: true,
+});
+
+
+export const ownershipLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  max: 12,
+  keyGenerator: (req: AuthRequest) => String(req.userId),
+  message: { message: "Too many verification attempts. Try again in a few minutes." },
+  store: store("ownership"),
 });

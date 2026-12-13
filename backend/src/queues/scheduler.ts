@@ -48,7 +48,7 @@ export async function enqueueAllSyncs(now: number = Date.now()): Promise<Enqueue
 
   for (;;) {
     const page = await prisma.linkedAccount.findMany({
-      where: { id: { gt: cursor } },
+      where: { id: { gt: cursor }, archivedAt: null },
       orderBy: { id: "asc" },
       take: cfg.enqueuePageSize,
       select: { id: true, platform: true },

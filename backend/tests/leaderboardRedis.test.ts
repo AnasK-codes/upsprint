@@ -7,9 +7,9 @@ import { syncAccountStats } from "../src/jobs/snapshot.job.js";
 import { rebuildLeaderboard } from "../src/jobs/leaderboard.job.js";
 import { projectLeaderboardUser, reconcileRedisLeaderboard } from "../src/leaderboard/projection.js";
 import { memberKey } from "../src/leaderboard/boards.js";
-import { versionKey } from "../src/leaderboard/redisStore.js";
+import { ACTIVE_LEADERBOARD_VERSION, versionKey } from "../src/leaderboard/redisStore.js";
 import { closeLeaderboardStreams } from "../src/leaderboard/stream.js";
-import { publishBoardEvent } from "../src/leaderboard/events.js";
+import { EVENT_STREAM, publishBoardEvent } from "../src/leaderboard/events.js";
 import { closeQueues } from "../src/queues/index.js";
 import { startWorkers } from "../src/queues/workers.js";
 import { queueLeaderboardProjection, publishAccountTask } from "../src/queues/accountTasks.js";
@@ -107,7 +107,7 @@ describe("Phase 4 leaderboard projection", () => {
     await client.del(versionKey(result.reconcile.version!, "profiles"));
     const fallback = await request(app).get("/leaderboard?batch=2026").expect(200);
     expect(fallback.body.data).toEqual(sql.body.data);
-    await client.del("lb:active");
+    await client.del(ACTIVE_LEADERBOARD_VERSION);
     const onReset = await request(app).get("/leaderboard?batch=2026").expect(200);
     expect(onReset.body.data).toEqual(sql.body.data);
   });
@@ -179,7 +179,7 @@ describe("Phase 4 leaderboard projection", () => {
       }, 5000, "the updated platform leaderboard");
       const actual = await request(app).get(`/leaderboard/user/${user.id}`).expect(200);
       expect(actual.body.score).toBeCloseTo(533.33, 2);
-      expect(await client.get("lb:active")).toBe(version);
+      expect(await client.get(ACTIVE_LEADERBOARD_VERSION)).toBe(version);
       const revision = await client.get("lb:revision");
       await syncAccountStats(account, stats, true, new Date());
       expect(await client.get("lb:revision")).toBe(revision);
@@ -198,7 +198,7 @@ describe("Phase 4 leaderboard projection", () => {
     await client.zrem(old, memberKey(user.id));
     const next = await reconcileRedisLeaderboard();
     expect(next).toMatchObject({ driftedBoards: 1, users: 1 });
-    expect(await client.get("lb:active")).toBe(next.version);
+    expect(await client.get(ACTIVE_LEADERBOARD_VERSION)).toBe(next.version);
     expect(await client.ttl(versionKey(first.reconcile.version!, "profiles"))).toBeGreaterThan(0);
     expect(await client.zcard(versionKey(next.version!, "global"))).toBe(1);
     await rebuildLeaderboard();
@@ -213,7 +213,7 @@ it("replays authorized SSE events across reconnects and isolates account updates
   });
   const client = await getConnectedRedis();
   await send(1, owner.id);
-  const [entry] = await client.xrange("lb:events", "-", "+");
+  const [entry] = await client.xrange(EVENT_STREAM, "-", "+");
   await send(2, owner.id + 1);
   await send(3, owner.id);
   const server = app.listen(0, "127.0.0.1");

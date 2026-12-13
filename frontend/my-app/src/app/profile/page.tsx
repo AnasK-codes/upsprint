@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { api, ApiError, openLeaderboardStream, UserProfile } from "../../services/api";
+import { api, ApiError, openLeaderboardStream, LinkedAccount, UserProfile } from "../../services/api";
 import Skeleton from "../../components/Skeleton";
 import ProfileCard from "../../components/ProfileCard";
 import PlatformCard from "../../components/PlatformCard";
+import AccountVerification from "../../components/AccountVerification";
 import { Activity } from "../../components/ActivityTimeline";
 import dynamic from "next/dynamic";
 
@@ -30,6 +31,7 @@ export default function ProfilePage() {
   const [selectedPlatform, setSelectedPlatform] = useState("");
   const [connectUsername, setConnectUsername] = useState("");
   const [connecting, setConnecting] = useState(false);
+  const [changingAccountId, setChangingAccountId] = useState<number | null>(null);
 
   const fetchProfile = useCallback(async (showSpinner = true) => {
     try {
@@ -50,8 +52,10 @@ export default function ProfilePage() {
             });
           }
         } catch {
-          // Newly linked users can be awaiting their first rank.
+          setStats(undefined);
         }
+      } else {
+        setStats(undefined);
       }
 
       try {
@@ -112,9 +116,10 @@ export default function ProfilePage() {
     [],
   );
 
-  const handleConnectStart = (platform: string) => {
+  const handleConnectStart = (platform: string, account?: LinkedAccount) => {
     setSelectedPlatform(platform);
-    setConnectUsername("");
+    setChangingAccountId(account?.id ?? null);
+    setConnectUsername(account?.username ?? "");
     setShowConnectModal(true);
   };
 
@@ -124,12 +129,15 @@ export default function ProfilePage() {
 
     try {
       setConnecting(true);
-      const newAccount = await api.connectAccount(
-        selectedPlatform,
-        connectUsername,
-      );
-      setUser((current) => current && { ...current, accounts: [...current.accounts, newAccount] });
+      const account = changingAccountId
+        ? await api.changeAccountHandle(changingAccountId, connectUsername)
+        : await api.connectAccount(selectedPlatform, connectUsername);
+      setUser((current) => current && {
+        ...current,
+        accounts: [...current.accounts.filter(({ id }) => id !== changingAccountId && id !== account.id), account],
+      });
       setShowConnectModal(false);
+      if (changingAccountId) void fetchProfile(false);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to connect");
     } finally {
@@ -145,6 +153,7 @@ export default function ProfilePage() {
         ...current,
         accounts: current.accounts.filter((account) => account.id !== accountId),
       });
+      void fetchProfile(false);
     } catch (err) {
       console.error(err);
     }
@@ -194,6 +203,15 @@ export default function ProfilePage() {
                   activitySupported={account?.activitySupported}
                   onConnect={() => handleConnectStart(platform)}
                   onDisconnect={() => account && handleDisconnect(account.id)}
+                  onChangeHandle={() => handleConnectStart(platform, account)}
+                  ownership={account && (
+                    <AccountVerification key={account.id} account={account} onVerified={(verified) => {
+                      setUser((current) => current && {
+                        ...current, accounts: current.accounts.map((item) => item.id === verified.id ? verified : item),
+                      });
+                      void fetchProfile(false);
+                    }} />
+                  )}
                 />
               );
             })}
@@ -311,12 +329,18 @@ export default function ProfilePage() {
               >
                 <div className="p-6">
                   <h3 className="text-lg font-bold text-slate-900 mb-4">
-                    Connect {selectedPlatform}
+                    {changingAccountId ? "Change" : "Connect"} {selectedPlatform} handle
                   </h3>
+                  {changingAccountId && (
+                    <p className="text-sm text-slate-600 mb-4">
+                      Past activity stays in your history. Verify your new handle to include it in competitions.
+                    </p>
+                  )}
                   <form onSubmit={handleConnectSubmit}>
                     <input
                       autoFocus
                       type="text"
+                      aria-label={`${selectedPlatform} username`}
                       placeholder={`${selectedPlatform} username`}
                       value={connectUsername}
                       onChange={(e) => setConnectUsername(e.target.value)}
@@ -335,7 +359,7 @@ export default function ProfilePage() {
                         disabled={connecting || !connectUsername}
                         className="flex-1 py-2.5 font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition disabled:opacity-50"
                       >
-                        {connecting ? "..." : "Connect"}
+                        {connecting ? "Saving…" : changingAccountId ? "Save handle" : "Connect"}
                       </button>
                     </div>
                   </form>

@@ -16,10 +16,30 @@ export interface CodeChefProfile {
   calendar?: Record<string, number>;
 }
 
+const codeChefProfileUrl = (username: string) =>
+  `${process.env.CODECHEF_BASE_URL ?? "https://www.codechef.com"}/users/${encodeURIComponent(username)}`;
+
+export async function fetchCodeChefPublicName(username: string) {
+  const { data: html } = await observePlatformRequest("codechef", () => axios.get<string>(
+    codeChefProfileUrl(username), { ...platformRequestConfig, maxRedirects: 0, maxContentLength: 4 * 1024 * 1024 }
+  ));
+
+  // Read the profile header and its adjacent account identity, excluding comments,
+  // scripts, and user content elsewhere on the page.
+  const profile = html.replace(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script>/gi, "").match(
+    /<div\b[^>]*class=["'][^"']*\buser-details-container\b[^"']*["'][^>]*>\s*<header\b[^>]*>([\s\S]*?)<\/header>\s*<section\b[^>]*class=["']user-details["'][^>]*>([\s\S]*?)<\/section>/i
+  );
+  if (!profile) throw new Error("CodeChef profile layout unavailable");
+  const field = profile[1].match(/<h1\b[^>]*>([^<]*)<\/h1>/i)?.[1];
+  const handle = profile[2].match(/<span\b[^>]*class=["']m-username--link["'][^>]*>([^<]*)<\/span>/i)?.[1];
+  if (!handle) throw new Error("CodeChef profile handle unavailable");
+  return { handle, field };
+}
+
 export const fetchCodeChefProfile = async (username: string): Promise<CodeChefProfile> => {
   try {
     const response = await observePlatformRequest("codechef", () => axios.get(
-      `${process.env.CODECHEF_BASE_URL ?? "https://www.codechef.com"}/users/${encodeURIComponent(username)}`,
+      codeChefProfileUrl(username),
       platformRequestConfig
     ));
 
