@@ -29,12 +29,14 @@ This roadmap therefore gives **no predicted numbers**. You produce them in Phase
 | 2 | Containerise and decouple | Docker, Redis, BullMQ workers, async account linking | Process separation, queues, resilience |
 | 3 | Data model refactor | Read models, time-series tables, multi-platform streaks | CQRS, schema design, partitioning |
 | 4 | Leaderboard v2 | Redis sorted sets, incremental updates, caching, SSE | Core latency win: the "after" numbers |
-| 5 | UI/UX redesign and landing page | Design system, new backgrounds, every page redesigned, micro-SaaS landing page | Product polish, conversion; Lighthouse numbers |
-| 6 | Progress dashboard | Unified analytics page with charts | Real user value |
+| 5 | UI/UX redesign and landing page | Handle ownership verification first, then design system, onboarding, and landing page | Product polish, conversion; Lighthouse numbers |
+| 6 | Progress dashboard | Priority dashboard release with cross-platform analytics, then goals | Real user value |
 | 7 | Event-driven platform | Kafka/Redpanda, outbox, badges, notifications, contests | Event-driven architecture |
 | 8 | Kubernetes and observability | Helm, HPA, KEDA, Prometheus/Grafana/OTel, SLOs | Horizontal scaling numbers |
-| 9 | Growth features | README widget, compare, recommender, college tenancy, challenges | Product thinking |
+| 9 | Growth features | Platform coverage, practice tools, portfolios, group challenges, and college tools | Product thinking |
 | 10 | Interview package | BENCHMARKS.md, ADRs, diagrams, resume bullets | Final story |
+
+Start with Step 5.0, handle ownership verification. Make Steps 6.1 and 6.2 the next product milestone as soon as the shared Phase 5 UI foundations are ready. Ship the dashboard before optional goals and growth features.
 
 Rough effort (part-time, with Claude doing the coding): Phase 0: 3–4 days · Phase 1: 4–5 days · Phase 2: 1 week · Phase 3: 1 week · Phase 4: 1–1.5 weeks · Phase 5: 1–1.5 weeks · Phase 6: 1 week · Phase 7: 1.5 weeks · Phase 8: 1 week · Phase 9: pick 2–3 features · Phase 10: 2 days.
 
@@ -519,6 +521,24 @@ Make UpSprint look and feel like a premium, modern product that people sign up f
 - **Measure before and after** with M18 (Lighthouse and bundle size). The Phase 0 baseline already covers it.
 - If Claude Code has a frontend-design skill available (e.g. `frontend-design`, `high-end-visual-design`, `ui-ux-pro-max`), ask it to use one.
 
+### Step 5.0: Verify linked coding handles
+
+**Prompt:**
+```
+Read docs/ROADMAP.md, Step 5.0. Add handle ownership verification before onboarding.
+Define a supported ownership check for each provider. Use official authorization where
+available or a short-lived, single-use challenge in an editable public profile field.
+Bind the proof to the signed-in user, platform, and normalized handle. Rate-limit checks.
+Keep link and sync status separate from ownership. Allow unverified accounts to sync
+privately. Require verified handles for public and private competition scores. Use
+only verified accounts when computing ranked totals and streaks.
+Give existing links a documented grace period with a verification prompt. Keep history
+intact, clear verification on handle changes, and prevent duplicate verified claims.
+Apply eligibility to SQL and Redis boards and invalidate affected ranks on status changes.
+Test with provider fixtures for existing links, expiry, retries, duplicate claims,
+handle changes, and mixed verified and unverified accounts.
+```
+
 ### Step 5.1: Design direction and design system 🧠
 
 **Prompt:**
@@ -607,9 +627,11 @@ stays fast. Report Lighthouse (M18) for / before and after.
 Read docs/ROADMAP.md, Step 5.4. Redesign /login and /signup (split layout: form +
 product visual, Google button first, clear errors). Add a first-run onboarding flow after
 the first login: (1) profile basics (name, batch, branch), (2) link platforms with live
-handle validation and a "syncing" state, (3) join or create a group, or skip, (4) land on
-the dashboard. Progress indicator, skippable steps, resumable. Track completion so returning
+handle validation and a "syncing" state, (3) join or create a group, or skip, (4) open
+the profile. Show progress and let users skip and resume steps. Track completion so returning
 users skip it. Add an empty state everywhere data can be missing.
+Show verification and first-sync progress separately. Resume skipped verification from
+profile settings. Link to the Phase 6 dashboard when it is available.
 ```
 
 ### Step 5.5: Core app pages
@@ -653,6 +675,8 @@ comparing with baseline. Report anything that got worse.
 
 # Phase 6: Unified progress dashboard
 
+Steps 6.1 and 6.2 are the dashboard release. Build the API and page together so users can see their own progress, understand changes over time, and compare with their batch where data and privacy permit. Goals follow in Step 6.3.
+
 ### Step 6.1: Analytics API
 
 **Prompt:**
@@ -668,6 +692,9 @@ visibility) returning, for a range (30d/90d/1y/all):
 Single round trip, aggregated in SQL (no N+1), cached in Redis per user+range,
 invalidated when that user's stats change. Add response-time budget test (p95 target goes
 in BENCHMARKS.md as M16).
+Expose coverage per platform and metric, including unavailable dates and topic data.
+Exclude unavailable data from derived comparisons. Respect public visibility and the
+verified leaderboard population when returning ranked percentiles.
 ```
 
 ### Step 6.2: Dashboard page
@@ -681,6 +708,9 @@ dots and tooltips, difficulty stacked area, topic radar, range selector, loading
 empty states for unlinked platforms, mobile layout, light/dark. Use the Phase 5 design
 system tokens and primitives; chart colors come from the tokens so both themes work. Ask me
 before adding big dependencies.
+Show weekly and monthly changes next to the charts and let users toggle platforms.
+Distinguish unavailable or partial history from zero activity. Test owner and public
+access, mobile layout, range switching, partial data, and one linked platform.
 ```
 
 ### Step 6.3: Goals
@@ -744,6 +774,8 @@ Read docs/ROADMAP.md, Step 7.3. Build:
 - Channels: in-app notification center (table + bell icon + SSE), email (Resend/SES,
   templated), optional web push. User preferences per channel/type, quiet hours,
   per-user rate limit + digesting to avoid spam.
+Let users follow platforms and choose reminder times. Deduplicate reminders if a contest
+moves, reschedule or cancel pending reminders, and show times in the user's timezone.
 ```
 
 ### Step 7.4: Weekly digest
@@ -791,13 +823,18 @@ laptop shares CPU; document this limitation honestly.
 
 # Phase 9: Growth features (pick 2–3)
 
+Pick two or three items after verified rankings and the dashboard are released. Use the dashboard's data coverage to decide where to extend platform support. Build recruiter tools only after college access and privacy boundaries are in place.
+
 | Feature | Prompt |
 |---|---|
-| **README / profile card widget** | `Read docs/ROADMAP.md, Phase 9. Add GET /cards/:handle.svg: an SVG stats card (themes, platform toggles) for GitHub READMEs. Aggressive caching (Redis + Cache-Control s-maxage + ETag), rate limited, privacy respects visibility. Add a "Copy embed code" UI on the profile.` |
+| **README / profile card widget** | `Read docs/ROADMAP.md, Phase 9. Add a privacy-aware public developer portfolio with verified coding stats, optional GitHub projects, and a downloadable or embeddable profile card. Reuse Phase 6 data and keep hidden metrics out of exports. Keep the themed SVG endpoint at /cards/:handle.svg, cache it in Redis and over HTTP, rate-limit reads, and offer copyable embed code.` |
 | **Head-to-head compare** | `Read docs/ROADMAP.md, Phase 9. Add /compare?u=a&u=b: side-by-side ratings, solved, topics, streaks, overlaid rating chart, shared contests with rank diff. Reuse the progress API; one batched request.` |
+| **More coding platforms** | `Read docs/ROADMAP.md, Phase 9. Evaluate AtCoder, HackerRank, and GeeksforGeeks in that order. Document data access, ownership proof, and supported metrics. Start with one adapter and carry its coverage through sync, profiles, and the dashboard.` |
 | **Weak-topic recommender** | `Read docs/ROADMAP.md, Phase 9. Build a recommender: from TagStat find weakest tags relative to the user's level; pull the Codeforces problemset (cached daily) and recommend unsolved problems at rating +0..+200 in those tags; explain each recommendation; track "solved after recommendation" as a quality metric.` |
+| **Practice workspace** | `Read docs/ROADMAP.md, Phase 9. Add curated and custom problem sheets, solve tracking, notes, revision reminders, and optional collaboration. Reuse dashboard goals and add company interview lists if demand warrants them.` |
 | **Group challenges** | `Read docs/ROADMAP.md, Phase 9. Time-boxed group challenges: an admin sets metric, start/end, and optional difficulty filter; a live challenge leaderboard (Redis ZSET with TTL); final standings frozen into Postgres at end; badge for winner; notifications at start and end.` |
-| **College multi-tenancy** | `Read docs/ROADMAP.md, Phase 9. Add Organization (college) tenancy: org admins, verified email domains, org-scoped leaderboards and dashboards, row-level isolation (Postgres RLS or enforced tenant scoping in the service layer, explain choice in an ADR), org admin analytics page.` |
+| **College multi-tenancy** | `Read docs/ROADMAP.md, Phase 9. Add verified college domains, tenant-scoped roles, rankings, and cohort analytics. Once isolation is tested, add controlled recruiter access and consent-aware CSV exports. Treat assignments and hosted judged contests as a follow-on for college pilots. Document tenant isolation in an ADR and test cross-tenant access for rankings, analytics, and exports.` |
+| **Personal data export** | `Read docs/ROADMAP.md, Phase 9. Give users a private download of their profile, links, activity, and contest history. Keep the export owner-only and reconcile deletion with the retention policy.` |
 | **Admin ops page** | `Read docs/ROADMAP.md, Phase 9. Admin page: sync freshness per platform, failure rates, DLQ with retry button, JobRun history, consumer lag, reconciliation drift.` |
 
 ---
