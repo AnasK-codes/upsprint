@@ -7,11 +7,12 @@ import { requireAdmin } from "../middleware/admin.middleware.js";
 import { strictLimiter } from "../middleware/rateLimit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import { isPlatform } from "../platforms/index.js";
-import { leaderboardFiltersQuery, topNParams, userIdParams } from "../validation/schemas.js";
+import { leaderboardFiltersQuery, leaderboardSearchQuery, topNParams, userIdParams } from "../validation/schemas.js";
 import { InvalidLeaderboardCursor, type Board } from "../leaderboard/boards.js";
 import { verifiedAccount } from "../leaderboard/eligibility.js";
 import { bypassCache, sendLeaderboard } from "../leaderboard/cache.js";
 import { LeaderboardService } from "../leaderboard/service.js";
+import { searchPublicCoders } from "../leaderboard/search.js";
 import { leaderboardStream } from "../leaderboard/stream.js";
 import logger from "../utils/logger.js";
 import { getContext } from "../utils/requestContext.js";
@@ -59,6 +60,15 @@ router.get("/leetcode", validateFilters, pageOf("leetcode"));
 router.get("/leetcode/top/:n", validateTop, pageOf("leetcode", true));
 router.get("/daily-activity", validateFilters, pageOf("streak"));
 router.get("/daily-activity/top/:n", validateTop, pageOf("streak", true));
+
+router.get("/search", validate({ query: leaderboardSearchQuery }), async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  try {
+    return res.json(await searchPublicCoders(String(req.query.q)));
+  } catch (error) {
+    return boardReadError(error, res);
+  }
+});
 
 router.get("/user/:userId", validate({ params: userIdParams, query: leaderboardFiltersQuery }), async (req, res) => {
   res.set("Cache-Control", "private, no-store");

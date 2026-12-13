@@ -37,3 +37,36 @@ describe("GET /leaderboard", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("GET /leaderboard/search", () => {
+  it("finds public ranked names and verified active handles by literal prefix", async () => {
+    const user = await prisma.user.create({ data: { email: "maya@example.test", name: "Maya Patel" } });
+    const privateUser = await prisma.user.create({ data: {
+      email: "hidden-maya@example.test", name: "Maya Private", leaderboardVisibility: "GROUPS_ONLY",
+    } });
+    const unranked = await prisma.user.create({ data: { email: "unranked-maya@example.test", name: "Maya Unranked" } });
+    const verifiedAt = new Date();
+    await prisma.leaderboard.createMany({ data: [
+      { userId: user.id, score: 100, rank: 1 },
+      { userId: privateUser.id, score: 200, rank: 0 },
+    ] });
+    await prisma.linkedAccount.createMany({ data: [
+      { userId: user.id, platform: "leetcode", username: "maya_dev", verifiedAt },
+      { userId: user.id, platform: "codeforces", username: "maya_trial" },
+      { userId: user.id, platform: "codechef", username: "maya_old", archivedAt: verifiedAt },
+      { userId: privateUser.id, platform: "leetcode", username: "maya_private", verifiedAt },
+      { userId: unranked.id, platform: "leetcode", username: "maya_unranked", verifiedAt },
+    ] });
+
+    const path = "/leaderboard/search";
+    const byName = await request(app).get(path).query({ q: "MAYA P" }).expect(200);
+    expect(byName.body).toEqual([{ id: user.id, name: "Maya Patel", handle: null, platform: null }]);
+    const byHandle = await request(app).get(path).query({ q: "@MAYA_" }).expect(200);
+    expect(byHandle.body).toEqual([{ id: user.id, name: "Maya Patel", handle: "maya_dev", platform: "leetcode" }]);
+    const archive = await request(app).get(path).query({ q: "@maya_o" }).expect(200);
+    expect(archive.body).toEqual([]);
+    const wildcard = await request(app).get(path).query({ q: "%%" }).expect(200);
+    expect(wildcard.body).toEqual([]);
+    await request(app).get(path).query({ q: "m" }).expect(400);
+  });
+});

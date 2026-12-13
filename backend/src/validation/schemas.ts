@@ -133,3 +133,15 @@ export const leaderboardFiltersQuery = z.object({
     .optional(),
 });
 
+
+export const leaderboardSearchQuery = z.object({
+  q: z.string().trim().max(80).refine((value) => value.replace(/^@/, "").trim().length >= 2,
+    "Enter at least two characters to search"),
+});
+
+export const collegeInterestBody = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().max(254).pipe(z.email()).transform((value) => value.toLowerCase()),
+  college: z.string().trim().min(2).max(160),
+  message: z.string().trim().max(1000).optional(),
+});

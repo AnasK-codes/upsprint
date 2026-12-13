@@ -33,12 +33,12 @@ export default function AccountVerification({ account, onVerified }: {
   }
 
   if (account.verifiedAt) {
-    return <p role="status" className="mt-3 text-xs font-semibold text-emerald-700">Ownership verified</p>;
+    return <p role="status" className="mt-3 text-xs font-semibold text-success">Ownership verified</p>;
   }
 
   return (
-    <div className="mt-3 space-y-2 text-xs text-slate-700">
-      <p className="font-semibold text-amber-800">Ownership unverified</p>
+    <div className="mt-3 space-y-2 text-xs text-ink">
+      <p className="font-semibold text-warning">Ownership unverified</p>
       <p>Private sync is available. Verify this handle to compete.</p>
       {grace && (
         <p>{grace.getTime() > Date.now()
@@ -49,14 +49,14 @@ export default function AccountVerification({ account, onVerified }: {
         <>
           <p>
             Temporarily replace <strong>{challenge.field}</strong> in your{" "}
-            <a className="font-semibold text-indigo-700 underline" href={challenge.settingsUrl} target="_blank" rel="noreferrer">
+            <a className="font-semibold text-accent underline" href={challenge.settingsUrl} target="_blank" rel="noreferrer">
               platform settings
             </a>{" "}
             with this code. Restore your original text after verification.
           </p>
           <input
             aria-label="Verification code"
-            className="w-full rounded border border-slate-300 bg-slate-50 px-2 py-1 font-mono"
+            className="w-full rounded border border-slate-300 bg-canvas px-2 py-1 font-mono"
             readOnly value={challenge.code} onFocus={(event) => event.target.select()}
           />
           <p>Expires at {new Date(challenge.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>
@@ -67,10 +67,10 @@ export default function AccountVerification({ account, onVerified }: {
         </>
       )}
       <button type="button" disabled={busy} onClick={() => void run(requestChallenge)}
-        className="font-semibold text-indigo-700 underline disabled:opacity-50">
+        className="font-semibold text-accent underline disabled:opacity-50">
         {challenge ? "Get a new code" : "Verify handle"}
       </button>
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
     </div>
   );
 }

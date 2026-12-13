@@ -20,6 +20,11 @@ export interface LeaderboardEntry {
   };
 }
 
+export type PublicStats = { users: number; linkedAccounts: number; problemsTracked: number; activeStreaks: number };
+export type CollegeInterest = { name: string; email: string; college: string; message?: string };
+
+export type PublicCoder = { id: number; name: string | null; handle: string | null; platform: string | null };
+
 export type GroupMetric = "score" | "activity_7d" | "activity_today" | "leetcode_streak" | "total_solved" | "contest_rating";
 type BoardFilters = { batch?: string; branch?: string; platform?: string };
 type BoardPage = { data: LeaderboardEntry[]; page: number; limit: number; nextCursor: string | null };
@@ -168,8 +173,14 @@ export const api = {
       method: "POST",
     }),
 
-  getTopLeaderboard: (n = 10) =>
-    request<LeaderboardEntry[]>(`/leaderboard/top/${n}`),
+  searchPublicCoders: (query: string, signal?: AbortSignal) =>
+    request<PublicCoder[]>(`/leaderboard/search?${new URLSearchParams({ q: query })}`, { signal }),
+
+  getTopLeaderboard: (n = 10, signal?: AbortSignal) =>
+    request<LeaderboardEntry[]>(`/leaderboard/top/${n}`, { signal }),
+
+  submitCollegeInterest: (data: CollegeInterest) =>
+    request<{ message: string }>("/college-interest", { method: "POST", body: JSON.stringify(data) }),
 
   getLeaderboard: (page = 1, limit = 50, filters?: BoardFilters, signal?: AbortSignal) =>
     getBoardPage("/leaderboard", page, limit, filters, signal),

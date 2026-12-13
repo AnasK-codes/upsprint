@@ -1,0 +1,12 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+
+export const metadata: Metadata = {
+  title: "Signing in | UpSprint",
+  description: "Complete your UpSprint sign-in.",
+  robots: { index: false, follow: false },
+};
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return children;
+}

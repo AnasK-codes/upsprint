@@ -31,7 +31,7 @@ export default function ActivityTimeline({
       case "solve":
         return <CheckCircle className="w-5 h-5 text-green-500" />;
       default:
-        return <GitCommit className="w-5 h-5 text-gray-500" />;
+        return <GitCommit className="w-5 h-5 text-muted" />;
     }
   };
 
@@ -45,14 +45,14 @@ export default function ActivityTimeline({
       case "solve":
         return "bg-green-50 border-green-100";
       default:
-        return "bg-gray-50 border-gray-100";
+        return "bg-canvas border-line";
     }
   };
 
   return (
     <div className="relative pl-4 py-2 space-y-6">
       {/* Connector Line */}
-      <div className="absolute top-4 bottom-4 left-[23px] w-[2px] bg-slate-100" />
+      <div className="absolute top-4 bottom-4 left-[23px] w-[2px] bg-hover" />
 
       {activities.map((activity, index) => (
         <motion.div
@@ -64,7 +64,7 @@ export default function ActivityTimeline({
         >
           {/* Timeline Dot */}
           <div
-            className={`absolute left-[14px] top-4 w-5 h-5 rounded-full border-[3px] border-white shadow-sm z-10 box-content ${
+            className={`absolute left-[14px] top-4 w-5 h-5 rounded-full border-[3px] border-line shadow-sm z-10 box-content ${
               activity.type === "rank_up"
                 ? "bg-emerald-500"
                 : activity.type === "streak_milestone"
@@ -74,17 +74,17 @@ export default function ActivityTimeline({
           />
 
           {/* Card */}
-          <div className="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:shadow-md hover:border-slate-200 transition-all group-hover:translate-x-1">
+          <div className="p-4 rounded-2xl bg-surface border border-line shadow-sm hover:shadow-md hover:border-line transition-all group-hover:translate-x-1">
             <div className="flex justify-between items-start gap-4">
               <div className="flex-1">
-                <h4 className="font-bold text-slate-800 text-sm mb-1">
+                <h4 className="font-bold text-ink text-sm mb-1">
                   {activity.title}
                 </h4>
-                <p className="text-sm text-slate-500 leading-relaxed">
+                <p className="text-sm text-muted leading-relaxed">
                   {activity.description}
                 </p>
               </div>
-              <div className="text-xs font-mono font-medium text-slate-400 bg-slate-50 px-2 py-1 rounded-lg whitespace-nowrap">
+              <div className="text-xs font-mono font-medium text-muted bg-canvas px-2 py-1 rounded-lg whitespace-nowrap">
                 {new Date(activity.date).toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",

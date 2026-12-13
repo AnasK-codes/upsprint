@@ -164,3 +164,9 @@ readable calendar. The profile shows when that data is unavailable.
 ---
 
 Built with ❤️ for competitive programmers who value consistency.
+
+## Landing page configuration
+
+Set `NEXT_PUBLIC_SITE_URL` to the canonical frontend origin for self-hosted deployments. Vercel’s production hostname is used when it is available and no explicit origin is set. The app uses this origin for the sitemap and social metadata.
+
+Approved testimonials go in [testimonials.ts](frontend/my-app/src/components/marketing/testimonials.ts). The live rankings fill that space while the file is empty. College interest submissions are stored in PostgreSQL after deploying the college-interest migration.

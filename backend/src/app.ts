@@ -19,6 +19,7 @@ import helmet from "helmet";
 import { requestMetrics } from "./middleware/requestMetrics.middleware.js";
 import { requestContext } from "./utils/requestContext.js";
 import healthRoutes from "./routes/health.routes.js";
+import { marketingRoutes } from "./routes/marketing.routes.js";
 import { csrfProtection } from "./middleware/csrf.middleware.js";
 import { requireMetricsToken } from "./middleware/metrics.middleware.js";
 
@@ -63,6 +64,7 @@ app.get("/metrics", requireMetricsToken, async (_req, res) => {
 });
 
 // API Routes
+app.use(marketingRoutes);
 app.use("/auth", oauthRoutes);
 app.use("/auth", authRoutes);
 app.use("/users", userRoutes);

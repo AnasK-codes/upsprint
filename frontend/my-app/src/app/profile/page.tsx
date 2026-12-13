@@ -171,20 +171,20 @@ export default function ProfilePage() {
       </div>
     );
 
-  if (error) return <p role="alert" className="pt-32 text-center text-red-700">{error}</p>;
+  if (error) return <p role="alert" className="pt-32 text-center text-danger">{error}</p>;
   if (!user) return null;
 
   const platforms = ["codeforces", "leetcode", "codechef"];
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pt-24 sm:pt-32 pb-12 px-6">
+    <div className="min-h-dvh bg-canvas px-4 pt-12 pb-12 sm:px-6">
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Profile Card */}
         <ProfileCard user={user} stats={stats} onUpdate={handleUpdateProfile} />
 
         {/* Platforms Grid */}
         <div>
-          <h2 className="text-xl font-bold text-slate-900 mb-4 px-2">
+          <h2 className="text-xl font-bold text-ink mb-4 px-2">
             Connected Platforms
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -220,11 +220,11 @@ export default function ProfilePage() {
 
         {/* Leaderboard Visibility */}
         <div>
-          <h2 className="text-xl font-bold text-slate-900 mb-4 px-2 flex items-center gap-2">
-            <Lock className="w-5 h-5 text-slate-500" />
+          <h2 className="text-xl font-bold text-ink mb-4 px-2 flex items-center gap-2">
+            <Lock className="w-5 h-5 text-muted" />
             Leaderboard Visibility
           </h2>
-          <div className="bg-white rounded-[2rem] p-6 border border-slate-200 shadow-sm relative overflow-hidden">
+          <div className="bg-surface rounded-[2rem] p-6 border border-line shadow-sm relative overflow-hidden">
             <div className="flex flex-col gap-4">
               <label className="flex items-start gap-4 cursor-pointer group">
                 <div className="relative flex items-center">
@@ -244,14 +244,14 @@ export default function ProfilePage() {
                     className="peer sr-only"
                   />
                   <div className="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 transition-all relative">
-                    <div className="absolute inset-0 bg-white rounded-full transform scale-0 peer-checked:scale-50 transition-transform" />
+                    <div className="absolute inset-0 bg-surface rounded-full transform scale-0 peer-checked:scale-50 transition-transform" />
                   </div>
                 </div>
                 <div>
-                  <span className="font-semibold text-slate-900 block group-hover:text-indigo-700 transition">
+                  <span className="font-semibold text-ink block group-hover:text-accent transition">
                     Show my stats everywhere
                   </span>
-                  <span className="text-slate-500 text-sm">
+                  <span className="text-muted text-sm">
                     Visible on global leaderboards and groups I join.
                   </span>
                 </div>
@@ -272,14 +272,14 @@ export default function ProfilePage() {
                     className="peer sr-only"
                   />
                   <div className="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 transition-all relative">
-                    <div className="absolute inset-0 bg-white rounded-full transform scale-0 peer-checked:scale-50 transition-transform" />
+                    <div className="absolute inset-0 bg-surface rounded-full transform scale-0 peer-checked:scale-50 transition-transform" />
                   </div>
                 </div>
                 <div>
-                  <span className="font-semibold text-slate-900 block group-hover:text-indigo-700 transition">
+                  <span className="font-semibold text-ink block group-hover:text-accent transition">
                     Show my stats only in groups
                   </span>
-                  <span className="text-slate-500 text-sm">
+                  <span className="text-muted text-sm">
                     Your stats won&apos;t appear on public global leaderboards.
                   </span>
                 </div>
@@ -292,18 +292,18 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Activity Timeline */}
           <div className="lg:col-span-2 space-y-6">
-            <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-xl font-bold text-ink flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
                 <Zap className="w-4 h-4 text-orange-600" />
               </div>
               Live Activity
             </h3>
             {activities.length > 0 ? (
-              <div className="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-xl shadow-slate-200/50">
+              <div className="bg-surface rounded-[2rem] p-6 border border-line shadow-xl shadow-slate-200/50">
                 <ActivityTimeline activities={activities} />
               </div>
             ) : (
-              <div className="p-8 text-center text-slate-500 bg-white/50 rounded-2xl border border-dashed border-slate-200">
+              <div className="p-8 text-center text-muted bg-surface/50 rounded-2xl border border-dashed border-line">
                 No recent activity found. Solve some problems!
               </div>
             )}
@@ -325,14 +325,14 @@ export default function ProfilePage() {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
+                className="bg-surface rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
               >
                 <div className="p-6">
-                  <h3 className="text-lg font-bold text-slate-900 mb-4">
+                  <h3 className="text-lg font-bold text-ink mb-4">
                     {changingAccountId ? "Change" : "Connect"} {selectedPlatform} handle
                   </h3>
                   {changingAccountId && (
-                    <p className="text-sm text-slate-600 mb-4">
+                    <p className="text-sm text-muted mb-4">
                       Past activity stays in your history. Verify your new handle to include it in competitions.
                     </p>
                   )}
@@ -344,13 +344,13 @@ export default function ProfilePage() {
                       placeholder={`${selectedPlatform} username`}
                       value={connectUsername}
                       onChange={(e) => setConnectUsername(e.target.value)}
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none mb-4"
+                      className="w-full p-3 bg-canvas border border-line rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none mb-4"
                     />
                     <div className="flex gap-3">
                       <button
                         type="button"
                         onClick={() => setShowConnectModal(false)}
-                        className="flex-1 py-2.5 font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                        className="flex-1 py-2.5 font-medium text-muted hover:bg-hover rounded-xl transition"
                       >
                         Cancel
                       </button>
