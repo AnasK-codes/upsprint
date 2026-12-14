@@ -71,6 +71,7 @@ export interface OwnershipChallenge {
 }
 
 export interface UserProfile {
+  onboardingStep?: number;
   id: number;
   email: string;
   name: string | null;
@@ -86,7 +87,7 @@ export interface UserProfile {
 
 export interface AuthResponse {
   message: string;
-  user?: UserProfile;
+  user?: Pick<UserProfile, "id" | "email" | "name">;
 }
 
 export interface Group {
@@ -198,7 +199,20 @@ export const api = {
     return request<LeaderboardEntry & { around?: LeaderboardEntry[] }>(`/leaderboard/user/${userId}?${params}`);
   },
 
-  getProfile: () => request<UserProfile>("/users/me"),
+  getProfile: (signal?: AbortSignal) => request<UserProfile>("/users/me", { signal }),
+
+  advanceOnboarding: (step: number) =>
+    request<{ onboardingStep: number }>("/users/onboarding", {
+      method: "PATCH",
+      body: JSON.stringify({ step }),
+    }),
+
+  checkHandle: (platform: string, username: string, signal?: AbortSignal) =>
+    request<{ valid: true }>("/users/accounts/check", {
+      method: "POST",
+      body: JSON.stringify({ platform, username }),
+      signal,
+    }),
 
   updateProfile: (data: Partial<UserProfile>) =>
     request<UserProfile>("/users/me", {

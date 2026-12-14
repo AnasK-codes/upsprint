@@ -48,10 +48,10 @@ router.get(
     res.clearCookie("oauth_state");
     next();
   },
-  passport.authenticate("google", {
+  (req, res, next) => passport.authenticate("google", {
     session: false,
-    failureRedirect: "/login",
-  }),
+    failureRedirect: new URL("/login?error=oauth", process.env.FRONTEND_URL).toString(),
+  })(req, res, next),
   async (req, res) => {
     try {
       const user = req.user as { id: number };

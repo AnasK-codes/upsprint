@@ -49,6 +49,8 @@ export const updateProfileBody = z.object({
   avatarUrl: z.url().max(2048).nullish(),
 });
 
+export const onboardingBody = z.object({ step: z.number().int().min(1).max(4) });
+
 export const visibilityBody = z.object({
   visibility: z.enum(["GLOBAL_AND_GROUPS", "GROUPS_ONLY"], { error: "Invalid visibility option" }),
 });

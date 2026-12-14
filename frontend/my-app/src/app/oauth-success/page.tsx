@@ -19,7 +19,7 @@ function OAuthSuccessContent() {
 
     const code = searchParams.get("code");
     if (!code) {
-      router.replace("/login");
+      router.replace("/login?error=oauth");
       return;
     }
 
@@ -30,8 +30,7 @@ function OAuthSuccessContent() {
       try {
         // Backend validates the code and sets the httpOnly auth cookie.
         await api.exchangeOAuthCode(code);
-        await login();
-        router.replace("/leaderboard");
+        await login("/leaderboard");
       } catch {
         router.replace("/login?error=oauth");
       }

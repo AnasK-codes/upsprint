@@ -73,3 +73,11 @@ export const ownershipLimiter = rateLimit({
   message: { message: "Too many verification attempts. Try again in a few minutes." },
   store: store("ownership"),
 });
+
+export const handleCheckLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 12,
+  keyGenerator: (req: AuthRequest) => String(req.userId),
+  message: { message: "Too many handle checks. Try again in a minute." },
+  store: store("handle-check"),
+});

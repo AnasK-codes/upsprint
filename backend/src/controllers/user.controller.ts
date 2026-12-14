@@ -28,6 +28,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
         timezone: true,
         combinedStreak: true,
         createdAt: true,
+        onboardingStep: true,
         leaderboardVisibility: true,
         accounts: {
           where: { archivedAt: null },
@@ -69,7 +70,7 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
         data: { name, batch, branch, avatarUrl, timezone },
         select: {
           id: true, email: true, name: true, batch: true, branch: true, avatarUrl: true,
-          timezone: true, combinedStreak: true, createdAt: true, leaderboardVisibility: true,
+          timezone: true, combinedStreak: true, createdAt: true, onboardingStep: true, leaderboardVisibility: true,
           accounts: { where: { archivedAt: null }, select: accountStatusSelect },
         },
       });
@@ -85,6 +86,34 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
   } catch (error) {
     logger.error("Update profile error:", { error: error });
     res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const advanceOnboarding = async (req: AuthRequest, res: Response) => {
+  const id = req.userId!;
+  const { step } = req.body;
+  await prisma.user.updateMany({
+    where: { id, onboardingStep: step - 1 },
+    data: { onboardingStep: step },
+  });
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { onboardingStep: true },
+  });
+  if (!user) return res.status(404).json({ message: "User not found" });
+  if (user.onboardingStep < step) return res.status(409).json({ message: "Finish the current step first." });
+  res.json(user);
+};
+
+export const checkPlatformHandle = async (req: AuthRequest, res: Response) => {
+  const { username } = req.body;
+  const platform = String(req.body.platform).toLowerCase();
+  try {
+    await validatePlatformHandle(platform, username);
+    res.json({ valid: true });
+  } catch (error) {
+    if (error instanceof AccountOwnershipError) return res.status(error.status).json({ message: error.message });
+    throw error;
   }
 };
 
@@ -325,6 +354,7 @@ export const updateLeaderboardVisibility = async (req: AuthRequest, res: Respons
         timezone: true,
         combinedStreak: true,
         createdAt: true,
+        onboardingStep: true,
         leaderboardVisibility: true,
         accounts: {
           where: { archivedAt: null },

@@ -14,6 +14,7 @@ model User {
   combinedActiveDays Int       @default(0)
   combinedLastActivityDate DateTime?
   ownershipProjection String?
+  onboardingStep Int          @default(0)
   password    String?
   name        String?
   batch       String?
