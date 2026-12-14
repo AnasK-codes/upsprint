@@ -1,86 +1,78 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, useCallback, useRef, type FormEvent } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { Lock } from "lucide-react";
+import { api, ApiError, openLeaderboardStream, type Activity, type LinkedAccount, type UserProfile } from "@/services/api";
 import { needsOnboarding } from "@/hooks/useAuth";
-import { api, ApiError, openLeaderboardStream, LinkedAccount, UserProfile } from "../../services/api";
-import Skeleton from "../../components/Skeleton";
-import ProfileCard from "../../components/ProfileCard";
-import PlatformCard from "../../components/PlatformCard";
-import AccountVerification from "../../components/AccountVerification";
-import { Activity } from "../../components/ActivityTimeline";
-import dynamic from "next/dynamic";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import ProfileCard from "@/components/ProfileCard";
+import PlatformCard from "@/components/PlatformCard";
+import AccountVerification from "@/components/AccountVerification";
+import ActivityTimeline from "@/components/ActivityTimeline";
+import { platformName, platforms } from "@/utils/platforms";
 
-const ActivityTimeline = dynamic(
-  () => import("../../components/ActivityTimeline"),
-);
-import { motion, AnimatePresence } from "framer-motion";
-import { Zap, Lock } from "lucide-react";
+type Stats = { rank: number; score: number; streak: number };
+type AccountEditor = { platform: string; account?: LinkedAccount };
+
+const visibilityOptions = [
+  { id: "GLOBAL_AND_GROUPS", title: "Show on global and group leaderboards", description: "Your ranked progress is visible publicly and in groups you join." },
+  { id: "GROUPS_ONLY", title: "Show only in my groups", description: "Your stats and ranking are hidden from public leaderboards." },
+] as const;
 
 export default function ProfilePage() {
   const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [stats, setStats] = useState<
-    { rank: number; score: number; streak: number } | undefined
-  >();
-  const [activities, setActivities] = useState<Activity[]>([]);
+  const [stats, setStats] = useState<Stats>();
+  const [activities, setActivities] = useState<Activity[]>();
+  const [activityError, setActivityError] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Connection Modal State
-  const [showConnectModal, setShowConnectModal] = useState(false);
-  const [selectedPlatform, setSelectedPlatform] = useState("");
-  const [connectUsername, setConnectUsername] = useState("");
+  const [error, setError] = useState<string>();
+  const [editor, setEditor] = useState<AccountEditor>();
   const [connecting, setConnecting] = useState(false);
-  const [changingAccountId, setChangingAccountId] = useState<number | null>(null);
+  const [connectError, setConnectError] = useState("");
+  const [pendingVisibility, setPendingVisibility] = useState<UserProfile["leaderboardVisibility"]>();
+  const [visibilityError, setVisibilityError] = useState("");
+  const requestVersion = useRef(0);
+  const platformHeading = useRef<HTMLHeadingElement>(null);
+  const editorTrigger = useRef<HTMLElement | null>(null);
 
   const fetchProfile = useCallback(async (showSpinner = true) => {
+    const request = ++requestVersion.current;
+    if (showSpinner) setLoading(true);
     try {
-      if (showSpinner) setLoading(true);
-      const data = await api.getProfile();
-      setUser(data);
-      setError(null);
-
-      // Fetch dynamic stats only if visible globally
-      if (data.leaderboardVisibility !== "GROUPS_ONLY") {
-        try {
-          const rankData = await api.getUserRank(data.id);
-          if (rankData) {
-            setStats({
-              rank: rankData.rank,
-              score: rankData.score || 0,
-              streak: data.combinedStreak ?? rankData.currentStreak ?? 0,
-            });
-          }
-        } catch {
-          setStats(undefined);
-        }
-      } else {
-        setStats(undefined);
-      }
-
-      try {
-        const activityData = await api.getUserActivity();
-        setActivities(activityData);
-      } catch (e) {
-        console.error("Failed to fetch activity:", e);
-      }
+      const profile = await api.getProfile();
+      if (request !== requestVersion.current) return;
+      const [rank, activity] = await Promise.allSettled([
+        profile.leaderboardVisibility === "GROUPS_ONLY" ? undefined : api.getUserRank(profile.id),
+        api.getUserActivity(),
+      ]);
+      if (request !== requestVersion.current) return;
+      setUser(profile);
+      const ranked = rank.status === "fulfilled" ? rank.value : undefined;
+      setStats(ranked ? { rank: ranked.rank, score: ranked.score ?? 0, streak: profile.combinedStreak ?? ranked.currentStreak ?? 0 } : undefined);
+      setActivities(activity.status === "fulfilled" ? activity.value : undefined);
+      setActivityError(activity.status === "rejected");
+      setError(undefined);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        router.push("/");
-      } else {
-        setError("Failed to load profile");
-      }
+      if (request !== requestVersion.current) return;
+      if (err instanceof ApiError && err.status === 401) router.replace("/login");
+      else setError("Couldn’t load your profile.");
     } finally {
-      setLoading(false);
+      if (request === requestVersion.current) setLoading(false);
     }
   }, [router]);
 
+  const invalidateProfileRequest = useCallback(() => { requestVersion.current++; }, []);
   useEffect(() => {
     void fetchProfile();
-  }, [fetchProfile]);
+    return invalidateProfileRequest;
+  }, [fetchProfile, invalidateProfileRequest]);
 
   const profileId = user?.id;
   useEffect(() => {
@@ -99,291 +91,175 @@ export default function ProfilePage() {
     };
   }, [profileId, fetchProfile]);
 
-  const handleUpdateProfile = useCallback(
-    async (data: Partial<UserProfile>) => {
-      try {
-        let updatedUser;
-        if (data.leaderboardVisibility) {
-          updatedUser = await api.updateLeaderboardVisibility(
-            data.leaderboardVisibility,
-          );
-        } else {
-          updatedUser = await api.updateProfile(data);
-        }
-        setUser(updatedUser);
-      } catch (err) {
-        console.error(err);
-        alert("Failed to update profile");
-      }
-    },
-    [],
-  );
+  async function updateProfile(data: Partial<UserProfile>) {
+    const updated = await api.updateProfile(data);
+    requestVersion.current++;
+    setUser(updated);
+  }
 
-  const handleConnectStart = (platform: string, account?: LinkedAccount) => {
-    setSelectedPlatform(platform);
-    setChangingAccountId(account?.id ?? null);
-    setConnectUsername(account?.username ?? "");
-    setShowConnectModal(true);
-  };
-
-  const handleConnectSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!connectUsername) return;
-
+  async function updateVisibility(visibility: UserProfile["leaderboardVisibility"]) {
+    setPendingVisibility(visibility);
+    setVisibilityError("");
     try {
-      setConnecting(true);
-      const account = changingAccountId
-        ? await api.changeAccountHandle(changingAccountId, connectUsername)
-        : await api.connectAccount(selectedPlatform, connectUsername);
-      setUser((current) => current && {
-        ...current,
-        accounts: [...current.accounts.filter(({ id }) => id !== changingAccountId && id !== account.id), account],
-      });
-      setShowConnectModal(false);
-      if (changingAccountId) void fetchProfile(false);
+      const updated = await api.updateLeaderboardVisibility(visibility);
+      requestVersion.current++;
+      setUser(updated);
+      if (visibility === "GROUPS_ONLY") setStats(undefined);
+      else void fetchProfile(false);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to connect");
+      setVisibilityError(err instanceof Error ? err.message : "Couldn’t update visibility. Try again.");
+    } finally {
+      setPendingVisibility(undefined);
+    }
+  }
+
+  function startEditor(platform: string, account?: LinkedAccount) {
+    editorTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setConnectError("");
+    setEditor({ platform, account });
+  }
+
+  async function saveHandle(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editor || connecting) return;
+    const username = String(new FormData(event.currentTarget).get("username")).trim();
+    if (!username) {
+      setConnectError("Enter a coding handle.");
+      return;
+    }
+    setConnecting(true);
+    setConnectError("");
+    try {
+      const account = editor.account
+        ? await api.changeAccountHandle(editor.account.id, username)
+        : await api.connectAccount(editor.platform, username);
+      const previousId = editor.account?.id;
+      requestVersion.current++;
+      setUser((current) => current && {
+        ...current, accounts: [...current.accounts.filter(({ id }) => id !== previousId && id !== account.id), account],
+      });
+      setEditor(undefined);
+      if (previousId) void fetchProfile(false);
+    } catch (err) {
+      setConnectError(err instanceof Error ? err.message : "Couldn’t save this handle. Try again.");
     } finally {
       setConnecting(false);
     }
-  };
+  }
 
-  const handleDisconnect = async (accountId: number) => {
-    if (!confirm("Disconnect this account?")) return;
-    try {
-      await api.disconnectAccount(accountId);
-      setUser((current) => current && {
-        ...current,
-        accounts: current.accounts.filter((account) => account.id !== accountId),
-      });
-      void fetchProfile(false);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  async function disconnectAccount(accountId: number) {
+    await api.disconnectAccount(accountId);
+    requestVersion.current++;
+    setUser((current) => current && { ...current, accounts: current.accounts.filter(({ id }) => id !== accountId) });
+    void fetchProfile(false);
+  }
 
-  if (loading)
-    return (
-      <div className="container mx-auto p-6 max-w-4xl space-y-8">
-        <Skeleton className="h-64 w-full rounded-3xl" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Skeleton className="h-40 rounded-2xl" />
-          <Skeleton className="h-40 rounded-2xl" />
-          <Skeleton className="h-40 rounded-2xl" />
-        </div>
-      </div>
-    );
+  function verified(account: LinkedAccount) {
+    requestVersion.current++;
+    setUser((current) => current && {
+      ...current, accounts: current.accounts.map((linked) => linked.id === account.id ? account : linked),
+    });
+    void fetchProfile(false);
+  }
 
-  if (error) return <p role="alert" className="pt-32 text-center text-danger">{error}</p>;
-  if (!user) return null;
-
-  const platforms = ["codeforces", "leetcode", "codechef"];
+  if (loading) return (
+    <div role="status" aria-label="Loading profile" className="mx-auto grid max-w-6xl gap-5 px-4 py-8 sm:px-6">
+      <Skeleton className="h-60 rounded-panel" />
+      <div className="grid gap-3 sm:grid-cols-3">{[1, 2, 3].map((index) => <Skeleton key={index} className="h-32 rounded-panel" />)}</div>
+    </div>
+  );
+  if (!user) return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surface p-4 text-sm text-danger">{error} <Button variant="outline" onClick={() => void fetchProfile()}>Retry</Button></div>}
+    </div>
+  );
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 pt-12 pb-12 sm:px-6">
-      <div className="max-w-4xl mx-auto space-y-8">
+    <div className="bg-canvas px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto grid max-w-6xl gap-5">
+        <ProfileCard user={user} stats={stats} onUpdate={updateProfile} />
+        {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error} <Button variant="ghost" size="sm" onClick={() => void fetchProfile(false)}>Retry</Button></p>}
         {needsOnboarding(user) && (
-          <section aria-labelledby="resume-setup" className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-line bg-surface p-5">
-            <div>
-              <h2 id="resume-setup" className="font-semibold text-ink">Finish setting up your profile</h2>
-              <p className="mt-1 text-sm text-muted">Pick up where you left off.</p>
-            </div>
+          <section aria-labelledby="resume-setup" className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface p-4">
+            <div><h2 id="resume-setup" className="font-semibold text-ink">Finish setting up your profile</h2><p className="mt-1 text-sm text-muted">Pick up where you left off.</p></div>
             <Button asChild variant="outline"><Link href="/onboarding">Resume setup</Link></Button>
           </section>
         )}
-        {/* Profile Card */}
-        <ProfileCard user={user} stats={stats} onUpdate={handleUpdateProfile} />
 
-        {/* Platforms Grid */}
         <section id="connected-platforms" aria-labelledby="platforms-title" className="scroll-mt-20">
-          <h2 id="platforms-title" className="mb-2 px-2 text-xl font-bold text-ink">
-            Connected Platforms
-          </h2>
-          {user.accounts.some(({ verifiedAt }) => !verifiedAt) && (
-            <p className="mb-4 px-2 text-sm text-muted">Use Verify handle below to resume ownership verification at any time.</p>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <h2 id="platforms-title" ref={platformHeading} tabIndex={-1} className="mb-2 text-lg font-semibold text-ink">Connected platforms</h2>
+          {user.accounts.some(({ verifiedAt }) => !verifiedAt) && <p className="mb-3 text-sm text-muted">Use Verify handle to resume ownership verification.</p>}
+          <div className="grid gap-3 md:grid-cols-3">
             {platforms.map((platform) => {
-              const account = user.accounts.find(
-                (a) => a.platform.toLowerCase() === platform.toLowerCase(),
-              );
+              const account = user.accounts.find((item) => item.platform.toLowerCase() === platform);
               return (
-                <PlatformCard
-                  key={platform}
-                  platform={platform}
-                  isConnected={!!account}
-                  username={account?.username}
-                  syncStatus={account?.syncStatus}
-                  lastError={account?.lastError}
-                  activitySupported={account?.activitySupported}
-                  onConnect={() => handleConnectStart(platform)}
-                  onDisconnect={() => account && handleDisconnect(account.id)}
-                  onChangeHandle={() => handleConnectStart(platform, account)}
-                  ownership={account && (
-                    <AccountVerification key={account.id} account={account} onVerified={(verified) => {
-                      setUser((current) => current && {
-                        ...current, accounts: current.accounts.map((item) => item.id === verified.id ? verified : item),
-                      });
-                      void fetchProfile(false);
-                    }} />
-                  )}
-                />
+                <PlatformCard key={platform} platform={platform} account={account}
+                  onConnect={() => startEditor(platform)}
+                  onChangeHandle={() => startEditor(platform, account)}
+                  onDisconnect={async () => { if (account) await disconnectAccount(account.id); }}
+                  onRestoreFocus={() => platformHeading.current?.focus()}
+                  ownership={account && <AccountVerification key={account.id} account={account} onVerified={verified} />} />
               );
             })}
           </div>
         </section>
 
-        {/* Leaderboard Visibility */}
-        <div>
-          <h2 className="text-xl font-bold text-ink mb-4 px-2 flex items-center gap-2">
-            <Lock className="w-5 h-5 text-muted" />
-            Leaderboard Visibility
-          </h2>
-          <div className="bg-surface rounded-[2rem] p-6 border border-line shadow-sm relative overflow-hidden">
-            <div className="flex flex-col gap-4">
-              <label className="flex items-start gap-4 cursor-pointer group">
-                <div className="relative flex items-center">
-                  <input
-                    type="radio"
-                    name="visibility"
-                    value="GLOBAL_AND_GROUPS"
-                    checked={
-                      user.leaderboardVisibility === "GLOBAL_AND_GROUPS" ||
-                      !user.leaderboardVisibility
-                    }
-                    onChange={() =>
-                      handleUpdateProfile({
-                        leaderboardVisibility: "GLOBAL_AND_GROUPS",
-                      })
-                    }
-                    className="peer sr-only"
-                  />
-                  <div className="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 transition-all relative">
-                    <div className="absolute inset-0 bg-surface rounded-full transform scale-0 peer-checked:scale-50 transition-transform" />
-                  </div>
-                </div>
-                <div>
-                  <span className="font-semibold text-ink block group-hover:text-accent transition">
-                    Show my stats everywhere
-                  </span>
-                  <span className="text-muted text-sm">
-                    Visible on global leaderboards and groups I join.
-                  </span>
-                </div>
-              </label>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.65fr)]">
+          <section aria-labelledby="activity-title">
+            <h2 id="activity-title" className="mb-3 text-lg font-semibold text-ink">Recent activity</h2>
+            {activityError ? (
+              <p role="alert" className="rounded-panel border border-line bg-surface p-4 text-sm text-danger">
+                Couldn’t load your activity. <Button variant="outline" size="sm" onClick={() => void fetchProfile(false)}>Retry</Button>
+              </p>
+            ) : <ActivityTimeline activities={activities ?? []} />}
+          </section>
 
-              <label className="flex items-start gap-4 cursor-pointer group">
-                <div className="relative flex items-center">
-                  <input
-                    type="radio"
-                    name="visibility"
-                    value="GROUPS_ONLY"
-                    checked={user.leaderboardVisibility === "GROUPS_ONLY"}
-                    onChange={() =>
-                      handleUpdateProfile({
-                        leaderboardVisibility: "GROUPS_ONLY",
-                      })
-                    }
-                    className="peer sr-only"
-                  />
-                  <div className="w-5 h-5 rounded-full border-2 border-slate-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 transition-all relative">
-                    <div className="absolute inset-0 bg-surface rounded-full transform scale-0 peer-checked:scale-50 transition-transform" />
-                  </div>
-                </div>
-                <div>
-                  <span className="font-semibold text-ink block group-hover:text-accent transition">
-                    Show my stats only in groups
-                  </span>
-                  <span className="text-muted text-sm">
-                    Your stats won&apos;t appear on public global leaderboards.
-                  </span>
-                </div>
-              </label>
-            </div>
-          </div>
+          <section aria-labelledby="visibility-title">
+            <h2 id="visibility-title" className="mb-3 flex items-center gap-2 text-lg font-semibold text-ink"><Lock size={17} aria-hidden="true" /> Leaderboard visibility</h2>
+            <fieldset aria-labelledby="visibility-title" disabled={!!pendingVisibility} className="divide-y divide-line rounded-panel border border-line bg-surface px-4">
+              {visibilityOptions.map(({ id, title, description }) => (
+                <label className="flex cursor-pointer items-start gap-3 py-3.5" key={id}>
+                  <input type="radio" name="visibility" checked={(pendingVisibility ?? user.leaderboardVisibility) === id}
+                    className="mt-1 size-4 shrink-0 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    onChange={() => void updateVisibility(id)} />
+                  <span><span className="block text-sm font-semibold text-ink">{title}</span><span className="block text-sm text-muted">{description}</span></span>
+                </label>
+              ))}
+            </fieldset>
+            {pendingVisibility && <p role="status" className="mt-2 text-sm text-muted">Saving visibility…</p>}
+            {visibilityError && <p role="alert" className="mt-2 text-sm text-danger">{visibilityError}</p>}
+          </section>
         </div>
-
-        {/* Gamification Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Activity Timeline */}
-          <div className="lg:col-span-2 space-y-6">
-            <h3 className="text-xl font-bold text-ink flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
-                <Zap className="w-4 h-4 text-orange-600" />
-              </div>
-              Live Activity
-            </h3>
-            {activities.length > 0 ? (
-              <div className="bg-surface rounded-[2rem] p-6 border border-line shadow-xl shadow-slate-200/50">
-                <ActivityTimeline activities={activities} />
-              </div>
-            ) : (
-              <div className="p-8 text-center text-muted bg-surface/50 rounded-2xl border border-dashed border-line">
-                No recent activity found. Solve some problems!
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Connect Modal */}
-        <AnimatePresence>
-          {showConnectModal && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20 backdrop-blur-sm"
-              onClick={() => setShowConnectModal(false)}
-            >
-              <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                onClick={(e) => e.stopPropagation()}
-                className="bg-surface rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
-              >
-                <div className="p-6">
-                  <h3 className="text-lg font-bold text-ink mb-4">
-                    {changingAccountId ? "Change" : "Connect"} {selectedPlatform} handle
-                  </h3>
-                  {changingAccountId && (
-                    <p className="text-sm text-muted mb-4">
-                      Past activity stays in your history. Verify your new handle to include it in competitions.
-                    </p>
-                  )}
-                  <form onSubmit={handleConnectSubmit}>
-                    <input
-                      autoFocus
-                      type="text"
-                      aria-label={`${selectedPlatform} username`}
-                      placeholder={`${selectedPlatform} username`}
-                      value={connectUsername}
-                      onChange={(e) => setConnectUsername(e.target.value)}
-                      className="w-full p-3 bg-canvas border border-line rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none mb-4"
-                    />
-                    <div className="flex gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setShowConnectModal(false)}
-                        className="flex-1 py-2.5 font-medium text-muted hover:bg-hover rounded-xl transition"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={connecting || !connectUsername}
-                        className="flex-1 py-2.5 font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition disabled:opacity-50"
-                      >
-                        {connecting ? "Saving…" : changingAccountId ? "Save handle" : "Connect"}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
+
+      <Dialog open={!!editor} onOpenChange={(open) => { if (!open && !connecting) setEditor(undefined); }}>
+        {editor && <DialogContent className="rounded-panel border-line bg-surface" showCloseButton={!connecting}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const trigger = editorTrigger.current;
+            if (trigger?.isConnected) trigger.focus();
+            else platformHeading.current?.focus();
+          }}>
+          <DialogHeader>
+            <DialogTitle>{editor.account ? "Change" : "Connect"} {platformName(editor.platform)} handle</DialogTitle>
+            <DialogDescription>{editor.account
+              ? `This will replace @${editor.account.username}. Past activity stays in your history. Verify the new handle to compete.`
+              : "Use the public username from this coding platform."}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={saveHandle} onChange={() => setConnectError("")}>
+            <div className="grid gap-1.5">
+              <Label htmlFor="account-handle">Coding handle</Label>
+              <Input id="account-handle" name="username" defaultValue={editor.account?.username} maxLength={100}
+                autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={connecting} required />
+            </div>
+            {connectError && <p role="alert" className="mt-3 text-sm text-danger">{connectError}</p>}
+            <DialogFooter className="mt-4">
+              <Button variant="outline" disabled={connecting} onClick={() => setEditor(undefined)}>Cancel</Button>
+              <Button type="submit" disabled={connecting}>{connecting ? "Saving…" : editor.account ? "Replace handle" : "Connect handle"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>}
+      </Dialog>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import {
 } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { type UserProfile, api } from "@/services/api";
+import { groupInviteHref, pendingGroupInvite } from "@/utils/groupInvite";
 
 export function needsOnboarding(user: UserProfile) {
   return user.onboardingStep !== undefined && user.onboardingStep < 4;
@@ -41,7 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loading) return;
     if (user && ["/login", "/signup"].includes(pathname)) {
-      router.replace(needsOnboarding(user) ? "/onboarding" : "/");
+      const invite = pendingGroupInvite();
+      router.replace(needsOnboarding(user) ? "/onboarding" : invite ? groupInviteHref(invite) : "/");
     }
     if (!user && ["/profile", "/onboarding"].some((route) => pathname === route || pathname.startsWith(route + "/"))) {
       router.replace("/login");
@@ -54,7 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initialRequest.current?.abort();
     setUser(profile);
     setLoading(false);
-    router.replace(needsOnboarding(profile) ? "/onboarding" : destination);
+    const invite = pendingGroupInvite();
+    router.replace(needsOnboarding(profile) ? "/onboarding" : invite ? groupInviteHref(invite) : destination);
   }, [router]);
 
   async function finishOnboardingStep(step: number) {

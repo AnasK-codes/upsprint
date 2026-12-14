@@ -1,99 +1,40 @@
-import { motion } from "framer-motion";
-import { TrendingUp, Zap, GitCommit, CheckCircle } from "lucide-react";
+import { ArrowUpRight, Check, Link2, Zap } from "lucide-react";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import type { Activity } from "@/services/api";
 
-export interface Activity {
-  id: string;
-  type:
-    | "rank_up"
-    | "badge_unlock"
-    | "streak_milestone"
-    | "solve"
-    | "connection";
-  title: string;
-  description: string;
-  date: string;
-}
+const marks = { rank_up: ArrowUpRight, solve: Check, connection: Link2 };
 
-interface ActivityTimelineProps {
-  activities: Activity[];
-}
-
-export default function ActivityTimeline({
-  activities,
-}: ActivityTimelineProps) {
-  const getIcon = (type: Activity["type"]) => {
-    switch (type) {
-      case "rank_up":
-        return <TrendingUp className="w-5 h-5 text-emerald-500" />;
-
-      case "streak_milestone":
-        return <Zap className="w-5 h-5 text-cyan-500" />;
-      case "solve":
-        return <CheckCircle className="w-5 h-5 text-green-500" />;
-      default:
-        return <GitCommit className="w-5 h-5 text-muted" />;
-    }
-  };
-
-  const getBgColor = (type: Activity["type"]) => {
-    switch (type) {
-      case "rank_up":
-        return "bg-emerald-50 border-emerald-100";
-
-      case "streak_milestone":
-        return "bg-cyan-50 border-cyan-100";
-      case "solve":
-        return "bg-green-50 border-green-100";
-      default:
-        return "bg-canvas border-line";
-    }
-  };
+export default function ActivityTimeline({ activities, publicProfile, publicStreak }: { activities: Activity[]; publicProfile?: boolean; publicStreak?: number }) {
+  if (!activities.length && !publicStreak) return (
+    <Empty className="border border-line bg-surface py-7">
+      <EmptyHeader>
+        <EmptyTitle>{publicProfile ? "No public streak" : "No recent activity"}</EmptyTitle>
+        <EmptyDescription>{publicProfile ? "This profile shows the coder’s public streak. Detailed activity is private." : "Activity appears as coding platforms sync."}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
 
   return (
-    <div className="relative pl-4 py-2 space-y-6">
-      {/* Connector Line */}
-      <div className="absolute top-4 bottom-4 left-[23px] w-[2px] bg-hover" />
-
-      {activities.map((activity, index) => (
-        <motion.div
-          key={activity.id}
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: index * 0.05, duration: 0.3 }}
-          className="relative group pl-8"
-        >
-          {/* Timeline Dot */}
-          <div
-            className={`absolute left-[14px] top-4 w-5 h-5 rounded-full border-[3px] border-line shadow-sm z-10 box-content ${
-              activity.type === "rank_up"
-                ? "bg-emerald-500"
-                : activity.type === "streak_milestone"
-                  ? "bg-cyan-500"
-                  : "bg-indigo-500"
-            }`}
-          />
-
-          {/* Card */}
-          <div className="p-4 rounded-2xl bg-surface border border-line shadow-sm hover:shadow-md hover:border-line transition-all group-hover:translate-x-1">
-            <div className="flex justify-between items-start gap-4">
-              <div className="flex-1">
-                <h4 className="font-bold text-ink text-sm mb-1">
-                  {activity.title}
-                </h4>
-                <p className="text-sm text-muted leading-relaxed">
-                  {activity.description}
-                </p>
-              </div>
-              <div className="text-xs font-mono font-medium text-muted bg-canvas px-2 py-1 rounded-lg whitespace-nowrap">
-                {new Date(activity.date).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                })}
-              </div>
+    <ol className="divide-y divide-line rounded-panel border border-line bg-surface px-4">
+      {!!publicStreak && <li className="flex gap-3 py-3.5">
+        <Zap className="mt-0.5 shrink-0 text-warning" size={16} aria-hidden="true" />
+        <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-ink">{publicStreak}-day coding streak</p><p className="text-sm text-muted">Current public streak</p></div>
+      </li>}
+      {activities.map((activity) => {
+        const Icon = marks[activity.type] ?? Check;
+        return (
+          <li key={activity.id} className="flex gap-3 py-3.5">
+            <Icon className="mt-0.5 shrink-0 text-accent" size={16} aria-hidden="true" />
+            <div className="min-w-0 flex-1 break-words">
+              <p className="text-sm font-semibold text-ink">{activity.title}</p>
+              <p className="text-sm text-muted">{activity.description}</p>
             </div>
-          </div>
-        </motion.div>
-      ))}
-    </div>
+            <time dateTime={activity.date} className="shrink-0 text-xs text-muted">
+              {new Date(activity.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+            </time>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
