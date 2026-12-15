@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/auth.middleware.js";
-import { ownershipLimiter } from "../middleware/rateLimit.middleware.js";
+import { handleCheckLimiter, ownershipLimiter } from "../middleware/rateLimit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { getProfile, updateProfile, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
-import { updateProfileBody, visibilityBody, connectAccountBody, idParams, changeAccountHandleBody } from "../validation/schemas.js";
+import { getProfile, updateProfile, advanceOnboarding, checkPlatformHandle, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
+import { updateProfileBody, onboardingBody, visibilityBody, connectAccountBody, idParams, changeAccountHandleBody } from "../validation/schemas.js";
 
 const router = Router();
 
@@ -12,6 +12,10 @@ router.get("/me", authenticate, getProfile);
 
 /* PUT update user profile */
 router.put("/me", authenticate, validate({ body: updateProfileBody }), updateProfile);
+
+router.patch("/onboarding", authenticate, validate({ body: onboardingBody }), advanceOnboarding);
+
+router.post("/accounts/check", authenticate, handleCheckLimiter, validate({ body: connectAccountBody }), checkPlatformHandle);
 
 /* PATCH update leaderboard visibility */
 router.patch("/leaderboard-visibility", authenticate, validate({ body: visibilityBody }), updateLeaderboardVisibility);

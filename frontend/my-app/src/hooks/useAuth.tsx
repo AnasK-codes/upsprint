@@ -1,19 +1,20 @@
 "use client";
 
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  ReactNode,
+import {
+  createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode,
 } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { UserProfile, api } from "@/services/api";
+import { type UserProfile, api } from "@/services/api";
+
+export function needsOnboarding(user: UserProfile) {
+  return user.onboardingStep !== undefined && user.onboardingStep < 4;
+}
 
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
-  login: (user?: UserProfile) => Promise<void>;
+  login: (destination?: string) => Promise<void>;
+  finishOnboardingStep: (step: number) => Promise<number>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
 }
@@ -25,83 +26,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
-
-  const fetchUser = async () => {
-    try {
-      // With cookies, we just try to fetch the profile.
-      // If unauthorized, api throws and we catch it.
-      const userData = await api.getProfile();
-      setUser(userData);
-    } catch {
-      // Expected if not logged in
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const initialRequest = useRef<AbortController>(null);
 
   useEffect(() => {
-    // The auth cookie is httpOnly and set by the backend; just ask who we are.
-    fetchUser();
+    const request = new AbortController();
+    initialRequest.current = request;
+    api.getProfile(request.signal)
+      .then((profile) => { if (!request.signal.aborted) setUser(profile); })
+      .catch(() => { if (!request.signal.aborted) setUser(null); })
+      .finally(() => { if (!request.signal.aborted) setLoading(false); });
+    return () => request.abort();
   }, []);
 
   useEffect(() => {
     if (loading) return;
-
-    // Middleware handles server-side protection.
-    // Client-side checks are for UX/fallback.
-
-    // Routes that authenticated users should NOT see
-    const authRoutes = ["/login", "/signup"];
-    // Routes that REQUIRE authentication
-    const protectedRoutes = ["/profile"];
-
-    const isAuthRoute = authRoutes.includes(pathname);
-    const isProtectedRoute = protectedRoutes.some((route) =>
-      pathname.startsWith(route),
-    );
-
-    // Redirect authenticated users away from login/signup
-    if (user && isAuthRoute) {
-      router.push("/");
+    if (user && ["/login", "/signup"].includes(pathname)) {
+      router.replace(needsOnboarding(user) ? "/onboarding" : "/");
     }
-
-    // Redirect unauthenticated users away from protected routes
-    if (!user && isProtectedRoute) {
-      router.push("/login");
+    if (!user && ["/profile", "/onboarding"].some((route) => pathname === route || pathname.startsWith(route + "/"))) {
+      router.replace("/login");
     }
   }, [user, loading, pathname, router]);
 
-  const login = async (userData?: UserProfile) => {
-    if (userData) {
-      setUser(userData);
-    } else {
-      await fetchUser();
-    }
-    router.push("/");
-  };
+  const login = useCallback(async (destination = "/") => {
+    // Use the canonical profile after the httpOnly session cookie is set.
+    const profile = await api.getProfile();
+    initialRequest.current?.abort();
+    setUser(profile);
+    setLoading(false);
+    router.replace(needsOnboarding(profile) ? "/onboarding" : destination);
+  }, [router]);
+
+  async function finishOnboardingStep(step: number) {
+    const { onboardingStep } = await api.advanceOnboarding(step);
+    setUser((current) => current && {
+      ...current, onboardingStep: Math.max(current.onboardingStep ?? 0, onboardingStep),
+    });
+    return onboardingStep;
+  }
 
   const logout = async () => {
     try {
       await api.logout();
     } catch (err) {
-      console.error("Logout failed:", err);
+      console.error("Logout failed", err);
     }
-
+    initialRequest.current?.abort();
     setUser(null);
+    setLoading(false);
     router.push("/login");
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        login,
-        logout,
-        isAuthenticated: !!user,
-      }}
-    >
+    <AuthContext.Provider value={{ user, loading, login, finishOnboardingStep, logout, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );
@@ -109,8 +86,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 }

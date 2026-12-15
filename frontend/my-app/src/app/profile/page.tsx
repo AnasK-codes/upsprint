@@ -2,6 +2,9 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { needsOnboarding } from "@/hooks/useAuth";
 import { api, ApiError, openLeaderboardStream, LinkedAccount, UserProfile } from "../../services/api";
 import Skeleton from "../../components/Skeleton";
 import ProfileCard from "../../components/ProfileCard";
@@ -179,14 +182,26 @@ export default function ProfilePage() {
   return (
     <div className="min-h-dvh bg-canvas px-4 pt-12 pb-12 sm:px-6">
       <div className="max-w-4xl mx-auto space-y-8">
+        {needsOnboarding(user) && (
+          <section aria-labelledby="resume-setup" className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-line bg-surface p-5">
+            <div>
+              <h2 id="resume-setup" className="font-semibold text-ink">Finish setting up your profile</h2>
+              <p className="mt-1 text-sm text-muted">Pick up where you left off.</p>
+            </div>
+            <Button asChild variant="outline"><Link href="/onboarding">Resume setup</Link></Button>
+          </section>
+        )}
         {/* Profile Card */}
         <ProfileCard user={user} stats={stats} onUpdate={handleUpdateProfile} />
 
         {/* Platforms Grid */}
-        <div>
-          <h2 className="text-xl font-bold text-ink mb-4 px-2">
+        <section id="connected-platforms" aria-labelledby="platforms-title" className="scroll-mt-20">
+          <h2 id="platforms-title" className="mb-2 px-2 text-xl font-bold text-ink">
             Connected Platforms
           </h2>
+          {user.accounts.some(({ verifiedAt }) => !verifiedAt) && (
+            <p className="mb-4 px-2 text-sm text-muted">Use Verify handle below to resume ownership verification at any time.</p>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {platforms.map((platform) => {
               const account = user.accounts.find(
@@ -216,7 +231,7 @@ export default function ProfilePage() {
               );
             })}
           </div>
-        </div>
+        </section>
 
         {/* Leaderboard Visibility */}
         <div>
