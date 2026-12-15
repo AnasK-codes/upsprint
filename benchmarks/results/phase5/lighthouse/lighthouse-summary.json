@@ -1,0 +1,98 @@
+{
+  "runsPerPage": {
+    "home": 3,
+    "leaderboard": 3,
+    "profile": 3
+  },
+  "pages": {
+    "home": {
+      "performance": 100,
+      "accessibility": 100,
+      "lcpMs": 904.6684,
+      "cls": 0.0001049564294069594,
+      "tbtMs": 0.5,
+      "scriptTransferKB": 251.8623046875,
+      "finalUrls": [
+        "http://localhost:4356/"
+      ]
+    },
+    "leaderboard": {
+      "performance": 90,
+      "accessibility": 100,
+      "lcpMs": 3580.54075,
+      "cls": 0,
+      "tbtMs": 0,
+      "scriptTransferKB": 235.068359375,
+      "finalUrls": [
+        "http://localhost:4356/leaderboard"
+      ]
+    },
+    "profile": {
+      "performance": 92,
+      "accessibility": 100,
+      "lcpMs": 3342.6482,
+      "cls": 0,
+      "tbtMs": 0,
+      "scriptTransferKB": 213.7763671875,
+      "finalUrls": [
+        "http://localhost:4356/profile"
+      ]
+    }
+  },
+  "firstLoadJS": {
+    "/": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 776.6,
+      "gzipKB": 243
+    },
+    "/design": {
+      "scripts": 9,
+      "missingFiles": 0,
+      "rawKB": 542.4,
+      "gzipKB": 165.6
+    },
+    "/leaderboard": {
+      "scripts": 20,
+      "missingFiles": 0,
+      "rawKB": 850.1,
+      "gzipKB": 266.3
+    },
+    "/login": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 767.9,
+      "gzipKB": 240.2
+    },
+    "/oauth-success": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 760.3,
+      "gzipKB": 237.4
+    },
+    "/onboarding": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 785.3,
+      "gzipKB": 244.8
+    },
+    "/profile": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 790.9,
+      "gzipKB": 246.2
+    },
+    "/signup": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 767.9,
+      "gzipKB": 240.2
+    },
+    "/user/1": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 770.8,
+      "gzipKB": 240.6
+    }
+  }
+}

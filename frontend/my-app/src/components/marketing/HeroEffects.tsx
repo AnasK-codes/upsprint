@@ -1,29 +1,27 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
+import { usePointerDecoration } from "@/hooks/usePointerDecoration";
 
-const Cover = dynamic(() => import("@/components/ui/cover").then((module) => module.Cover));
-const CometCard = dynamic(() => import("@/components/ui/comet-card").then((module) => module.CometCard));
+type CoverEffect = typeof import("@/components/ui/cover").Cover;
 
 export function HeroEmphasis({ children }: { children: ReactNode }) {
-  const [enabled, setEnabled] = useState(false);
+  const [Effect, setEffect] = useState<CoverEffect>();
+  const [hovered, setHovered] = useState(false);
+  const allowed = usePointerDecoration();
+  const enabled = allowed && hovered && Effect;
   return (
-    <span className="inline-block text-accent" onPointerEnter={(event) => {
-      if (event.pointerType === "mouse" && !matchMedia("(prefers-reduced-motion: reduce)").matches) setEnabled(true);
-    }}>
-      {enabled ? <Cover className="text-accent group-hover/cover:text-white [&]:p-0">{children}</Cover> : children}
+    <span className="relative inline-block text-accent" onPointerEnter={(event) => {
+      if (event.pointerType !== "mouse" || !allowed) return;
+      setHovered(true);
+      if (!Effect) void import("@/components/ui/cover").then(({ Cover }) => setEffect(() => Cover)).catch(() => {});
+    }} onPointerLeave={() => setHovered(false)}>
+      <span className={enabled ? "opacity-0" : undefined}>{children}</span>
+      {enabled && (
+        <span aria-hidden="true" className="absolute inset-0 text-nowrap">
+          <Effect className="text-accent group-hover/cover:text-white [&]:p-0">{children}</Effect>
+        </span>
+      )}
     </span>
-  );
-}
-
-export function FeatureAccent({ children }: { children: ReactNode }) {
-  const [enabled, setEnabled] = useState(false);
-  return (
-    <div onPointerEnter={(event) => {
-      if (event.pointerType === "mouse" && !matchMedia("(prefers-reduced-motion: reduce)").matches) setEnabled(true);
-    }}>
-      {enabled ? <CometCard rotateDepth={2} translateDepth={1}>{children}</CometCard> : children}
-    </div>
   );
 }

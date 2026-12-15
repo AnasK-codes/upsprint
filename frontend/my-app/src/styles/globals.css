@@ -12,6 +12,7 @@
   --secondary: #06b6d4;
   --card-bg: #ffffff;
   --card-border: #e2e8f0;
+  --control-border: #7e8b9d;
   --muted: #475569;
   --action: var(--primary-hover);
   --action-hover: var(--primary-dark);
@@ -37,6 +38,7 @@
   --secondary: #22d3ee;
   --card-bg: #172235;
   --card-border: #334155;
+  --control-border: #7486a1;
   --muted: #a8b6ca;
   --action: var(--primary-hover);
   --action-hover: #bfdbfe;
@@ -58,6 +60,7 @@
   --color-canvas: var(--background);
   --color-surface: var(--card-bg);
   --color-line: var(--card-border);
+  --color-control-line: var(--control-border);
   --color-ink: var(--foreground);
   --color-muted: var(--muted);
   --color-brand: var(--primary);
@@ -111,15 +114,12 @@ body {
 .app-background[data-variant="app"] { background: var(--background); }
 .app-background[data-variant="minimal"] { background: transparent; }
 
-.app-page-enter {
-  animation: app-page-enter var(--motion-enter) var(--ease-enter) both;
-}
-@keyframes app-page-enter {
-  from { opacity: 0; transform: translateY(4px); }
+:where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-page-enter { animation: none; }
   .animate-scroll { animation-play-state: paused; }
 }
 
@@ -143,12 +143,6 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   [data-sonner-toast] { animation: none !important; transition-duration: 0ms !important; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .marketing-preview {
-    animation: app-page-enter 320ms var(--ease-enter) 60ms both;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

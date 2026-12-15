@@ -60,7 +60,7 @@ export function CollegeInterest() {
               <Input id="lead-college" autoComplete="organization" name="college" required minLength={2} maxLength={160} /></div>
             <div className="grid gap-1.5"><Label htmlFor="lead-message">Anything we should know? (optional)</Label>
               <textarea id="lead-message" name="message" rows={3} maxLength={1000}
-                className="w-full rounded-control border border-line bg-canvas px-3 py-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-accent" /></div>
+                className="w-full rounded-control border border-control-line bg-canvas px-3 py-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-accent" /></div>
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             <DialogFooter><Button type="submit" disabled={status === "sending"}>{status === "sending" ? "Submitting…" : "Submit interest"}</Button></DialogFooter>
           </form>

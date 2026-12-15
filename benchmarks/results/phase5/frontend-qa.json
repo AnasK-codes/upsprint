@@ -1,0 +1,2965 @@
+{
+  "pages": [
+    {
+      "key": "home",
+      "pathname": "/",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "leaderboard",
+      "pathname": "/leaderboard",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(3) > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(3) > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-3"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(3) > .col-start-3.text-right > .gap-1\\.5.inline-flex.justify-end"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(3) > .col-start-3.text-right > .gap-1.justify-end.text-xs"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right > .sm\\:hidden.block.text-xs"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "platform-ranks",
+      "pathname": "/leaderboard?tab=leetcode",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-2.row-start-1 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-4"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-2.row-start-1 > .gap-2\\.5 > div > .mt-1.sm\\:hidden.flex-wrap > .px-1\\.5.py-0\\.5[data-slot=\"badge\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right.row-start-1 > .block.sm\\:hidden.text-xs"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right.row-start-1 > .gap-1\\.5.justify-end.tabular-nums"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right.row-start-1 > .justify-end.text-xs.gap-1"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "daily-ranks",
+      "pathname": "/leaderboard?tab=daily",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-4"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right > .text-xs.sm\\:hidden.block"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right > .justify-end.gap-1\\.5.inline-flex"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "groups",
+      "pathname": "/leaderboard?tab=groups",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#podium-heading"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .gap-1.tabular-nums.font-semibold > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .truncate.sm\\:max-w-full.text-ink"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .gap-1\\.5.font-medium[title=\"Global score\"]"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "group-invite",
+      "pathname": "/leaderboard?tab=groups&invite=ALGO2026",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "profile",
+      "pathname": "/profile",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "public-profile",
+      "pathname": "/user/1",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "missing-profile",
+      "pathname": "/user/999",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "login",
+      "pathname": "/login?error=oauth",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "signup",
+      "pathname": "/signup",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "oauth-exchange",
+      "pathname": "/oauth-success?code=qa-fixture",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-basics",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-platforms",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-group",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-finish",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "design",
+      "pathname": "/design",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "not-found",
+      "pathname": "/does-not-exist",
+      "theme": "light",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "home",
+      "pathname": "/",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "leaderboard",
+      "pathname": "/leaderboard",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .gap-1\\.5.inline-flex.justify-end"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "platform-ranks",
+      "pathname": "/leaderboard?tab=leetcode",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2.row-start-1 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .sm\\:table-cell.hidden > .flex-wrap > .px-2.py-1[data-slot=\"badge\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right.row-start-1 > .gap-1\\.5.justify-end.tabular-nums"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "daily-ranks",
+      "pathname": "/leaderboard?tab=daily",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .justify-end.gap-1\\.5.inline-flex"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "groups",
+      "pathname": "/leaderboard?tab=groups",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#podium-heading"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "group-invite",
+      "pathname": "/leaderboard?tab=groups&invite=ALGO2026",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "profile",
+      "pathname": "/profile",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "public-profile",
+      "pathname": "/user/1",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "missing-profile",
+      "pathname": "/user/999",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "login",
+      "pathname": "/login?error=oauth",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "signup",
+      "pathname": "/signup",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "oauth-exchange",
+      "pathname": "/oauth-success?code=qa-fixture",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-basics",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-platforms",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-group",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-finish",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "design",
+      "pathname": "/design",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "not-found",
+      "pathname": "/does-not-exist",
+      "theme": "light",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "home",
+      "pathname": "/",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "leaderboard",
+      "pathname": "/leaderboard",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .gap-1\\.5.inline-flex.justify-end"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "platform-ranks",
+      "pathname": "/leaderboard?tab=leetcode",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2.row-start-1 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .sm\\:table-cell.hidden > .flex-wrap > .px-2.py-1[data-slot=\"badge\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right.row-start-1 > .gap-1\\.5.justify-end.tabular-nums"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "daily-ranks",
+      "pathname": "/leaderboard?tab=daily",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .justify-end.gap-1\\.5.inline-flex"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "groups",
+      "pathname": "/leaderboard?tab=groups",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .truncate.sm\\:max-w-full.text-ink"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-4.sm\\:grid-cols-1[href$=\"user/2\"] > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-4.sm\\:grid-cols-1[href$=\"user/3\"] > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "group-invite",
+      "pathname": "/leaderboard?tab=groups&invite=ALGO2026",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "profile",
+      "pathname": "/profile",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "public-profile",
+      "pathname": "/user/1",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "missing-profile",
+      "pathname": "/user/999",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "login",
+      "pathname": "/login?error=oauth",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "signup",
+      "pathname": "/signup",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "oauth-exchange",
+      "pathname": "/oauth-success?code=qa-fixture",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-basics",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-platforms",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-group",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-finish",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "design",
+      "pathname": "/design",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "not-found",
+      "pathname": "/does-not-exist",
+      "theme": "light",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "home",
+      "pathname": "/",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "leaderboard",
+      "pathname": "/leaderboard",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .gap-1\\.5.inline-flex.justify-end"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "platform-ranks",
+      "pathname": "/leaderboard?tab=leetcode",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2.row-start-1 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .sm\\:table-cell.hidden > .flex-wrap > .px-2.py-1[data-slot=\"badge\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right.row-start-1 > .gap-1\\.5.justify-end.tabular-nums"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "daily-ranks",
+      "pathname": "/leaderboard?tab=daily",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .justify-end.gap-1\\.5.inline-flex"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "groups",
+      "pathname": "/leaderboard?tab=groups",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .truncate.sm\\:max-w-full.text-ink"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-4.sm\\:grid-cols-1[href$=\"user/2\"] > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-4.sm\\:grid-cols-1[href$=\"user/3\"] > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "group-invite",
+      "pathname": "/leaderboard?tab=groups&invite=ALGO2026",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "profile",
+      "pathname": "/profile",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "public-profile",
+      "pathname": "/user/1",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "missing-profile",
+      "pathname": "/user/999",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "login",
+      "pathname": "/login?error=oauth",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "signup",
+      "pathname": "/signup",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "oauth-exchange",
+      "pathname": "/oauth-success?code=qa-fixture",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-basics",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-platforms",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-group",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-finish",
+      "pathname": "/onboarding",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "design",
+      "pathname": "/design",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "not-found",
+      "pathname": "/does-not-exist",
+      "theme": "light",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "light",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "home",
+      "pathname": "/",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "leaderboard",
+      "pathname": "/leaderboard",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(3) > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(3) > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-3"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(3) > .col-start-3.text-right > .gap-1\\.5.inline-flex.justify-end"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(3) > .col-start-3.text-right > .gap-1.justify-end.text-xs"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right > .sm\\:hidden.block.text-xs"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "platform-ranks",
+      "pathname": "/leaderboard?tab=leetcode",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-2.row-start-1 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-4"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-2.row-start-1 > .gap-2\\.5 > div > .mt-1.sm\\:hidden.flex-wrap > .px-1\\.5.py-0\\.5[data-slot=\"badge\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right.row-start-1 > .block.sm\\:hidden.text-xs"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right.row-start-1 > .gap-1\\.5.justify-end.tabular-nums"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right.row-start-1 > .justify-end.text-xs.gap-1"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "daily-ranks",
+      "pathname": "/leaderboard?tab=daily",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-4"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right > .text-xs.sm\\:hidden.block"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".gap-x-3.gap-y-2.sm\\:table-row:nth-child(4) > .col-start-3.text-right > .justify-end.gap-1\\.5.inline-flex"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "groups",
+      "pathname": "/leaderboard?tab=groups",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#podium-heading"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .gap-1.tabular-nums.font-semibold > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .truncate.sm\\:max-w-full.text-ink"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .gap-1\\.5.font-medium[title=\"Global score\"]"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "group-invite",
+      "pathname": "/leaderboard?tab=groups&invite=ALGO2026",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "profile",
+      "pathname": "/profile",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "public-profile",
+      "pathname": "/user/1",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "missing-profile",
+      "pathname": "/user/999",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "login",
+      "pathname": "/login?error=oauth",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "signup",
+      "pathname": "/signup",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "oauth-exchange",
+      "pathname": "/oauth-success?code=qa-fixture",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-basics",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-platforms",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-group",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-finish",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "design",
+      "pathname": "/design",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "not-found",
+      "pathname": "/does-not-exist",
+      "theme": "dark",
+      "width": 375,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "home",
+      "pathname": "/",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "leaderboard",
+      "pathname": "/leaderboard",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .gap-1\\.5.inline-flex.justify-end"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "platform-ranks",
+      "pathname": "/leaderboard?tab=leetcode",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2.row-start-1 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .sm\\:table-cell.hidden > .flex-wrap > .px-2.py-1[data-slot=\"badge\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right.row-start-1 > .gap-1\\.5.justify-end.tabular-nums"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "daily-ranks",
+      "pathname": "/leaderboard?tab=daily",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .justify-end.gap-1\\.5.inline-flex"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "groups",
+      "pathname": "/leaderboard?tab=groups",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#podium-heading"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "group-invite",
+      "pathname": "/leaderboard?tab=groups&invite=ALGO2026",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "profile",
+      "pathname": "/profile",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "public-profile",
+      "pathname": "/user/1",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "missing-profile",
+      "pathname": "/user/999",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "login",
+      "pathname": "/login?error=oauth",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "signup",
+      "pathname": "/signup",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "oauth-exchange",
+      "pathname": "/oauth-success?code=qa-fixture",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-basics",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-platforms",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-group",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-finish",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "design",
+      "pathname": "/design",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "not-found",
+      "pathname": "/does-not-exist",
+      "theme": "dark",
+      "width": 768,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "home",
+      "pathname": "/",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "leaderboard",
+      "pathname": "/leaderboard",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .gap-1\\.5.inline-flex.justify-end"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "platform-ranks",
+      "pathname": "/leaderboard?tab=leetcode",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2.row-start-1 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .sm\\:table-cell.hidden > .flex-wrap > .px-2.py-1[data-slot=\"badge\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right.row-start-1 > .gap-1\\.5.justify-end.tabular-nums"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "daily-ranks",
+      "pathname": "/leaderboard?tab=daily",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .justify-end.gap-1\\.5.inline-flex"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "groups",
+      "pathname": "/leaderboard?tab=groups",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .truncate.sm\\:max-w-full.text-ink"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-4.sm\\:grid-cols-1[href$=\"user/2\"] > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-4.sm\\:grid-cols-1[href$=\"user/3\"] > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "group-invite",
+      "pathname": "/leaderboard?tab=groups&invite=ALGO2026",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "profile",
+      "pathname": "/profile",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "public-profile",
+      "pathname": "/user/1",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "missing-profile",
+      "pathname": "/user/999",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "login",
+      "pathname": "/login?error=oauth",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "signup",
+      "pathname": "/signup",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "oauth-exchange",
+      "pathname": "/oauth-success?code=qa-fixture",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-basics",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-platforms",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-group",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-finish",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "design",
+      "pathname": "/design",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "not-found",
+      "pathname": "/does-not-exist",
+      "theme": "dark",
+      "width": 1280,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "home",
+      "pathname": "/",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "leaderboard",
+      "pathname": "/leaderboard",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .gap-1\\.5.inline-flex.justify-end"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "platform-ranks",
+      "pathname": "/leaderboard?tab=leetcode",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2.row-start-1 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .sm\\:table-cell.hidden > .flex-wrap > .px-2.py-1[data-slot=\"badge\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right.row-start-1 > .gap-1\\.5.justify-end.tabular-nums"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "daily-ranks",
+      "pathname": "/leaderboard?tab=daily",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-1.whitespace-nowrap.tabular-nums > span"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-2 > .gap-2\\.5 > .min-\\[370px\\]\\:flex.group\\/avatar.size-8 > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "#board-coder-5"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".ml-1"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            "tr[aria-current=\"true\"] > .col-start-3.text-right > .justify-end.gap-1\\.5.inline-flex"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "groups",
+      "pathname": "/leaderboard?tab=groups",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-6 > .sm\\:flex-col.gap-2.flex > .truncate.sm\\:max-w-full.text-ink"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-4.sm\\:grid-cols-1[href$=\"user/2\"] > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        },
+        {
+          "rule": "color-contrast",
+          "target": [
+            ".sm\\:py-4.sm\\:grid-cols-1[href$=\"user/3\"] > .sm\\:flex-col.gap-2.flex > .sm\\:size-11.group\\/avatar.overflow-hidden > .group-data-\\[size\\=sm\\]\\/avatar\\:text-xs.size-full[data-slot=\"avatar-fallback\"]"
+          ]
+        }
+      ],
+      "failures": []
+    },
+    {
+      "key": "group-invite",
+      "pathname": "/leaderboard?tab=groups&invite=ALGO2026",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "profile",
+      "pathname": "/profile",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "public-profile",
+      "pathname": "/user/1",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "missing-profile",
+      "pathname": "/user/999",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "login",
+      "pathname": "/login?error=oauth",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "signup",
+      "pathname": "/signup",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "oauth-exchange",
+      "pathname": "/oauth-success?code=qa-fixture",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-basics",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-platforms",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-group",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "onboarding-finish",
+      "pathname": "/onboarding",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "design",
+      "pathname": "/design",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    },
+    {
+      "key": "not-found",
+      "pathname": "/does-not-exist",
+      "theme": "dark",
+      "width": 1440,
+      "overflow": 0,
+      "renderedTheme": "dark",
+      "infiniteAnimations": 0,
+      "violations": [],
+      "manualReview": [],
+      "failures": []
+    }
+  ],
+  "keyboard": [
+    "Skip link moves focus to main",
+    {
+      "name": "Command menu",
+      "violations": [],
+      "manualReview": []
+    },
+    "Command dialog restores keyboard focus",
+    "Appearance menu keyboard selection",
+    {
+      "name": "Mobile navigation",
+      "violations": [],
+      "manualReview": []
+    },
+    "Leaderboard tabs and jump-to-rank work via keyboard",
+    "Sticky controls leave focused rank rows visible at all four widths",
+    {
+      "name": "Disconnect confirmation",
+      "violations": [],
+      "manualReview": []
+    },
+    "Destructive confirmation focuses cancel and restores focus",
+    {
+      "name": "College interest form",
+      "violations": [],
+      "manualReview": []
+    },
+    "College dialog and FAQ work via keyboard"
+  ],
+  "contrast": [
+    {
+      "theme": "light",
+      "pairs": [
+        {
+          "foreground": "--foreground",
+          "background": "--card-bg",
+          "threshold": 4.5,
+          "ratio": 17.85,
+          "pass": true
+        },
+        {
+          "foreground": "--foreground",
+          "background": "--action-soft",
+          "threshold": 4.5,
+          "ratio": 16.4,
+          "pass": true
+        },
+        {
+          "foreground": "--muted",
+          "background": "--card-bg",
+          "threshold": 4.5,
+          "ratio": 7.58,
+          "pass": true
+        },
+        {
+          "foreground": "--muted",
+          "background": "--panel-hover",
+          "threshold": 4.5,
+          "ratio": 6.92,
+          "pass": true
+        },
+        {
+          "foreground": "--action-text",
+          "background": "--action",
+          "threshold": 4.5,
+          "ratio": 5.17,
+          "pass": true
+        },
+        {
+          "foreground": "--action",
+          "background": "--card-bg",
+          "threshold": 4.5,
+          "ratio": 5.17,
+          "pass": true
+        },
+        {
+          "foreground": "--action",
+          "background": "--action-soft",
+          "threshold": 4.5,
+          "ratio": 4.75,
+          "pass": true
+        },
+        {
+          "foreground": "--danger",
+          "background": "--danger-soft",
+          "threshold": 4.5,
+          "ratio": 5.91,
+          "pass": true
+        },
+        {
+          "foreground": "--warning",
+          "background": "--warning-soft",
+          "threshold": 4.5,
+          "ratio": 6.84,
+          "pass": true
+        },
+        {
+          "foreground": "--success",
+          "background": "--success-soft",
+          "threshold": 4.5,
+          "ratio": 5.21,
+          "pass": true
+        },
+        {
+          "foreground": "--control-border",
+          "background": "--card-bg",
+          "threshold": 3,
+          "ratio": 3.46,
+          "pass": true
+        },
+        {
+          "foreground": "--control-border",
+          "background": "--background",
+          "threshold": 3,
+          "ratio": 3.31,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "theme": "dark",
+      "pairs": [
+        {
+          "foreground": "--foreground",
+          "background": "--card-bg",
+          "threshold": 4.5,
+          "ratio": 15.24,
+          "pass": true
+        },
+        {
+          "foreground": "--foreground",
+          "background": "--action-soft",
+          "threshold": 4.5,
+          "ratio": 11.96,
+          "pass": true
+        },
+        {
+          "foreground": "--muted",
+          "background": "--card-bg",
+          "threshold": 4.5,
+          "ratio": 7.75,
+          "pass": true
+        },
+        {
+          "foreground": "--muted",
+          "background": "--panel-hover",
+          "threshold": 4.5,
+          "ratio": 6.34,
+          "pass": true
+        },
+        {
+          "foreground": "--action-text",
+          "background": "--action",
+          "threshold": 4.5,
+          "ratio": 9.9,
+          "pass": true
+        },
+        {
+          "foreground": "--action",
+          "background": "--card-bg",
+          "threshold": 4.5,
+          "ratio": 8.84,
+          "pass": true
+        },
+        {
+          "foreground": "--action",
+          "background": "--action-soft",
+          "threshold": 4.5,
+          "ratio": 6.94,
+          "pass": true
+        },
+        {
+          "foreground": "--danger",
+          "background": "--danger-soft",
+          "threshold": 4.5,
+          "ratio": 7.09,
+          "pass": true
+        },
+        {
+          "foreground": "--warning",
+          "background": "--warning-soft",
+          "threshold": 4.5,
+          "ratio": 8.8,
+          "pass": true
+        },
+        {
+          "foreground": "--success",
+          "background": "--success-soft",
+          "threshold": 4.5,
+          "ratio": 8.47,
+          "pass": true
+        },
+        {
+          "foreground": "--control-border",
+          "background": "--card-bg",
+          "threshold": 3,
+          "ratio": 4.3,
+          "pass": true
+        },
+        {
+          "foreground": "--control-border",
+          "background": "--background",
+          "threshold": 3,
+          "ratio": 4.82,
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "assetChecks": [
+    {
+      "asset": "/opengraph-image",
+      "status": 200,
+      "mime": "image/png",
+      "pass": true
+    },
+    {
+      "asset": "/twitter-image",
+      "status": 200,
+      "mime": "image/png",
+      "pass": true
+    },
+    {
+      "asset": "/apple-icon.png",
+      "status": 200,
+      "mime": "image/png",
+      "pass": true
+    },
+    {
+      "asset": "/robots.txt",
+      "status": 200,
+      "mime": "text/plain",
+      "pass": true
+    },
+    {
+      "asset": "/sitemap.xml",
+      "status": 200,
+      "mime": "application/xml",
+      "pass": true
+    }
+  ]
+}

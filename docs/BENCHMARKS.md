@@ -201,3 +201,80 @@ updates, median incremental projection was 4.84 ms. The later outbox-to-HTTP pro
 measured 34.36 ms median and 38.35 ms maximum from commit. The probe samples visibility
 every 25 ms. Platform polling, upstream fetches and production traffic are outside this
 measurement. [Raw measurements](../benchmarks/results/phase4-local/verification.json) [SSE and projection verification](../backend/tests/leaderboardRedis.test.ts)
+
+## Phase 5 frontend Lighthouse (M18)
+
+Measured on December 14, 2026. These local frontend runs used the same loopback [fixture](../benchmarks/fixtures/phase5.mjs), synthetic signed-in session, Chrome 158.0.8127.108, Lighthouse 13.6.0, Node 22.22.3, and mobile preset. The Apple M4 host had 16 GB of memory and was on AC power. Lighthouse metrics use the median of three successful runs per page, with the expected final URL verified. The baseline was rebuilt from the `baseline-v1` tag (`74c6446`). Step 5.5 (`af38357`) isolates the polish work from the broader redesign. The fixture provides 30 leaderboard entries, a signed-in profile, and a fixed activity feed. These measurements cover frontend loading on the fixture.
+
+[Baseline runs](../benchmarks/results/phase5/baseline-v1/lighthouse-summary.json) · [Step 5.5 runs](../benchmarks/results/phase5/step-5.5/lighthouse-summary.json) · [Phase 5 after runs](../benchmarks/results/phase5/lighthouse/lighthouse-summary.json). Each directory contains the nine compressed Lighthouse reports and the first-load JavaScript report.
+
+| Page | Metric | Baseline | Step 5.5 | Phase 5 after |
+|---|---|---:|---:|---:|
+| `/` | Performance | 56 | 92 | 100 |
+| `/` | Accessibility | 94 | 100 | 100 |
+| `/` | LCP (ms) | 5,857 | 3,312 | 905 |
+| `/` | CLS | 0.5609 | 0.0295 | 0.0001 |
+| `/` | TBT (ms) | 0 | 0 | 0.5 |
+| `/` | JS transferred (KiB) | 255.3 | 341.8 | 251.9 |
+| `/leaderboard` | Performance | 54 | 90 | 90 |
+| `/leaderboard` | Accessibility | 92 | 100 | 100 |
+| `/leaderboard` | LCP (ms) | 5,705 | 3,582 | 3,581 |
+| `/leaderboard` | CLS | 1.3898 | 0.0000 | 0.0000 |
+| `/leaderboard` | TBT (ms) | 0 | 0 | 0 |
+| `/leaderboard` | JS transferred (KiB) | 260.3 | 239.7 | 235.1 |
+| `/profile` | Performance | 77 | 92 | 92 |
+| `/profile` | Accessibility | 92 | 100 | 100 |
+| `/profile` | LCP (ms) | 6,980 | 3,419 | 3,343 |
+| `/profile` | CLS | 0.0000 | 0.0000 | 0.0000 |
+| `/profile` | TBT (ms) | 12 | 0 | 0 |
+| `/profile` | JS transferred (KiB) | 256.7 | 260.9 | 213.8 |
+
+### First-load JavaScript by route
+
+Gzip KiB of script files referenced by production HTML. Lighthouse’s transfer rows above also include scripts fetched as the page runs. `/design` measures the production 404 shell. The showcase itself runs in development.
+
+| Route | Baseline | Step 5.5 | Phase 5 after |
+|---|---:|---:|---:|
+| `/` | 273.6 | 289.0 | 243.0 |
+| `/design` | — | 165.5 | 165.6 |
+| `/leaderboard` | 233.1 | 271.0 | 266.3 |
+| `/login` | 229.9 | 244.3 | 240.2 |
+| `/oauth-success` | 226.0 | 241.5 | 237.4 |
+| `/onboarding` | — | 248.9 | 244.8 |
+| `/profile` | 231.6 | 292.9 | 246.2 |
+| `/signup` | 229.3 | 244.3 | 240.2 |
+| `/user/1` | 226.8 | 244.8 | 240.6 |
+
+### Regressions
+
+Homepage TBT increased from 0 to 0.5 ms against both earlier builds.
+
+First-load HTML-referenced JavaScript remains above the original baseline on the leaderboard (+33.2 KiB), profile (+14.6 KiB), login (+10.3 KiB), signup (+10.9 KiB), OAuth callback (+11.4 KiB), and public profile (+13.8 KiB). The development-only design route’s production 404 shell grew by 0.1 KiB versus Step 5.5. Measured script transfer fell on all three M18 routes against both comparisons.
+
+### Accessibility and viewport checks
+
+The [browser audit](../benchmarks/results/phase5/frontend-qa.json) covers 18 page states at 375, 768, 1280, and 1440 px in light and dark, plus the command menu, mobile navigation, account-disconnect confirmation, and college interest form. The 144 page checks and the four dialog checks reported zero axe WCAG 2.1 A/AA violations. Keyboard checks verified the skip link, focus restoration, theme selection, leaderboard tabs, unobscured rank-row focus, and jump-to-rank. The audit checked 24 text and control contrast pairs and reduced-motion states. Screenshots were reviewed across the four widths and both themes. Cases where axe requested manual contrast review are listed in the raw audit.
+
+### Reproduce the local frontend measurements
+
+Start the fixture in its own terminal.
+
+```bash
+node benchmarks/fixtures/phase5.mjs
+```
+
+Run Lighthouse from the repository root. The suite uses the Lighthouse installation in `benchmarks/node_modules`.
+
+```bash
+API_URL=http://localhost:4357 FRONTEND_PORT=4356 LH_LOCAL_FIXTURE=1 \
+  NEXT_PUBLIC_SITE_URL=http://localhost:4356 benchmarks/lighthouse.sh phase5
+```
+
+For the browser audit, install the QA tools in a temporary directory. Serve the production build with the fixture API URL baked in and run a development server for the design showcase. Set `DESIGN_URL` to the development origin. Set `QA_SCREENSHOTS=1` to capture the viewports.
+
+```bash
+qa_tools="$(mktemp -d)"
+npm install --prefix "$qa_tools" axe-core@4.14.1 playwright-core@1.66.0
+QA_TOOLS_DIR="$qa_tools" OUT_DIR="$(mktemp -d)" DESIGN_URL=http://localhost:4358 \
+  node benchmarks/scripts/frontend-qa.mjs
+```

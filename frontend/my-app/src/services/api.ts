@@ -144,7 +144,9 @@ async function request<T>(
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new ApiError(errorData.message || `API error: ${res.status}`, res.status);
+    const message = typeof errorData.message === "string" ? errorData.message.trim() : "";
+    const generic = /^(?:internal server error|server error)$/i.test(message);
+    throw new ApiError(message && !generic ? message : "Couldn’t complete that request. Try again in a moment.", res.status);
   }
 
   return res.json();

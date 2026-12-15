@@ -3,14 +3,16 @@
 #   benchmarks/lighthouse.sh <label> [outDir]       (outDir default: benchmarks/results/<label>/lighthouse)
 # Needs: the seeded bench API on :4000 (scripts/api.sh start), fixtures (k6/fixtures.json), Google Chrome, and
 # lighthouse available to `npx` WITHOUT downloading (we never install silently): `npm i -D lighthouse` in benchmarks/.
-# Env: LH_RUNS=3  FRONTEND_PORT=3000  API_URL=http://localhost:4000  CHROME_PATH=...  SKIP_BUILD=1
+# Env: LH_RUNS=3 FRONTEND_PORT=3000 API_URL=http://localhost:4000 CHROME_PATH=... SKIP_BUILD=1
+# FE_DIR overrides the frontend for comparisons. LH_LOCAL_FIXTURE=1 uses the bundled loopback fixture.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LABEL="${1:?usage: lighthouse.sh <label> [outDir]}"
 OUT="${2:-$HERE/results/$LABEL/lighthouse}"
 RUNS="${LH_RUNS:-3}"; PORT="${FRONTEND_PORT:-3000}"; API_URL="${API_URL:-http://localhost:4000}"
-FE="$HERE/../frontend/my-app"
+FE="${FE_DIR:-$HERE/../frontend/my-app}"
 mkdir -p "$OUT/reports"
+OUT="$(cd "$OUT" && pwd)"
 
 if ! (cd "$HERE" && npx --no-install lighthouse --version >/dev/null 2>&1); then
   echo "lighthouse is not installed. Install it locally first (it is not installed automatically):" >&2
@@ -27,8 +29,6 @@ if [ -z "${SKIP_BUILD:-}" ]; then
   (cd "$FE" && NEXT_PUBLIC_API_URL="$API_URL" npx next build) 2>&1 | tee "$OUT/next-build.log"
 fi
 
-node "$HERE/scripts/first-load-js.mjs" "$FE" "$OUT/first-load-js.json"
-
 # 2. serve it
 if lsof -ti "tcp:$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "Frontend port $PORT is already in use" >&2; exit 1
@@ -41,10 +41,21 @@ trap cleanup EXIT
 for _ in $(seq 1 60); do curl -sf "http://localhost:$PORT/" >/dev/null && break; sleep 1; done
 curl -sf "http://localhost:$PORT/" >/dev/null || { echo "next start did not come up; see $OUT/next-start.log" >&2; exit 1; }
 
-# 3. cookie of a seeded user (same JWT_SECRET as the API)
-USER_ID="$(python3 -c "import json;print(json.load(open('$HERE/k6/fixtures.json'))['rankUsers'][0])")"
-TOKEN="$(cd "$HERE" && JWT_SECRET="${JWT_SECRET:-bench-secret}" npx tsx scripts/jwt.ts "$USER_ID" 86400)"
-HEADERS="{\"Cookie\":\"token=$TOKEN\"}"
+node "$HERE/scripts/first-load-js.mjs" "$FE" "$OUT/first-load-js.json" "http://localhost:$PORT"
+
+# 3. Use either the local deterministic fixture or a seeded benchmark session.
+if [ "${LH_LOCAL_FIXTURE:-0}" = 1 ]; then
+  case "$API_URL" in
+    http://localhost:*|http://127.0.0.1:*) ;;
+    *) echo "The local fixture requires a loopback API URL." >&2; exit 1 ;;
+  esac
+  # The baseline tag checks for the presence of a session cookie in middleware.
+  HEADERS='{"x-upsprint-fixture":"benchmark","Cookie":"token=phase5-fixture"}'
+else
+  USER_ID="$(node -p 'require(process.argv[1]).rankUsers[0]' "$HERE/k6/fixtures.json")"
+  TOKEN="$(cd "$HERE" && JWT_SECRET="${JWT_SECRET:-bench-secret}" npx tsx scripts/jwt.ts "$USER_ID" 86400)"
+  HEADERS="{\"Cookie\":\"token=$TOKEN\"}"
+fi
 
 # 4. lighthouse x RUNS per page
 for page in home:/ leaderboard:/leaderboard profile:/profile; do
@@ -55,7 +66,16 @@ for page in home:/ leaderboard:/leaderboard profile:/profile; do
       --form-factor=mobile --screenEmulation.mobile --only-categories=performance,accessibility \
       --output=json --output-path="$OUT/reports/$name-$i.json" --quiet \
       --extra-headers="$HEADERS" \
-      --chrome-flags="--headless=new --no-sandbox") || echo "[lighthouse] $name run $i FAILED" >&2
+      --chrome-flags="--headless=new --no-sandbox")
+    node --input-type=module - "$OUT/reports/$name-$i.json" "http://localhost:$PORT$path" <<'JS'
+import fs from "node:fs";
+const [file, expected] = process.argv.slice(2);
+const report = JSON.parse(fs.readFileSync(file, "utf8"));
+const final = report.finalDisplayedUrl ?? report.finalUrl;
+if (final !== expected || report.runtimeError || !report.categories.performance || !report.categories.accessibility) {
+  throw new Error(`Invalid Lighthouse run: expected ${expected}, measured ${final}`);
+}
+JS
   done
 done
 
