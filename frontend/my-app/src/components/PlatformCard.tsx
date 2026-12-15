@@ -33,7 +33,7 @@ export default function PlatformCard({ platform, account, onConnect, onDisconnec
           )}
           <div className="flex-1">{ownership}</div>
           <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-line pt-3">
-            <Button variant="outline" size="sm" aria-label={`Change ${label} handle`} onClick={onChangeHandle}>Change handle</Button>
+            <Button variant="outline" size="sm" aria-label={`Change handle on ${label}`} onClick={onChangeHandle}>Change handle</Button>
             <ConfirmAction trigger={<Button variant="ghost" size="sm" className="text-danger" aria-label={`Disconnect ${label}`}>Disconnect</Button>}
               title={`Disconnect ${label}?`}
               description={`UpSprint will stop syncing @${account.username}. This account’s activity and ranking data will be removed from your profile.`}
@@ -43,7 +43,7 @@ export default function PlatformCard({ platform, account, onConnect, onDisconnec
       ) : (
         <div className="mt-3 flex flex-1 flex-col items-start gap-3">
           <p className="text-sm text-muted">No handle connected.</p>
-          <Button variant="outline" size="sm" className="mt-auto" aria-label={`Connect ${label}`} onClick={onConnect}><Plus /> Connect handle</Button>
+          <Button variant="outline" size="sm" className="mt-auto" aria-label={`Connect handle on ${label}`} onClick={onConnect}><Plus /> Connect handle</Button>
         </div>
       )}
     </article>

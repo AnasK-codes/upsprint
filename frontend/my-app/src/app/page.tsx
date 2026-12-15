@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { ArrowUpRight, Check, CheckCircle2 } from "lucide-react";
 import { AppBackground } from "@/components/AppBackground";
 import { CollegeInterest } from "@/components/marketing/CollegeInterest";
-import { FeatureAccent, HeroEmphasis } from "@/components/marketing/HeroEffects";
+import { HeroEmphasis } from "@/components/marketing/HeroEffects";
+import { HoverComet } from "@/components/HoverComet";
 import { LiveRanks } from "@/components/marketing/LiveRanks";
 import { MarketingActions } from "@/components/marketing/MarketingActions";
 import { MarketingFaq } from "@/components/marketing/MarketingFaq";
@@ -28,10 +29,10 @@ const heading = "text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
 const platforms = ["LeetCode", "Codeforces", "CodeChef"] as const;
 const numbers = new Intl.NumberFormat("en");
 
-async function publicData<T>(path: string) {
+async function publicData<T>(path: string, timeout = 1_500) {
   try {
     const api = process.env.INTERNAL_API_URL || API_BASE;
-    const response = await fetch(`${api}${path}`, { next: { revalidate: 120 }, signal: AbortSignal.timeout(1_500) });
+    const response = await fetch(`${api}${path}`, { next: { revalidate: 120 }, signal: AbortSignal.timeout(timeout) });
     if (response.ok) return await response.json() as T;
   } catch {
     // The landing page remains available while the API starts or refreshes.
@@ -39,7 +40,7 @@ async function publicData<T>(path: string) {
 }
 
 async function StatsBar() {
-  const counts = await publicData<PublicStats>("/stats/public");
+  const counts = await publicData<PublicStats>("/stats/public", 400);
   if (!counts) return null;
   const metrics = [
     { label: "Coders with verified handles", value: counts.users, minimum: 100 },
@@ -72,7 +73,7 @@ function HeroPreview() {
     { rank: 3, name: "Study partner", streak: "5 days", score: 705 },
   ];
   return (
-    <figure className="marketing-preview m-0 w-full min-w-0 overflow-hidden rounded-panel border border-line bg-surface">
+    <figure className="m-0 w-full min-w-0 overflow-hidden rounded-panel border border-line bg-surface">
       <figcaption className="flex items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
         <div>
           <p className="font-semibold text-ink">Group leaderboard</p>
@@ -140,6 +141,8 @@ async function LeaderboardPreview() {
 
 export default async function Home() {
   await connection();
+  // Resolve the proof bar before the first paint so its presence cannot shift the next section.
+  const statsBar = await StatsBar();
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -169,7 +172,7 @@ export default async function Home() {
         </section>
       </AppBackground>
 
-      <Suspense fallback={null}><StatsBar /></Suspense>
+      {statsBar}
 
       <section aria-labelledby="overview" className={`${shell} grid gap-6 py-16 md:grid-cols-[1fr_0.76fr] md:items-center md:gap-14 md:py-24`}>
         <div>
@@ -213,7 +216,7 @@ export default async function Home() {
                 </ul>
               </article>
             );
-            return index === 0 ? <FeatureAccent key={title}>{content}</FeatureAccent> : <div key={title}>{content}</div>;
+            return index === 0 ? <HoverComet key={title}>{content}</HoverComet> : <div key={title}>{content}</div>;
           })}
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4 text-sm">

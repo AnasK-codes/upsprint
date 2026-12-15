@@ -1,8 +1,10 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 export default function Loading() {
   return (
-    <div className="flex flex-col items-center justify-center py-20 space-y-4">
-      <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
-      <p className="text-sm font-medium text-muted">Loading data...</p>
+    <div role="status" className="mx-auto grid max-w-6xl gap-3 px-gutter py-8 sm:px-6">
+      <p className="text-sm font-medium text-muted">Loading rankings…</p>
+      {[1, 2, 3].map((row) => <Skeleton key={row} className="h-12 rounded-control" />)}
     </div>
   );
 }

@@ -60,7 +60,7 @@ export default function GroupManagementModal({ invite, onClose, onGroupJoined, o
                 <div className="grid gap-1.5"><Label htmlFor="group-name-input">Group name</Label><Input id="group-name-input" name="value" minLength={3} maxLength={50} required /></div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="group-description-input">Description (optional)</Label>
-                  <textarea id="group-description-input" name="description" maxLength={200} rows={3} className="w-full rounded-control border border-line bg-canvas p-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent" />
+                  <textarea id="group-description-input" name="description" maxLength={200} rows={3} className="w-full rounded-control border border-control-line bg-canvas p-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent" />
                 </div>
               </fieldset>
               <DialogFooter className="mt-4"><Button type="submit" disabled={loading}>{loading ? "Creating…" : "Create group"}</Button></DialogFooter>

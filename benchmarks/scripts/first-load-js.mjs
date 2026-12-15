@@ -1,27 +1,44 @@
-// First-load JS per route from a production build: every <script src> in the prerendered HTML, sized from .next/static.
-// (Next 16's `next build` no longer prints a "First Load JS" column.) Usage: node scripts/first-load-js.mjs <frontendDir> <out.json>
-// Counts scripts the HTML references up front; chunks loaded later via dynamic import are not included.
+// Size scripts referenced by production HTML. Request dynamic routes from the running production server.
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 
-const [fe, out] = process.argv.slice(2);
+const [fe, out, origin] = process.argv.slice(2);
 const next = path.join(fe, ".next");
-const routes = { "/": "index.html", "/leaderboard": "leaderboard.html", "/profile": "profile.html" };
+const manifest = JSON.parse(fs.readFileSync(path.join(next, "server/app-paths-manifest.json"), "utf8"));
+const routes = Object.keys(manifest)
+  .filter((entry) => entry.endsWith("/page") && !entry.startsWith("/_"))
+  .map((entry) => entry.slice(0, -5).replace("[id]", "1") || "/");
 const res = {};
-for (const [route, file] of Object.entries(routes)) {
-  const p = path.join(next, "server/app", file);
-  if (!fs.existsSync(p)) { res[route] = null; continue; }
-  const html = fs.readFileSync(p, "utf8");
-  const srcs = [...new Set([...html.matchAll(/<script[^>]+src="(\/_next\/[^"?]+)/g)].map((m) => m[1]))];
-  let raw = 0, gz = 0, missing = 0;
-  for (const s of srcs) {
-    const f = path.join(next, s.replace(/^\/_next\//, ""));
-    if (!fs.existsSync(f)) { missing++; continue; }
-    const buf = fs.readFileSync(f);
-    raw += buf.length; gz += zlib.gzipSync(buf).length;
+
+for (const route of routes.sort()) {
+  const p = path.join(next, "server/app", route === "/" ? "index.html" : route.slice(1) + ".html");
+  let html;
+  if (fs.existsSync(p)) {
+    html = fs.readFileSync(p, "utf8");
+  } else if (origin) {
+    const response = await fetch(new URL(route, origin), { redirect: "manual" });
+    if (response.ok) html = await response.text();
   }
-  res[route] = { scripts: srcs.length, missingFiles: missing, rawKB: +(raw / 1024).toFixed(1), gzipKB: +(gz / 1024).toFixed(1) };
+  if (!html) {
+    res[route] = null;
+    continue;
+  }
+  const scripts = [...new Set([...html.matchAll(/<script[^>]+src="(\/_next\/[^"?]+)/g)].map((match) => match[1]))];
+  let raw = 0;
+  let gzip = 0;
+  let missing = 0;
+  for (const src of scripts) {
+    const file = path.join(next, src.replace(/^\/_next\//, ""));
+    if (!fs.existsSync(file)) {
+      missing++;
+      continue;
+    }
+    const buffer = fs.readFileSync(file);
+    raw += buffer.length;
+    gzip += zlib.gzipSync(buffer).length;
+  }
+  res[route] = { scripts: scripts.length, missingFiles: missing, rawKB: +(raw / 1024).toFixed(1), gzipKB: +(gzip / 1024).toFixed(1) };
 }
 fs.writeFileSync(out, JSON.stringify(res, null, 2));
 console.log("[first-load-js]", JSON.stringify(res));

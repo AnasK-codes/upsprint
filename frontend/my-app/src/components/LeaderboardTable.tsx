@@ -23,7 +23,7 @@ export function LeaderboardPodium({ rows, metric, label }: { rows: LeaderboardEn
                   {entry.rank === 1 && <Crown size={15} aria-hidden="true" />}<span>#{entry.rank}</span>
                 </span>
                 <span className="flex min-w-0 items-center gap-2 sm:flex-col">
-                  <CoderAvatar name={name} url={entry.user.avatarUrl} className="size-8 sm:size-11" />
+                  <CoderAvatar name={name} url={entry.user.avatarUrl} size={44} className="size-8 sm:size-11" />
                   <span className="truncate font-semibold text-ink sm:max-w-full">{name}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-sm font-medium tabular-nums text-ink" title={label}>

@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ToastProvider>
           <AuthProvider>
             <Navbar />
-            <main id="main-content" className="w-full flex-1">{children}</main>
+            <main id="main-content" tabIndex={-1} className="w-full flex-1 scroll-mt-20">{children}</main>
             <MarketingFooter />
           </AuthProvider>
         </ToastProvider>

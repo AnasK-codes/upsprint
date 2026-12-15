@@ -10,7 +10,7 @@ import { setTheme, useTheme, type Theme } from "@/hooks/useTheme";
 import type { UserProfile } from "@/services/api";
 import { cn } from "@/utils/cn";
 import { CommandPalette } from "./CommandPalette";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { CoderAvatar } from "./CoderAvatar";
 import { Button, buttonVariants } from "./ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import {
@@ -53,23 +53,12 @@ function ThemeMenu() {
   );
 }
 
-function AccountAvatar({ user }: { user: UserProfile }) {
-  const initials = (user.name || user.email).trim().split(/\s+/).slice(0, 2)
-    .map((part) => part[0]?.toUpperCase()).join("");
-  return (
-    <Avatar className="size-8">
-      {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
-      <AvatarFallback className="bg-accent-soft font-semibold text-accent">{initials || "U"}</AvatarFallback>
-    </Avatar>
-  );
-}
-
 function AccountMenu({ user, logout }: { user: UserProfile; logout: () => Promise<void> }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" aria-label="Account menu" className="gap-1.5 pr-2 pl-1">
-          <AccountAvatar user={user} />
+          <CoderAvatar name={user.name || user.email} url={user.avatarUrl} />
           <ChevronDown className="size-3 text-muted" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
@@ -113,7 +102,7 @@ export default function Navbar() {
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
           <CommandPalette signedIn={Boolean(user)} />
           <ThemeMenu />
-          <div className="hidden items-center gap-2 sm:flex" aria-busy={loading}>
+          <div className="hidden min-w-14 items-center justify-end gap-2 sm:flex" aria-busy={loading}>
             {user ? <AccountMenu user={user} logout={logout} /> : !loading && (
               <>
                 <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Sign in</Link>
@@ -129,7 +118,7 @@ export default function Navbar() {
               <DialogContent className="top-0 right-0 left-auto h-dvh max-h-dvh w-[min(22rem,calc(100vw-2rem))] max-w-none translate-x-0 translate-y-0 content-start gap-5 overflow-y-auto rounded-none border-y-0 border-r-0 border-line bg-surface px-5 py-6 pt-[max(1.5rem,env(safe-area-inset-top))]">
                 <DialogTitle>{user ? "Your workspace" : "UpSprint"}</DialogTitle>
                 <DialogDescription className="sr-only">Navigate UpSprint.</DialogDescription>
-                {user && <p className="flex min-w-0 items-center gap-3 text-sm text-ink"><AccountAvatar user={user} /><span className="truncate">{user.name || user.email}</span></p>}
+                {user && <p className="flex min-w-0 items-center gap-3 text-sm text-ink"><CoderAvatar name={user.name || user.email} url={user.avatarUrl} /><span className="truncate">{user.name || user.email}</span></p>}
                 <nav aria-label="Mobile navigation" className="grid gap-1">
                   {drawerLinks.map(({ href, text }) => (
                     <DialogClose key={href} asChild>

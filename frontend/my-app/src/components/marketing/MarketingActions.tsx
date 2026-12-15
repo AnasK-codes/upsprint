@@ -11,7 +11,7 @@ export function MarketingActions({ showLeaderboard = false, final = false }: { s
   const { isAuthenticated } = useAuth();
   const className = cn(buttonVariants(), "min-h-11", final && "bg-white text-[#1e3a8a] hover:bg-blue-50");
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className={cn("flex flex-wrap items-center gap-3", showLeaderboard && "max-sm:flex-col max-sm:items-start md:max-lg:flex-col md:max-lg:items-start")}>
       {isAuthenticated ? (
         <Link href="/profile" className={className}>Open your profile <ArrowRight aria-hidden /></Link>
       ) : (

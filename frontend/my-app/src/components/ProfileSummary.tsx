@@ -19,7 +19,7 @@ export function ProfileIdentity({ name, avatarUrl, batch, branch, accounts, emai
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <CoderAvatar name={name} url={avatarUrl} className="size-16 sm:size-20 [&_[data-slot=avatar-fallback]]:bg-accent-soft [&_[data-slot=avatar-fallback]]:text-xl [&_[data-slot=avatar-fallback]]:text-accent" />
+        <CoderAvatar name={name} url={avatarUrl} size={80} className="size-16 sm:size-20 [&_[data-slot=avatar-fallback]]:bg-accent-soft [&_[data-slot=avatar-fallback]]:text-xl [&_[data-slot=avatar-fallback]]:text-accent" />
         {action}
       </div>
       <h1 className="mt-4 break-words text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{name}</h1>

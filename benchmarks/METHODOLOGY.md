@@ -92,7 +92,7 @@ Recorded for the harness validation run (not a benchmark result):
 | M12 | `pg_total_relation_size` per table, rows/account/month. | `scripts/table-sizes.ts` |
 | M13 | `ps` RSS sampled at 1 Hz; follows API restarts via the pidfile. | `scripts/rss-sampler.sh` |
 | M15 | List all pages of `/leaderboard`, then compare each listed user's position to `/leaderboard/user/:id`. | `scripts/rank-consistency.ts` |
-| M18 | `lighthouse.sh`: production build, Lighthouse mobile preset x3 per page, median per metric; first-load JS from the prerendered HTML (Next 16's `next build` prints no sizes). | `lighthouse.sh`, `scripts/lh-summary.mjs`, `scripts/first-load-js.mjs` |
+| M18 | `lighthouse.sh`: production build, Lighthouse mobile preset x3 per page, median per metric; first-load JS from production HTML (saved HTML for static routes, served HTML for dynamic routes). | `lighthouse.sh`, `scripts/lh-summary.mjs`, `scripts/first-load-js.mjs` |
 
 ### Reading the k6 numbers
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState, useRef, memo, useCallback } from "react";
+import { useEffect, useEffectEvent, useState, useRef, memo, useCallback, type FocusEvent } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
@@ -77,6 +77,7 @@ export default function LeaderboardPage() {
   const handledJump = useRef<typeof jumpTarget>(undefined);
   const [rankChanges, setRankChanges] = useState<{ scope: string; changes: Map<number, RankChange> }>();
   const groupButton = useRef<HTMLButtonElement>(null);
+  const rankActions = useRef<HTMLDivElement>(null);
   const pageSize = 20;
   const platform = filters.platform.toLowerCase();
   const family = activeTab === "groups" ? selectedGroupId && userId ? `group:${selectedGroupId}` : null
@@ -228,6 +229,17 @@ export default function LeaderboardPage() {
     link.scrollIntoView({ block: "center" });
   }, [jumpTarget, scope, page, result.isPlaceholderData, result.isFetching, myRow]);
 
+  function keepRankFocusVisible(event: FocusEvent<HTMLElement>) {
+    const link = event.target;
+    if (!(link instanceof HTMLAnchorElement) || !link.id.startsWith("board-coder-")) return;
+    const bounds = link.getBoundingClientRect();
+    const headerBottom = document.querySelector("body > header")?.getBoundingClientRect().bottom ?? 0;
+    const actionsTop = rankActions.current?.getBoundingClientRect().top ?? window.innerHeight;
+    if (bounds.top < headerBottom + 6 || bounds.bottom > Math.min(actionsTop, window.innerHeight) - 6) {
+      link.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    }
+  }
+
   function changePage(value: number) {
     setJumpTarget(undefined);
     setPage(value);
@@ -323,7 +335,7 @@ export default function LeaderboardPage() {
             )}
 
             {hasBoard && (
-              <section aria-label="Rankings" aria-busy={loading || result.isPlaceholderData} className="grid min-w-0 gap-5">
+              <section aria-label="Rankings" onFocusCapture={keepRankFocusVisible} aria-busy={loading || result.isPlaceholderData} className="grid min-w-0 gap-5">
                 {error ? (
                   <div role="alert" className="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surface p-4 text-sm text-danger">
                     {error} <Button variant="outline" onClick={() => void result.refetch()}>Retry</Button>
@@ -341,7 +353,7 @@ export default function LeaderboardPage() {
                     </nav>
                   </>
                 )}
-                {userId && <div className="sticky bottom-0 z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-t-panel border border-line bg-surface px-3 py-2.5 sm:bottom-2 sm:rounded-panel sm:px-5">
+                {userId && <div ref={rankActions} className="sticky bottom-0 z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-t-panel border border-line bg-surface px-3 py-2.5 sm:bottom-2 sm:rounded-panel sm:px-5">
                   <span className="text-sm text-muted">{myRow ? <><strong className="tabular-nums text-ink">#{myRow.rank}</strong> Your rank on this board</> : "Your position"}</span>
                   <Button size="sm" variant="outline" disabled={jumping || loading} onClick={() => void jumpToMyRank()}>
                     <ArrowDownToLine /> {jumping ? "Finding your rank…" : "Jump to my rank"}
@@ -380,7 +392,7 @@ const FilterDropdown = memo(function FilterDropdown({
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={`${label}: ${value}`} className={cn("rounded-full border border-line", value === "All" ? "bg-surface" : "border-accent bg-accent-soft text-accent")}>
+      <SelectTrigger aria-label={`${label}: ${value}`} className={cn("rounded-full border border-control-line", value === "All" ? "bg-surface" : "border-accent bg-accent-soft text-accent")}>
         <span>{label}: {value}</span>
       </SelectTrigger>
       <SelectContent className="max-h-[min(20rem,70dvh)]">

@@ -1,0 +1,56 @@
+{
+  "/": {
+    "scripts": 17,
+    "missingFiles": 0,
+    "rawKB": 776.6,
+    "gzipKB": 243
+  },
+  "/design": {
+    "scripts": 9,
+    "missingFiles": 0,
+    "rawKB": 542.4,
+    "gzipKB": 165.6
+  },
+  "/leaderboard": {
+    "scripts": 20,
+    "missingFiles": 0,
+    "rawKB": 850.1,
+    "gzipKB": 266.3
+  },
+  "/login": {
+    "scripts": 17,
+    "missingFiles": 0,
+    "rawKB": 767.9,
+    "gzipKB": 240.2
+  },
+  "/oauth-success": {
+    "scripts": 17,
+    "missingFiles": 0,
+    "rawKB": 760.3,
+    "gzipKB": 237.4
+  },
+  "/onboarding": {
+    "scripts": 17,
+    "missingFiles": 0,
+    "rawKB": 785.3,
+    "gzipKB": 244.8
+  },
+  "/profile": {
+    "scripts": 17,
+    "missingFiles": 0,
+    "rawKB": 790.9,
+    "gzipKB": 246.2
+  },
+  "/signup": {
+    "scripts": 17,
+    "missingFiles": 0,
+    "rawKB": 767.9,
+    "gzipKB": 240.2
+  },
+  "/user/1": {
+    "scripts": 17,
+    "missingFiles": 0,
+    "rawKB": 770.8,
+    "gzipKB": 240.6
+  }
+}

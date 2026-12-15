@@ -15,7 +15,7 @@ const platforms = [
   { id: "codechef", label: "CodeChef" },
 ];
 
-const selectClass = "h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const selectClass = "h-10 w-full rounded-control border border-control-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function SyncProgress({ account }: { account: LinkedAccount }) {
   const [result, setResult] = useState<LinkedAccount>();

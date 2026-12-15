@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useReducedMotion } from "framer-motion";
 import { Edit2 } from "lucide-react";
 import { ProfileIdentity, ProfileRank } from "@/components/ProfileSummary";
 import { Button } from "@/components/ui/button";
-import { CometCard } from "@/components/ui/comet-card";
+import { HoverComet } from "@/components/HoverComet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +15,6 @@ export default function ProfileCard({ user, stats, onUpdate }: {
   stats?: { rank: number; score: number; streak: number };
   onUpdate: (data: Partial<UserProfile>) => Promise<void>;
 }) {
-  const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +68,7 @@ export default function ProfileCard({ user, stats, onUpdate }: {
           </form>
         </DialogContent>
       </Dialog>
-      {stats?.rank && !reducedMotion ? <CometCard rotateDepth={3} translateDepth={3}>{rank}</CometCard> : rank}
+      {stats?.rank ? <HoverComet depth={3}>{rank}</HoverComet> : rank}
     </div>
   );
 }

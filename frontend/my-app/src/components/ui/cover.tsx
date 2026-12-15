@@ -3,7 +3,9 @@ import React, { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRef } from "react";
 import { cn } from "@/utils/cn";
-import { SparklesCore } from "@/components/ui/sparkles";
+import dynamic from "next/dynamic";
+
+const SparklesCore = dynamic(() => import("@/components/ui/sparkles").then((module) => module.SparklesCore));
 
 export const Cover = ({
   children,
@@ -14,38 +16,26 @@ export const Cover = ({
 }) => {
   const [hovered, setHovered] = useState(false);
 
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLSpanElement>(null);
 
   const [containerWidth, setContainerWidth] = useState(0);
   const [beamPositions, setBeamPositions] = useState<number[]>([]);
 
   useEffect(() => {
-    if (ref.current) {
-      setContainerWidth(ref.current?.clientWidth ?? 0);
-
-      const height = ref.current?.clientHeight ?? 0;
-      const numberOfBeams = Math.floor(height / 10); // Adjust the divisor to control the spacing
-      const positions = Array.from(
-        { length: numberOfBeams },
-        (_, i) => (i + 1) * (height / (numberOfBeams + 1)),
-      );
-      setBeamPositions(positions);
-    }
-  }, [ref.current]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (ref.current) {
-        setContainerWidth(ref.current?.clientWidth ?? 0);
-      }
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const count = Math.floor(height / 10);
+      setContainerWidth(width);
+      setBeamPositions(Array.from({ length: count }, (_, i) => (i + 1) * height / (count + 1)));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
   return (
-    <div
+    <span
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       ref={ref}
@@ -53,7 +43,7 @@ export const Cover = ({
     >
       <AnimatePresence>
         {hovered && (
-          <motion.div
+          <motion.span
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -62,9 +52,9 @@ export const Cover = ({
                 duration: 0.2,
               },
             }}
-            className="h-full w-full overflow-hidden absolute inset-0"
+            className="pointer-events-none absolute inset-0 block h-full w-full overflow-hidden"
           >
-            <motion.div
+            <motion.span
               animate={{
                 translateX: ["-50%", "0%"],
               }}
@@ -93,16 +83,16 @@ export const Cover = ({
                 className="w-full h-full"
                 particleColor="#FFFFFF"
               />
-            </motion.div>
-          </motion.div>
+            </motion.span>
+          </motion.span>
         )}
       </AnimatePresence>
       {beamPositions.map((position, index) => (
         <Beam
           key={index}
           hovered={hovered}
-          duration={Math.random() * 2 + 1}
-          delay={Math.random() * 2 + 1}
+          duration={1.25 + (index % 4) * 0.4}
+          delay={0.3 + (index % 5) * 0.15}
           width={containerWidth}
           style={{
             top: `${position}px`,
@@ -152,7 +142,7 @@ export const Cover = ({
       <CircleIcon className="absolute -bottom-[2px] -right-[2px]" delay={0.4} />
       <CircleIcon className="absolute -left-[2px] -top-[2px]" delay={0.8} />
       <CircleIcon className="absolute -bottom-[2px] -left-[2px]" delay={1.6} />
-    </div>
+    </span>
   );
 };
 
@@ -208,8 +198,8 @@ export const Beam = ({
             duration: hovered ? 0.5 : (duration ?? 2),
             ease: "linear",
             repeat: Infinity,
-            delay: hovered ? Math.random() * (1 - 0.2) + 0.2 : 0,
-            repeatDelay: hovered ? Math.random() * (2 - 1) + 1 : (delay ?? 1),
+            delay: hovered ? (delay ?? 0.2) : 0,
+            repeatDelay: delay ?? 1,
           }}
         >
           <stop stopColor="#2EB9DF" stopOpacity="0" />
@@ -229,11 +219,12 @@ export const CircleIcon = ({
   delay?: number;
 }) => {
   return (
-    <div
+    <span
+      style={{ animationDelay: delay === undefined ? undefined : `${delay}s` }}
       className={cn(
-        `pointer-events-none animate-pulse group-hover/cover:hidden group-hover/cover:opacity-100 group h-2 w-2 rounded-full bg-neutral-600 dark:bg-white opacity-20 group-hover/cover:bg-white`,
+        `pointer-events-none motion-safe:animate-pulse group-hover/cover:hidden group-hover/cover:opacity-100 group h-2 w-2 rounded-full bg-neutral-600 dark:bg-white opacity-20 group-hover/cover:bg-white`,
         className,
       )}
-    ></div>
+    />
   );
 };

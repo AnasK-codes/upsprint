@@ -180,7 +180,7 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
                   <div className="grid gap-1.5"><Label htmlFor="batch">Batch year (optional)</Label><Input id="batch" name="batch" defaultValue={profile.batch ?? ""} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="2027" /></div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="branch">Branch (optional)</Label>
-                    <select id="branch" name="branch" defaultValue={profile.branch ?? ""} className="h-10 rounded-control border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                    <select id="branch" name="branch" defaultValue={profile.branch ?? ""} className="h-10 rounded-control border border-control-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                       <option value="">Select a branch</option>
                       {branches.map((branch) => <option key={branch}>{branch}</option>)}
                     </select>
