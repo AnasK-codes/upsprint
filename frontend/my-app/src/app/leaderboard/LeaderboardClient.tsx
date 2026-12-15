@@ -1,29 +1,40 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState, memo, useCallback } from "react";
+import { useEffect, useEffectEvent, useState, useRef, memo, useCallback } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError, openLeaderboardStream, type GroupMetric, type Group } from "@/services/api";
-import LeaderboardTable from "@/components/LeaderboardTable";
-import Skeleton from "@/components/Skeleton";
+import LeaderboardTable, { BoardSkeleton, LeaderboardPodium } from "@/components/LeaderboardTable";
 import dynamic from "next/dynamic";
 
-const GroupManagementModal = dynamic(
-  () => import("@/components/GroupManagementModal"),
-);
-const GroupDetails = dynamic(() => import("@/components/GroupDetails"));
-import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Users } from "lucide-react";
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AppBackground } from "@/components/AppBackground";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { clearGroupInvite, rememberGroupInvite } from "@/utils/groupInvite";
+import { platformName } from "@/utils/platforms";
+import { cn } from "@/utils/cn";
+import type { BoardMetric, RankChange } from "@/components/LeaderboardRow";
 
 import {
   BOARD_FILTER_OPTIONS, leaderboardHref, readBoardFilters, readBoardTab, type BoardFilter, type BoardTab,
 } from "@/utils/leaderboardFilters";
+
+const GroupManagementModal = dynamic(() => import("@/components/GroupManagementModal"));
+const GroupDetails = dynamic(() => import("@/components/GroupDetails"));
+const boards: Record<BoardTab, string> = { global: "Global", leetcode: "LeetCode", daily: "Daily activity", groups: "Groups" };
+const groupMetrics: Record<GroupMetric, string> = {
+  score: "Global score", activity_today: "Activity (today)", activity_7d: "Activity (7 days)",
+  leetcode_streak: "Streak", total_solved: "Total solved", contest_rating: "Rating",
+};
+
+type RankingPage = Awaited<ReturnType<typeof api.getGroupLeaderboard>> & {
+  changes?: Map<number, RankChange>;
+};
 
 const { batch: BATCH_OPTIONS, branch: BRANCH_OPTIONS, platform: PLATFORM_OPTIONS } = BOARD_FILTER_OPTIONS;
 
@@ -33,10 +44,23 @@ export default function LeaderboardPage() {
 
   const activeTab = readBoardTab(searchParams);
 
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
+  const [preferredGroupId, setPreferredGroupId] = useState<number | null>(null);
   const [metric, setMetric] = useState<GroupMetric>("score");
 
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id;
+  const { info } = useToast();
+  const queryClient = useQueryClient();
+  const groupsKey = ["my-groups", userId];
+  const groupList = useQuery({
+    queryKey: groupsKey,
+    enabled: activeTab === "groups" && !!userId,
+    queryFn: () => api.getUserGroups(),
+  });
+  const groups = groupList.data ?? [];
+  const selectedGroup = groups.find(({ id }) => id === preferredGroupId) ?? groups[0];
+  const selectedGroupId = selectedGroup?.id;
+  const invite = searchParams.get("invite")?.trim().slice(0, 50) || null;
   const filters = readBoardFilters(searchParams);
   const pageKey = JSON.stringify([activeTab, filters, selectedGroupId, metric]);
   const [pageState, setPageState] = useState({ key: pageKey, value: 1 });
@@ -49,11 +73,11 @@ export default function LeaderboardPage() {
   }
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [jumping, setJumping] = useState(false);
+  const [jumpTarget, setJumpTarget] = useState<{ scope: string; page: number }>();
+  const handledJump = useRef<typeof jumpTarget>(undefined);
+  const [rankChanges, setRankChanges] = useState<{ scope: string; changes: Map<number, RankChange> }>();
+  const groupButton = useRef<HTMLButtonElement>(null);
   const pageSize = 20;
-  const { user } = useAuth();
-  const userId = user?.id;
-  const { info } = useToast();
-  const queryClient = useQueryClient();
   const platform = filters.platform.toLowerCase();
   const family = activeTab === "groups" ? selectedGroupId && userId ? `group:${selectedGroupId}` : null
     : activeTab === "daily" ? "streak"
@@ -66,36 +90,50 @@ export default function LeaderboardPage() {
       (filters.branch === "All" ? "" : `:branch:${filters.branch}`)
     : streamBoard;
   const scope = JSON.stringify([boardKey, activeTab, activeTab === "groups" ? [metric, userId] : null]);
+  const currentScope = useRef(scope);
+  useEffect(() => { currentScope.current = scope; }, [scope]);
 
-  const result = useQuery({
-    queryKey: ["leaderboard", scope, page],
+  const rankingKey = ["leaderboard", scope, page];
+  const result = useQuery<RankingPage>({
+    queryKey: rankingKey,
     enabled: Boolean(family),
-    queryFn: ({ signal }) => {
+    queryFn: async ({ signal }) => {
       if (activeTab === "daily") return api.getDailyActivityLeaderboard(page, pageSize, filters, signal);
       if (activeTab === "leetcode") return api.getLeetCodeLeaderboard(page, pageSize, filters, signal);
-      if (activeTab === "groups" && selectedGroupId) return api.getGroupLeaderboard(selectedGroupId, page, pageSize, metric, signal);
+      if (activeTab === "groups" && selectedGroupId) {
+        // Private streams expose refresh notices. Compare two reads of this same group, metric, and page.
+        const next = await api.getGroupLeaderboard(selectedGroupId, page, pageSize, metric, signal);
+        const previous = queryClient.getQueryData<RankingPage>(rankingKey);
+        const oldRanks = new Map(previous?.data.map(({ user, rank }) => [user.id, rank]));
+        const changes = new Map<number, RankChange>();
+        for (const { user, rank } of next.data) {
+          const before = oldRanks.get(user.id);
+          const last = previous?.changes?.get(user.id);
+          if (before !== undefined && before !== rank) changes.set(user.id, { before, after: rank });
+          else if (last?.after === rank) changes.set(user.id, last);
+        }
+        return { ...next, changes };
+      }
       return api.getLeaderboard(page, pageSize, filters, signal);
     },
     placeholderData: (previous, query) => query?.queryKey[1] === scope ? keepPreviousData(previous) : undefined,
   });
   const data = result.data?.data ?? [];
   const loading = result.isLoading;
-  const error = result.isError ? "Failed to refresh leaderboard data. Please try again later." : null;
+  const error = result.isError ? "Couldn’t load this leaderboard." : null;
+  const metricType: BoardMetric = activeTab === "groups" ? metric : activeTab === "daily" ? "streak" : "score";
+  const boardPlatform = activeTab === "leetcode" ? "leetcode" : platform === "all" || activeTab === "groups" ? undefined : platform;
+  const valueLabel = activeTab === "groups" ? groupMetrics[metric]
+    : activeTab === "daily" ? "Streak"
+      : boardPlatform ? `${platformName(boardPlatform)} rating` : "Score";
+  const displayedChanges = result.isPlaceholderData ? undefined
+    : activeTab === "groups" ? result.data?.changes
+      : rankChanges?.scope === scope ? rankChanges.changes : undefined;
+  const myRow = !result.isPlaceholderData ? data.find((row) => row.user.id === userId) : undefined;
 
   const updateFilters = useCallback((key: BoardFilter, value: string) => {
     router.replace(leaderboardHref(new URLSearchParams(searchParams), { [key]: value }), { scroll: false });
   }, [router, searchParams]);
-
-  useEffect(() => {
-    if (activeTab !== "groups" || !userId) return;
-    let cancelled = false;
-    api.getUserGroups().then((res) => {
-      if (cancelled) return;
-      setGroups(res);
-      setSelectedGroupId((current) => res.some((group) => group.id === current) ? current : res[0]?.id ?? null);
-    }).catch((error) => console.error("Failed to fetch groups", error));
-    return () => { cancelled = true; };
-  }, [activeTab, userId]);
 
   const considerOvertake = useEffectEvent((message: MessageEvent<string>) => {
     const event = JSON.parse(message.data) as {
@@ -104,7 +142,20 @@ export default function LeaderboardPage() {
       changes: Record<string, { before: number | null; after: number | null }>;
     };
     const change = boardKey ? event.changes[boardKey] : undefined;
-    const mine = result.isPlaceholderData ? undefined : data.find((row) => row.user.id === userId);
+    const mine = myRow;
+    if (change && change.before !== null && change.after !== null) {
+      const movement = { before: change.before, after: change.after };
+      setRankChanges((previous) => {
+        const changes = new Map(previous?.scope === scope ? previous.changes : undefined);
+        changes.delete(event.userId);
+        changes.set(event.userId, movement);
+        if (changes.size > 100) {
+          const oldest = changes.keys().next().value;
+          if (oldest !== undefined) changes.delete(oldest);
+        }
+        return { scope, changes };
+      });
+    }
     if (change && mine && userId !== event.userId && event.name &&
         change.before !== null && change.after !== null && change.before >= mine.rank && change.after < mine.rank) {
       info(`${event.name} just overtook you`);
@@ -126,7 +177,11 @@ export default function LeaderboardPage() {
       considerOvertake(message);
       queueRefresh();
     });
-    for (const event of ["ready", "refresh", "reset"]) stream.addEventListener(event, queueRefresh);
+    for (const event of ["ready", "refresh"]) stream.addEventListener(event, queueRefresh);
+    stream.addEventListener("reset", () => {
+      setRankChanges(undefined);
+      queueRefresh();
+    });
     stream.addEventListener("end", () => {
       stream.close();
       queueRefresh();
@@ -148,9 +203,14 @@ export default function LeaderboardPage() {
             platform: activeTab === "leetcode" ? "leetcode" : filters.platform,
             board: activeTab === "daily" ? "streak" : "score",
           });
-      if (rank.position) setPage(Math.ceil(rank.position / pageSize));
-      else info("You do not have a rank on this leaderboard yet.");
+      if (currentScope.current !== scope) return;
+      if (rank.position) {
+        const target = Math.ceil(rank.position / pageSize);
+        setJumpTarget({ scope, page: target });
+        setPage(target);
+      } else info("You do not have a rank on this leaderboard yet.");
     } catch (error) {
+      if (currentScope.current !== scope) return;
       info(error instanceof ApiError && error.status === 404
         ? "You do not have a rank on this leaderboard yet."
         : "Could not look up your rank. Try again.");
@@ -159,318 +219,151 @@ export default function LeaderboardPage() {
     }
   }
 
-  const handleNext = () => setPage((p) => p + 1);
-  const handlePrev = () => setPage((p) => Math.max(1, p - 1));
+  useEffect(() => {
+    if (handledJump.current === jumpTarget || jumpTarget?.scope !== scope || jumpTarget.page !== page || result.isPlaceholderData || result.isFetching || !myRow) return;
+    const link = document.getElementById(`board-coder-${myRow.user.id}`);
+    if (!link) return;
+    handledJump.current = jumpTarget;
+    link.focus({ preventScroll: true });
+    link.scrollIntoView({ block: "center" });
+  }, [jumpTarget, scope, page, result.isPlaceholderData, result.isFetching, myRow]);
 
-  function handleTabChange(tab: BoardTab) {
-    router.replace(leaderboardHref(new URLSearchParams(searchParams), { tab }), { scroll: false });
+  function changePage(value: number) {
+    setJumpTarget(undefined);
+    setPage(value);
   }
 
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <div className="bg-danger-soft text-danger px-6 py-4 rounded-lg shadow-sm border border-red-100 max-w-md">
-          <p className="font-semibold mb-1">Error Loading Data</p>
-          <p className="text-sm">{error}</p>
-          <button
-            onClick={() => void result.refetch()}
-            className="mt-4 text-xs font-semibold uppercase tracking-wide bg-surface border border-red-200 text-danger px-4 py-2 rounded hover:bg-danger-soft transition-colors"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
+  function closeGroupModal() {
+    setShowGroupModal(false);
+    if (!invite) return;
+    clearGroupInvite(invite);
+    const params = new URLSearchParams(searchParams);
+    params.delete("invite");
+    router.replace(leaderboardHref(params, { tab: "groups" }), { scroll: false });
   }
+
+  const hasBoard = activeTab !== "groups" || !!selectedGroup;
+  const description = activeTab === "groups" ? "Compare progress with your private study groups."
+    : activeTab === "daily" ? "See who has kept up their daily coding streak."
+      : "Compare verified coding performance across platforms.";
 
   return (
-    <AppBackground variant="app">
-      <div className="relative z-10 min-h-dvh px-4 pt-12 pb-12 sm:px-6">
-        <div className="max-w-5xl mx-auto space-y-8">
-          {/* Header Section */}
-          <div className="flex flex-col items-center text-center space-y-4 pt-4">
-            <motion.h1
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-4xl md:text-5xl font-extrabold tracking-tight text-ink flex items-center gap-3"
-            >
-              <span className="text-indigo-500">🔥</span> Leaderboard
-            </motion.h1>
+    <div className="bg-canvas px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
+      <div className="mx-auto grid max-w-6xl gap-5">
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Leaderboard</h1>
+          <p className="mt-1 text-sm text-muted">{description}</p>
+        </header>
 
-            <motion.p
-              key={activeTab}
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-muted max-w-lg text-lg"
-            >
-              {activeTab === "leetcode"
-                ? "Rankings based only on LeetCode performance."
-                : activeTab === "daily"
-                  ? "Users ranked by current daily streak."
-                  : activeTab === "groups"
-                    ? "Rankings within your private groups."
-                    : "See who's currently topping the charts across all platforms."}
-            </motion.p>
+        <Tabs value={activeTab} onValueChange={(value) => {
+          const params = new URLSearchParams(searchParams);
+          if (value !== "groups") params.delete("invite");
+          router.replace(leaderboardHref(params, { tab: value }), { scroll: false });
+        }}>
+          <TabsList aria-label="Leaderboard type" className="max-w-full flex-wrap">
+            {Object.entries(boards).map(([id, label]) => (
+              <TabsTrigger key={id} value={id} className="min-h-9">{label}</TabsTrigger>
+            ))}
+          </TabsList>
 
-            {/* Glassy Animated Tabs */}
-            <div className="flex p-1 bg-hover border border-line rounded-full relative mt-8 overflow-x-auto max-w-full">
-              {(["global", "leetcode", "daily", "groups"] as const).map(
-                (tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => handleTabChange(tab)}
-                    className={`relative px-6 py-2.5 text-sm font-medium rounded-full transition-colors z-10 ${
-                      activeTab === tab
-                        ? "text-ink"
-                        : "text-muted hover:text-ink"
-                    }`}
-                  >
-                    {activeTab === tab && (
-                      <motion.div
-                        layoutId="activeTab"
-                        className="absolute inset-0 bg-surface/80 shadow-sm border border-line/50 rounded-full"
-                        transition={{
-                          type: "spring",
-                          bounce: 0.2,
-                          duration: 0.6,
-                        }}
-                        style={{ zIndex: -1 }}
-                      />
-                    )}
-                    <span className="relative z-10 capitalize">
-                      {tab === "daily" ? "Daily Activity" : tab}
-                    </span>
-                  </button>
-                ),
-              )}
-            </div>
-
-            {/* Filters */}
-            {activeTab !== "groups" && (
-              <div className="flex flex-wrap items-center justify-center gap-4 mt-6">
-                <FilterDropdown
-                  label="Batch"
-                  options={BATCH_OPTIONS}
-                  value={filters.batch}
-                  onChange={(val) => updateFilters("batch", val)}
-                />
-                <FilterDropdown
-                  label="Branch"
-                  options={BRANCH_OPTIONS}
-                  value={filters.branch}
-                  onChange={(val) => updateFilters("branch", val)}
-                />
-                {activeTab !== "leetcode" && (
-                  <FilterDropdown
-                    label="Platform"
-                    options={PLATFORM_OPTIONS}
-                    value={filters.platform}
-                    onChange={(val) => updateFilters("platform", val)}
-                  />
-                )}
+          <TabsContent value={activeTab} className="mt-3 grid min-w-0 gap-5">
+            {activeTab !== "groups" ? (
+              <div role="group" aria-label="Leaderboard filters" className="flex flex-wrap gap-2">
+                <FilterDropdown label="Batch" options={BATCH_OPTIONS} value={filters.batch} onChange={(value) => updateFilters("batch", value)} />
+                <FilterDropdown label="Branch" options={BRANCH_OPTIONS} value={filters.branch} onChange={(value) => updateFilters("branch", value)} />
+                {activeTab !== "leetcode" && <FilterDropdown label="Platform" options={PLATFORM_OPTIONS} value={filters.platform} onChange={(value) => updateFilters("platform", value)} />}
               </div>
-            )}
-
-            {/* Group Selector & Actions */}
-            {activeTab === "groups" && (
-              <div className="flex flex-col items-center gap-6 mt-6 w-full max-w-md mx-auto">
-                {groups.length > 0 ? (
-                  <div className="relative w-full z-20">
-                    <GroupSelector
-                      groups={groups}
-                      selectedId={selectedGroupId}
-                      onSelect={(id) => {
-                        setSelectedGroupId(id);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <div className="bg-accent-soft rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
-                      <Users className="w-8 h-8 text-indigo-500" />
+            ) : (
+              <>
+                {authLoading || (userId && groupList.isLoading) ? <BoardSkeleton />
+                  : groupList.isError ? (
+                    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surface p-4 text-sm text-danger">
+                      Couldn’t load your groups. <Button variant="outline" onClick={() => void groupList.refetch()}>Retry</Button>
                     </div>
-                    <h3 className="text-lg font-semibold text-ink">
-                      No Groups Yet
-                    </h3>
-                    <p className="text-muted max-w-xs mx-auto mt-1 mb-6">
-                      Join a group to compete with friends or create your own
-                      private leaderboard.
-                    </p>
-                  </div>
-                )}
-
-                {user ? (
-                  <Button onClick={() => setShowGroupModal(true)}>
-                    <Plus aria-hidden />
-                    {groups.length > 0 ? "New / Join Group" : "Create or Join Group"}
-                  </Button>
-                ) : <Link href="/login" className={buttonVariants()}>Sign in to join a group</Link>}
-              </div>
-            )}
-          </div>
-
-          {/* Group Details View */}
-          {activeTab === "groups" && selectedGroupId && (
-            <div className="max-w-4xl mx-auto">
-              {groups.find((g) => g.id === selectedGroupId) && (
-                <GroupDetails
-                  group={groups.find((g) => g.id === selectedGroupId)!}
-                  onLeave={() => {
-                    const updatedGroups = groups.filter(
-                      (g) => g.id !== selectedGroupId,
-                    );
-                    setGroups(updatedGroups);
-                    setPage(1);
-                    setSelectedGroupId(
-                      updatedGroups.length > 0 ? updatedGroups[0].id : null,
-                    );
-                  }}
-                />
-              )}
-
-              {/* Metric Selector - Bento Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
-                {([
-                  { id: "score", label: "Global Score" },
-                  { id: "activity_today", label: "Activity (Today)" },
-                  { id: "activity_7d", label: "Activity (7d)" },
-                  { id: "leetcode_streak", label: "Streak" },
-                  { id: "total_solved", label: "Total Solved" },
-                  { id: "contest_rating", label: "Rating" },
-                ] satisfies { id: GroupMetric; label: string }[]).map((m) => {
-                  const isActive = metric === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      onClick={() => { setMetric(m.id); setPage(1); }}
-                      className={`relative flex items-center justify-center px-4 py-4 rounded-2xl text-sm font-bold transition-all duration-300 outline-none group overflow-hidden ${
-                        isActive
-                          ? "text-accent shadow-lg shadow-indigo-500/10 scale-[1.02] ring-1 ring-indigo-500/20"
-                          : "text-muted hover:text-ink hover:bg-surface/40"
-                      }`}
-                    >
-                      {isActive ? (
-                        <motion.div
-                          layoutId="activeMetric"
-                          className="absolute inset-0 bg-surface/80 backdrop-blur-xl rounded-2xl"
-                          transition={{
-                            type: "spring",
-                            bounce: 0.2,
-                            duration: 0.6,
-                          }}
-                          style={{ zIndex: 0 }}
-                        />
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      {selectedGroup ? (
+                        <GroupSelector groups={groups} selectedId={selectedGroup.id} onSelect={(id) => {
+                          setPreferredGroupId(id);
+                          changePage(1);
+                        }} />
                       ) : (
-                        <div className="absolute inset-0 bg-surface border border-line rounded-2xl transition-colors group-hover:bg-surface/40" />
+                        <Empty className="w-full border border-line bg-surface">
+                          <EmptyHeader>
+                            <EmptyTitle>{invite ? "You have a group invite" : user ? "No groups yet" : "Private group rankings"}</EmptyTitle>
+                            <EmptyDescription>{invite ? "Sign in or confirm the invite to join this study group." : "Join with an invite code or create a group for your study circle."}</EmptyDescription>
+                          </EmptyHeader>
+                          <EmptyContent>
+                            {user ? <Button ref={groupButton} onClick={() => setShowGroupModal(true)}><Plus /> Create or join a group</Button>
+                              : <Button asChild><Link href="/login" onClick={() => { if (invite) rememberGroupInvite(invite); }}>Sign in to join a group</Link></Button>}
+                          </EmptyContent>
+                        </Empty>
                       )}
-
-                      <span className="relative z-10 flex items-center gap-2">
-                        {m.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="space-y-4">
-              <div className="h-12 bg-surface/50 rounded-lg w-full animate-pulse" />
-              {[...Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-16 w-full bg-surface/40" />
-              ))}
-            </div>
-          ) : (
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3 }}
-              className="space-y-4"
-            >
-              {(activeTab !== "groups" ||
-                (activeTab === "groups" && selectedGroupId)) && (
-                <>
-                  <LeaderboardTable
-                    rows={data}
-                    viewerId={userId}
-                    key={scope}
-                    type={
-                      activeTab === "groups"
-                        ? metric
-                        : activeTab === "daily"
-                          ? "streak"
-                          : "score"
-                    }
-                    headerLabel={
-                      activeTab === "leetcode"
-                        ? "LeetCode Rating"
-                        : filters.platform === "LeetCode"
-                          ? "LeetCode Rating"
-                          : filters.platform === "Codeforces"
-                            ? "Codeforces Rating"
-                            : filters.platform === "CodeChef"
-                              ? "CodeChef Rating"
-                              : undefined
-                    }
-                  />
-
-                  {userId && (
-                    <button
-                      type="button"
-                      onClick={() => void jumpToMyRank()}
-                      disabled={jumping}
-                      className="rounded-xl border border-indigo-200 bg-surface px-4 py-2 text-sm font-semibold text-accent disabled:opacity-50"
-                    >
-                      {jumping ? "Finding your rank…" : "Jump to my rank"}
-                    </button>
+                      {user && selectedGroup && <Button variant="outline" ref={groupButton} onClick={() => setShowGroupModal(true)}><Plus /> Create or join a group</Button>}
+                    </div>
                   )}
-                  <div className="flex items-center justify-between pt-4 border-t border-line/50">
-                    <button
-                      onClick={handlePrev}
-                      disabled={page === 1}
-                      className="px-4 py-2 text-sm font-medium text-ink bg-surface/50 border border-line/60 rounded-xl hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
-                    >
-                      &larr; Previous
-                    </button>
-                    <span className="text-sm text-muted">
-                      Page{" "}
-                      <span className="font-medium text-ink">{page}</span>
-                    </span>
-                    <button
-                      onClick={handleNext}
-                      disabled={result.isPlaceholderData || !result.data?.nextCursor}
-                      className="px-4 py-2 text-sm font-medium text-ink bg-surface/50 border border-line/60 rounded-xl hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
-                    >
-                      Next &rarr;
-                    </button>
-                  </div>
-                </>
-              )}
-            </motion.div>
-          )}
-        </div>
+                {selectedGroup && (
+                  <>
+                    <GroupDetails key={selectedGroup.id} group={selectedGroup} viewerId={userId} onRestoreFocus={() => groupButton.current?.focus()}
+                      onLeave={() => {
+                        queryClient.setQueryData<Group[]>(groupsKey, (current) => current?.filter(({ id }) => id !== selectedGroup.id));
+                        setPreferredGroupId(null);
+                        changePage(1);
+                      }} />
+                    <div role="group" aria-label="Group ranking metric" className="flex flex-wrap gap-2">
+                      {Object.entries(groupMetrics).map(([id, label]) => (
+                        <Button key={id} size="sm" variant="outline" aria-pressed={id === metric}
+                          className={cn("rounded-full", id === metric && "border-accent bg-accent-soft text-accent hover:bg-accent-soft")}
+                          onClick={() => { setMetric(id as GroupMetric); changePage(1); }}>{label}</Button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
 
-        <AnimatePresence>
-          {showGroupModal && (
-            <GroupManagementModal
-              onClose={() => setShowGroupModal(false)}
-              onGroupJoined={() => {
-                api.getUserGroups().then((res) => {
-                  setGroups(res);
-                  setPage(1);
-                  if (res.length > 0) {
-                    setSelectedGroupId(res[res.length - 1].id);
-                  }
-                });
-              }}
-            />
-          )}
-        </AnimatePresence>
+            {hasBoard && (
+              <section aria-label="Rankings" aria-busy={loading || result.isPlaceholderData} className="grid min-w-0 gap-5">
+                {error ? (
+                  <div role="alert" className="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surface p-4 text-sm text-danger">
+                    {error} <Button variant="outline" onClick={() => void result.refetch()}>Retry</Button>
+                  </div>
+                ) : loading ? <BoardSkeleton /> : (
+                  <>
+                    {page === 1 && !result.isPlaceholderData && <LeaderboardPodium rows={data} metric={metricType} label={valueLabel} />}
+                    <LeaderboardTable rows={data} metric={metricType} label={valueLabel}
+                      viewerId={userId} platform={boardPlatform}
+                      changes={displayedChanges} />
+                    <nav aria-label="Leaderboard pages" className="flex items-center justify-between gap-2">
+                      <Button variant="outline" size="sm" disabled={page === 1} onClick={() => changePage(page - 1)}><ArrowLeft /> Previous</Button>
+                      <span className="text-sm tabular-nums text-muted">Page {page}</span>
+                      <Button variant="outline" size="sm" disabled={result.isPlaceholderData || !result.data?.nextCursor} onClick={() => changePage(page + 1)}>Next <ArrowRight /></Button>
+                    </nav>
+                  </>
+                )}
+                {userId && <div className="sticky bottom-0 z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-t-panel border border-line bg-surface px-3 py-2.5 sm:bottom-2 sm:rounded-panel sm:px-5">
+                  <span className="text-sm text-muted">{myRow ? <><strong className="tabular-nums text-ink">#{myRow.rank}</strong> Your rank on this board</> : "Your position"}</span>
+                  <Button size="sm" variant="outline" disabled={jumping || loading} onClick={() => void jumpToMyRank()}>
+                    <ArrowDownToLine /> {jumping ? "Finding your rank…" : "Jump to my rank"}
+                  </Button>
+                </div>}
+              </section>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
-    </AppBackground>
+
+      {userId && activeTab === "groups" && (showGroupModal || invite) && (
+        <GroupManagementModal key={invite ?? "manual"} invite={invite} onClose={closeGroupModal}
+          onRestoreFocus={() => groupButton.current?.focus()}
+          onGroupJoined={(group) => {
+            queryClient.setQueryData<Group[]>(groupsKey, (current) => [...(current ?? []).filter(({ id }) => id !== group.id), group]);
+            setPreferredGroupId(group.id);
+            changePage(1);
+            void queryClient.invalidateQueries({ queryKey: groupsKey });
+          }} />
+      )}
+    </div>
   );
 }
 
@@ -487,7 +380,7 @@ const FilterDropdown = memo(function FilterDropdown({
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={`${label}: ${value}`} className={value === "All" ? "bg-surface" : "bg-accent-soft text-accent"}>
+      <SelectTrigger aria-label={`${label}: ${value}`} className={cn("rounded-full border border-line", value === "All" ? "bg-surface" : "border-accent bg-accent-soft text-accent")}>
         <span>{label}: {value}</span>
       </SelectTrigger>
       <SelectContent className="max-h-[min(20rem,70dvh)]">
@@ -508,7 +401,7 @@ const GroupSelector = memo(function GroupSelector({
 }) {
   return (
     <Select value={selectedId === null ? "" : String(selectedId)} onValueChange={(value) => onSelect(Number(value))}>
-      <SelectTrigger aria-label="Select group" className="w-full bg-surface">
+      <SelectTrigger aria-label="Select group" className="w-full min-w-44 max-w-full bg-surface sm:w-60">
         <SelectValue placeholder="Select group" />
       </SelectTrigger>
       <SelectContent>

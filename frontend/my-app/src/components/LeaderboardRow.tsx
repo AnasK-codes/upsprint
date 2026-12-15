@@ -1,240 +1,93 @@
-import { motion, useReducedMotion } from "framer-motion";
-import { LeaderboardEntry } from "@/services/api";
+import { ArrowDown, ArrowUp, Flame } from "lucide-react";
 import Link from "next/link";
-import { Crown, Medal, Trophy, Flame, TrendingUp } from "lucide-react";
-import { clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
-import Tooltip from "./Tooltip";
+import { memo } from "react";
+import { Badge } from "@/components/ui/badge";
+import { CoderAvatar } from "@/components/CoderAvatar";
+import type { GroupMetric, LeaderboardEntry } from "@/services/api";
+import { platformName } from "@/utils/platforms";
+import { cn } from "@/utils/cn";
 
-interface LeaderboardRowProps {
-  entry: LeaderboardEntry;
-  index: number;
-  type?:
-    | "score"
-    | "streak"
-    | "activity_7d"
-    | "activity_today"
-    | "leetcode_streak"
-    | "total_solved"
-    | "contest_rating";
-  highlighted?: boolean;
+export type BoardMetric = GroupMetric | "streak";
+export type RankChange = { before: number; after: number };
+
+export function boardValue(entry: LeaderboardEntry, metric: BoardMetric) {
+  if (metric === "streak") return entry.currentStreak ?? 0;
+  if (metric === "leetcode_streak") return entry.score ?? entry.currentStreak ?? 0;
+  return entry.score;
 }
 
-import { memo } from "react";
+export function formatBoardValue(entry: LeaderboardEntry, metric: BoardMetric) {
+  const value = boardValue(entry, metric);
+  if (value === undefined) return "—";
+  const score = metric === "score" && (!entry.scoreType || entry.scoreType === "normalized");
+  return value.toLocaleString("en", { minimumFractionDigits: score ? 2 : 0, maximumFractionDigits: score ? 2 : 0 });
+}
 
-const LeaderboardRow = memo(function LeaderboardRow({
-  entry,
-  type = "score",
-  highlighted = false,
-}: LeaderboardRowProps) {
-  const isTop3 = entry.rank <= 3;
-  const reducedMotion = useReducedMotion();
+const profileLink = "min-w-0 rounded-sm font-semibold text-ink underline-offset-4 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-  // Streak Logic
-  const steakValue = entry.currentStreak || entry.score || 0; // Use score if type implies it holds the value
-  const isStreakBroken =
-    (type === "streak" || type === "leetcode_streak") &&
-    steakValue === 0 &&
-    (entry.totalActiveDays || 0) > 0;
-
-  const streak =
-    type === "leetcode_streak" ? entry.score || 0 : entry.currentStreak || 0;
-  const streakColor = streak >= 30 ? "text-accent" : streak >= 3 ? "text-warning" : "text-muted";
-
-  const getRankIcon = (rank: number) => {
-    switch (rank) {
-      case 1:
-        return (
-          <Crown className="w-5 h-5 text-success fill-current" />
-        );
-      case 2:
-        return <Medal className="w-5 h-5 text-muted fill-slate-400" />;
-      case 3:
-        return <Trophy className="w-5 h-5 text-warning fill-orange-400" />;
-      default:
-        return (
-          <span className="text-muted font-mono font-medium w-6 text-center">
-            {rank}
-          </span>
-        );
-    }
-  };
-
-  const renderValue = () => {
-    if (type === "streak" || type === "leetcode_streak") {
-      return (
-        <Tooltip
-          content={
-            <div className="text-center">
-              <p className="font-bold">{streak} day streak</p>
-              {isStreakBroken && (
-                <p className="text-red-300 text-[10px] mt-1">Streak lost!</p>
-              )}
-            </div>
-          }
-        >
-          <div className="flex flex-col items-end cursor-help">
-            <div
-              className={clsx(
-                "flex items-center gap-1.5 font-bold transition-colors",
-                streakColor,
-              )}
-            >
-              <Flame className="size-4 fill-current" />
-              <span>{streak}</span>
-            </div>
-          </div>
-        </Tooltip>
-      );
-    }
-
-    if (type === "activity_7d" || type === "activity_today") {
-      return (
-        <div className="flex items-center gap-1.5 text-accent font-bold">
-          <TrendingUp className="w-4 h-4" />
-          <span>{entry.score}</span>
-        </div>
-      );
-    }
-
-    if (type === "total_solved") {
-      return (
-        <div className="flex items-center gap-1.5 text-success font-bold">
-          <span>{entry.score}</span>
-          <span className="text-xs font-medium text-muted uppercase">
-            Solved
-          </span>
-        </div>
-      );
-    }
-
-    if (type === "contest_rating") {
-      return (
-        <div className="flex items-center gap-1.5 text-accent font-bold">
-          <span className="text-xs">Rating:</span>
-          <span>{entry.score}</span>
-        </div>
-      );
-    }
-
-    // Platform Specific Scores
-    if (entry.scoreType === "leetcode") {
-      return (
-        <div className="flex flex-col items-end">
-          <div className="flex items-center gap-1.5 text-warning font-bold">
-            <span className="text-xs text-warning">Rating:</span>
-            <span>{Math.round(entry.score || 0)}</span>
-          </div>
-        </div>
-      );
-    }
-
-    if (entry.scoreType === "codeforces") {
-      return (
-        <div className="flex flex-col items-end">
-          <div className="flex items-center gap-1.5 text-accent font-bold">
-            <span className="text-xs text-accent">Rating:</span>
-            <span>{entry.score}</span>
-          </div>
-        </div>
-      );
-    }
-
-    if (entry.scoreType === "codechef") {
-      return (
-        <div className="flex flex-col items-end">
-          <div className="flex items-center gap-1.5 text-warning font-bold">
-            <span className="text-xs text-warning">Rating:</span>
-            <span>{entry.score}</span>
-          </div>
-        </div>
-      );
-    }
-
-    // Default Score
-    return (
-      <div className="flex flex-col items-end">
-        <div className="flex items-center gap-1.5 text-accent font-bold">
-          <TrendingUp className="w-4 h-4" />
-          <span>{(entry.score || 0).toFixed(2)}</span>
-        </div>
-        {entry.rank === 1 && (
-          <span className="text-[10px] font-semibold text-success uppercase tracking-tight">
-            Current Leader
-          </span>
-        )}
-      </div>
-    );
-  };
+export const LeaderboardRow = memo(function LeaderboardRow({ entry, metric, highlighted, change, platform, showPlatforms, valueLabel }: {
+  entry: LeaderboardEntry;
+  metric: BoardMetric;
+  highlighted: boolean;
+  change?: RankChange;
+  platform?: string;
+  showPlatforms: boolean;
+  valueLabel: string;
+}) {
+  const { name, id, avatarUrl, accounts, handle } = entry.user;
+  const displayName = name || handle || "Anonymous";
+  const badges = Array.from(new Set([
+    ...(accounts ?? []).map((account) => account.platform),
+    ...(entry.scoreType && entry.scoreType !== "normalized" ? [entry.scoreType] : platform ? [platform] : []),
+  ]));
+  const delta = change?.after === entry.rank ? change.before - change.after : 0;
+  const streakMetric = metric === "streak" || metric === "leetcode_streak";
+  const streak = streakMetric ? boardValue(entry, metric) : entry.currentStreak;
+  const broken = streakMetric && streak === 0 && !!entry.totalActiveDays;
 
   return (
-    <motion.div
-      layout={reducedMotion ? false : "position"}
-      aria-current={highlighted ? "true" : undefined}
-      initial={reducedMotion ? false : { opacity: 0 }}
-      exit={{ opacity: 0 }}
-      animate={{
-        opacity: isStreakBroken ? 0.7 : 1,
-      }}
-      transition={{
-        layout: { duration: reducedMotion ? 0 : 0.2, ease: "easeOut" },
-        duration: reducedMotion ? 0 : 0.2,
-        ease: "easeOut",
-      }}
-      className={twMerge(
-        "relative mb-3 flex items-center rounded-panel border border-line p-4",
-        highlighted ? "bg-accent-soft" : "bg-surface",
-        isStreakBroken
-          ? "grayscale-[0.5] border-dashed border-slate-300/50"
-          : "shadow-sm",
-      )}
-    >
-      {/* Rank Indicator */}
-      <div className="flex-shrink-0 w-12 flex justify-center items-center">
-        <div
-          className={clsx(
-            "w-8 h-8 flex items-center justify-center rounded-full",
-            isTop3 ? "bg-surface shadow-sm" : "bg-hover",
-          )}
-        >
-          {getRankIcon(entry.rank)}
-        </div>
-      </div>
-
-      {/* User Info */}
-      <div className="flex-1 ml-4 min-w-0">
-        <Link href={`/user/${entry.user.id}`} className="block group">
-          <div className="flex items-center gap-2">
-            <span
-              className={clsx(
-                "font-bold truncate transition-colors",
-                isStreakBroken
-                  ? "text-muted"
-                  : "text-ink group-hover:text-accent",
-              )}
-            >
-              {entry.user.name}
-            </span>
-            {isTop3 && (
-              <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-surface/50 border border-black/5 text-ink/50"
-              >
-                Top {entry.rank}
-              </span>
-            )}
-            {isStreakBroken && (
-              <span className="text-[10px] bg-gray-200 text-muted px-2 py-0.5 rounded-full font-medium">
-                Streak Broken
-              </span>
-            )}
+    <tr role="row" aria-current={highlighted ? "true" : undefined} className={cn(
+      "grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-panel border border-line px-3 py-3 sm:table-row sm:rounded-none sm:border-x-0 sm:border-t-0 sm:p-0",
+      highlighted ? "bg-accent-soft" : "bg-surface",
+    )}>
+      <td role="cell" className="col-start-1 row-start-1 whitespace-nowrap text-sm font-semibold tabular-nums sm:px-5 sm:py-3">
+        <span>#{entry.rank}</span>
+        {delta !== 0 && (
+          <span role="img" className={cn("flex items-center gap-0.5 text-xs", delta > 0 ? "text-success" : "text-danger")}
+            aria-label={`Rank moved ${delta > 0 ? "up" : "down"} ${Math.abs(delta)}`}>
+            {delta > 0 ? <ArrowUp aria-hidden="true" size={12} /> : <ArrowDown aria-hidden="true" size={12} />}
+            <span aria-hidden="true">{Math.abs(delta)}</span>
+          </span>
+        )}
+      </td>
+      <td role="cell" className="col-start-2 row-start-1 min-w-0 sm:px-5 sm:py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <CoderAvatar name={displayName} url={avatarUrl} className="hidden min-[370px]:flex" />
+          <div className="min-w-0">
+            <Link id={`board-coder-${id}`} href={`/user/${id}`} className={cn(profileLink, "block scroll-mt-28 scroll-mb-20 break-words text-sm")}>
+              {displayName}{highlighted && <span className="ml-1 font-normal text-muted">(you)</span>}
+            </Link>
+            {handle && handle !== displayName && <span className="block truncate text-xs text-muted">@{handle}</span>}
+            {badges.length > 0 && <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
+              {badges.map((slug) => <Badge key={slug} variant="secondary" className="px-1.5 py-0.5 text-xs">{platformName(slug)}</Badge>)}
+            </div>}
           </div>
-        </Link>
-      </div>
-
-      {/* Score / Streak / Value */}
-      <div className="flex-shrink-0 text-right">{renderValue()}</div>
-    </motion.div>
+        </div>
+      </td>
+      {showPlatforms && <td role="cell" className="hidden sm:table-cell sm:px-5 sm:py-3">
+        {badges.length > 0 ? <div className="flex flex-wrap gap-1">
+          {badges.map((slug) => <Badge key={slug} variant="secondary">{platformName(slug)}</Badge>)}
+        </div> : <span className="text-sm text-muted" aria-label="Platform data unavailable">—</span>}
+      </td>}
+      <td role="cell" className="col-start-3 row-start-1 text-right sm:px-5 sm:py-3">
+        <span className="block text-xs text-muted sm:hidden">{valueLabel}</span>
+        <span className="inline-flex items-center justify-end gap-1.5 font-semibold tabular-nums">
+          {streakMetric && <Flame size={15} aria-hidden="true" className={streak ? "text-warning" : "text-muted"} />}
+          {formatBoardValue(entry, metric)}{streakMetric && <span className="sr-only"> days</span>}
+        </span>
+        {broken && <span className="block text-xs text-muted">Streak ended</span>}
+        {!streakMetric && !!streak && <span className="flex items-center justify-end gap-1 text-xs text-muted"><Flame size={12} aria-hidden="true" className="text-warning" />{streak} days</span>}
+      </td>
+    </tr>
   );
 });
-
-export default LeaderboardRow;

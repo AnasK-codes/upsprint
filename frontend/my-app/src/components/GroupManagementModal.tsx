@@ -1,154 +1,83 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { X, Copy, Check, LogOut, Users } from "lucide-react";
-import { Group, GroupMember, api } from "@/services/api";
+import { useState, type FormEvent } from "react";
+import { api, type Group } from "@/services/api";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type Tab = "create" | "join";
-
-interface GroupManagementModalProps {
+export default function GroupManagementModal({ invite, onClose, onGroupJoined, onRestoreFocus }: {
+  invite: string | null;
   onClose: () => void;
-  onGroupJoined: () => void;
-}
-
-export default function GroupManagementModal({
-  onClose,
-  onGroupJoined,
-}: GroupManagementModalProps) {
-  const [activeTab, setActiveTab] = useState<Tab>("create");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [code, setCode] = useState("");
+  onGroupJoined: (group: Group) => void;
+  onRestoreFocus: () => void;
+}) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  async function submit(event: FormEvent<HTMLFormElement>, mode: "create" | "join") {
+    event.preventDefault();
+    if (loading) return;
+    const fields = new FormData(event.currentTarget);
+    const value = String(fields.get("value")).trim();
+    if (value.length < (mode === "create" ? 3 : 1)) {
+      setError(mode === "create" ? "Enter a group name with at least 3 characters." : "Enter an invite code.");
+      return;
+    }
     setLoading(true);
-    setError(null);
-
+    setError("");
     try {
-      if (activeTab === "create") {
-        await api.createGroup(name, description);
-      } else {
-        await api.joinGroup(code);
-      }
-      onGroupJoined();
+      const group = mode === "create"
+        ? await api.createGroup(value, String(fields.get("description")).trim() || undefined)
+        : await api.joinGroup(value);
+      onGroupJoined(group);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(err instanceof Error ? err.message : "Couldn’t save the group. Try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-surface rounded-2xl shadow-xl w-full max-w-md overflow-hidden relative"
-      >
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-muted hover:text-muted transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="p-6">
-          <h2 className="text-2xl font-bold text-ink mb-6 font-display">
-            Manage Groups
-          </h2>
-
-          {/* Tabs */}
-          <div className="flex gap-2 mb-6 bg-hover p-1 rounded-lg">
-            {(["create", "join"] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => {
-                  setActiveTab(tab);
-                  setError(null);
-                }}
-                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
-                  activeTab === tab
-                    ? "bg-surface text-accent shadow-sm"
-                    : "text-muted hover:text-ink"
-                }`}
-              >
-                {tab === "create" ? "Create Group" : "Join Group"}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {activeTab === "create" ? (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-ink mb-1">
-                    Group Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-line focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all"
-                    placeholder="e.g. Batch 2024 Study Group"
-                  />
+    <Dialog open onOpenChange={(open) => { if (!open && !loading) onClose(); }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-panel border-line bg-surface" showCloseButton={!loading}
+        onCloseAutoFocus={(event) => { event.preventDefault(); onRestoreFocus(); }}>
+        <DialogHeader>
+          <DialogTitle>{invite ? "Join a study group" : "Create or join a group"}</DialogTitle>
+          <DialogDescription>Create a private leaderboard or join one with an invite code.</DialogDescription>
+        </DialogHeader>
+        <Tabs defaultValue={invite ? "join" : "create"} onValueChange={() => setError("")}>
+          <TabsList aria-label="Group action">
+            <TabsTrigger value="create" disabled={loading}>Create</TabsTrigger>
+            <TabsTrigger value="join" disabled={loading}>Join</TabsTrigger>
+          </TabsList>
+          <TabsContent value="create">
+            <form id="create-group" onSubmit={(event) => void submit(event, "create")} onChange={() => setError("")}>
+              <fieldset disabled={loading} className="grid min-w-0 gap-4 pt-3">
+                <div className="grid gap-1.5"><Label htmlFor="group-name-input">Group name</Label><Input id="group-name-input" name="value" minLength={3} maxLength={50} required /></div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="group-description-input">Description (optional)</Label>
+                  <textarea id="group-description-input" name="description" maxLength={200} rows={3} className="w-full rounded-control border border-line bg-canvas p-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent" />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-ink mb-1">
-                    Description (Optional)
-                  </label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-line focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all h-24 resize-none"
-                    placeholder="Brief description about the group..."
-                  />
-                </div>
-              </>
-            ) : (
-              <div>
-                <label className="block text-sm font-medium text-ink mb-1">
-                  Invite Code
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  className="w-full px-4 py-2 rounded-lg border border-line focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all uppercase tracking-widest font-mono text-center text-lg"
-                  placeholder="CODE"
-                  maxLength={6}
-                />
-              </div>
-            )}
-
-            {error && (
-              <p className="text-sm text-danger bg-danger-soft p-2 rounded border border-red-100">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#1E3A8A] text-white font-medium py-2.5 rounded-lg hover:bg-[#3B82F6] active:bg-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {loading
-                ? "Processing..."
-                : activeTab === "create"
-                  ? "Create Group"
-                  : "Join Group"}
-            </button>
-          </form>
-        </div>
-      </motion.div>
-    </div>
+              </fieldset>
+              <DialogFooter className="mt-4"><Button type="submit" disabled={loading}>{loading ? "Creating…" : "Create group"}</Button></DialogFooter>
+            </form>
+          </TabsContent>
+          <TabsContent value="join">
+            <form id="join-group" onSubmit={(event) => void submit(event, "join")} onChange={() => setError("")}>
+              <fieldset disabled={loading} className="grid min-w-0 gap-1.5 pt-3">
+                <Label htmlFor="group-invite-input">Invite code</Label>
+                <Input id="group-invite-input" name="value" maxLength={50} defaultValue={invite ?? ""} autoComplete="off" required />
+              </fieldset>
+              <DialogFooter className="mt-4"><Button type="submit" disabled={loading}>{loading ? "Joining…" : "Join group"}</Button></DialogFooter>
+            </form>
+          </TabsContent>
+        </Tabs>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      </DialogContent>
+    </Dialog>
   );
 }

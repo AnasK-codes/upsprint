@@ -1,180 +1,51 @@
-import { motion } from "framer-motion";
-import { Check, Plus, ExternalLink, X } from "lucide-react";
-import type { AccountSyncStatus } from "@/services/api";
+import { Link2, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { clsx } from "clsx";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ConfirmAction";
+import type { LinkedAccount } from "@/services/api";
+import { platformName } from "@/utils/platforms";
 
-interface PlatformCardProps {
+export default function PlatformCard({ platform, account, onConnect, onDisconnect, onChangeHandle, onRestoreFocus, ownership }: {
   platform: string;
-  isConnected: boolean;
-  username?: string;
-  syncStatus?: AccountSyncStatus;
-  lastError?: string | null;
-  activitySupported?: boolean;
+  account?: LinkedAccount;
   onConnect: () => void;
-  onDisconnect: () => void;
+  onDisconnect: () => Promise<void>;
   onChangeHandle: () => void;
+  onRestoreFocus: () => void;
   ownership?: ReactNode;
-}
-
-export default function PlatformCard({
-  platform,
-  isConnected,
-  username,
-  syncStatus,
-  lastError,
-  activitySupported,
-  onConnect,
-  onDisconnect,
-  onChangeHandle,
-  ownership,
-}: PlatformCardProps) {
-  const getTheme = (p: string) => {
-    switch (p.toLowerCase()) {
-      case "leetcode":
-        return "from-orange-500 to-yellow-500 shadow-orange-200";
-      case "codeforces":
-        return "from-blue-600 to-indigo-600 shadow-blue-200";
-      case "codechef":
-        return "from-amber-700 to-brown-600 shadow-amber-200"; // brown not std tailwind, using amber
-      default:
-        return "from-gray-700 to-gray-900 shadow-gray-200";
-    }
-  };
-
-  const getLightTheme = (p: string) => {
-    switch (p.toLowerCase()) {
-      case "leetcode":
-        return "bg-orange-50 text-orange-600 border-orange-100";
-      case "codeforces":
-        return "bg-blue-50 text-blue-600 border-blue-100";
-      case "codechef":
-        return "bg-amber-50 text-warning border-amber-100";
-      default:
-        return "bg-canvas text-ink border-line";
-    }
-  };
-
+}) {
+  const label = platformName(platform);
   return (
-    <motion.div
-      layout
-      whileHover={{ y: -4, scale: 1.01 }}
-      className={clsx(
-        "relative group flex flex-col justify-between p-6 rounded-3xl border transition-all min-h-44 overflow-hidden",
-        isConnected
-          ? "bg-surface border-line shadow-sm hover:shadow-2xl"
-          : "bg-canvas border-dashed border-line hover:border-slate-300 hover:bg-surface",
-        // Platform specific hover glows
-        isConnected &&
-          platform.toLowerCase() === "leetcode" &&
-          "hover:shadow-orange-500/10 hover:border-orange-200",
-        isConnected &&
-          platform.toLowerCase() === "codeforces" &&
-          "hover:shadow-blue-500/10 hover:border-blue-200",
-        isConnected &&
-          platform.toLowerCase() === "codechef" &&
-          "hover:shadow-amber-500/10 hover:border-amber-200",
-      )}
-    >
-      {/* Background Decor (Subtle) */}
-      {isConnected && (
-        <div
-          className={clsx(
-            "absolute -top-12 -right-12 w-32 h-32 rounded-full opacity-0 group-hover:opacity-10 transition-opacity blur-3xl",
-            platform.toLowerCase() === "leetcode" && "bg-orange-500",
-            platform.toLowerCase() === "codeforces" && "bg-blue-500",
-            platform.toLowerCase() === "codechef" && "bg-amber-500",
+    <article className="flex min-w-0 flex-col rounded-panel border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <h3 className="flex items-center gap-1.5 font-semibold text-ink"><Link2 size={15} aria-hidden="true" className="text-muted" />{label}</h3>
+        {account && <Badge role="status" variant={account.syncStatus === "FAILED" ? "destructive" : "secondary"}>
+          {account.syncStatus === "PENDING_SYNC" ? "Syncing…" : account.syncStatus === "FAILED" ? "Sync failed" : "Connected"}
+        </Badge>}
+      </div>
+      {account ? (
+        <>
+          <p className="mt-2 break-all text-sm text-muted">@{account.username}</p>
+          {account.syncStatus === "FAILED" && account.lastError && <p className="mt-2 break-words text-xs text-danger">{account.lastError}</p>}
+          {platform === "codechef" && account.syncStatus === "OK" && account.activitySupported === false && (
+            <p className="mt-2 text-xs text-muted">Daily activity is unavailable for this platform.</p>
           )}
-        />
-      )}
-
-      <div className="flex justify-between items-start relative z-10">
-        <div
-          className={clsx(
-            "w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg transition-transform group-hover:scale-105 bg-gradient-to-br",
-            isConnected
-              ? getTheme(platform)
-              : "from-slate-200 to-slate-200 text-muted shadow-none",
-          )}
-        >
-          {/* Logo or Initials */}
-          {platform.substring(0, 1)}
+          <div className="flex-1">{ownership}</div>
+          <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-line pt-3">
+            <Button variant="outline" size="sm" aria-label={`Change ${label} handle`} onClick={onChangeHandle}>Change handle</Button>
+            <ConfirmAction trigger={<Button variant="ghost" size="sm" className="text-danger" aria-label={`Disconnect ${label}`}>Disconnect</Button>}
+              title={`Disconnect ${label}?`}
+              description={`UpSprint will stop syncing @${account.username}. This account’s activity and ranking data will be removed from your profile.`}
+              actionLabel="Disconnect" onConfirm={onDisconnect} onRestoreFocus={onRestoreFocus} />
+          </div>
+        </>
+      ) : (
+        <div className="mt-3 flex flex-1 flex-col items-start gap-3">
+          <p className="text-sm text-muted">No handle connected.</p>
+          <Button variant="outline" size="sm" className="mt-auto" aria-label={`Connect ${label}`} onClick={onConnect}><Plus /> Connect handle</Button>
         </div>
-
-        {isConnected ? (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onDisconnect();
-            }}
-            className="p-2 rounded-full text-slate-300 hover:bg-danger-soft hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
-            title="Disconnect"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        ) : (
-          <div className="w-10 h-10 rounded-full bg-surface border border-line flex items-center justify-center text-slate-300 group-hover:text-indigo-500 group-hover:border-indigo-100 transition-colors shadow-sm">
-            <Plus className="w-5 h-5" />
-          </div>
-        )}
-      </div>
-
-      <div className="relative z-10">
-        <h3
-          className={clsx(
-            "font-black text-xl tracking-tight mb-1",
-            isConnected
-              ? "text-ink"
-              : "text-muted group-hover:text-muted transition-colors",
-          )}
-        >
-          {platform}
-        </h3>
-
-        {isConnected ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={clsx(
-                "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border",
-                getLightTheme(platform),
-              )}
-            >
-              {syncStatus === "PENDING_SYNC" ? (
-                <span role="status">Syncing…</span>
-              ) : syncStatus === "FAILED" ? (
-                <span className="text-danger" role="status" title={lastError ?? undefined}>Sync failed</span>
-              ) : (
-                <><Check className="w-3 h-3" /> Connected</>
-              )}
-            </span>
-            <span className="text-xs font-medium text-muted truncate max-w-[100px]">
-              @{username}
-            </span>
-            {platform.toLowerCase() === "codechef" && syncStatus === "OK" && activitySupported === false && (
-              <span className="text-xs text-muted">Activity unavailable</span>
-            )}
-            {syncStatus === "FAILED" && lastError && (
-              <span className="sr-only">{lastError}</span>
-            )}
-          </div>
-        ) : (
-          <button
-            onClick={onConnect}
-            className="mt-1 text-sm font-bold text-accent flex items-center gap-1 group/btn"
-          >
-            Connect Now{" "}
-            <ExternalLink className="w-3 h-3 transition-transform group-hover/btn:translate-x-0.5" />
-          </button>
-        )}
-        {isConnected && (
-          <>
-            {ownership}
-            <button type="button" onClick={onChangeHandle} className="mt-3 text-xs font-semibold text-accent underline">
-              Change handle
-            </button>
-          </>
-        )}
-      </div>
-    </motion.div>
+      )}
+    </article>
   );
 }

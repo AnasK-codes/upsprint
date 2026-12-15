@@ -7,6 +7,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, type Group } from "@/services/api";
+import { clearGroupInvite, pendingGroupInvite } from "@/utils/groupInvite";
 
 export function GroupSetup({ disabled, onSaving, onMembership }: {
   disabled: boolean;
@@ -17,6 +18,7 @@ export function GroupSetup({ disabled, onSaving, onMembership }: {
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
+  const [invite] = useState(pendingGroupInvite);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +50,7 @@ export function GroupSetup({ disabled, onSaving, onMembership }: {
         : await api.joinGroup(nameOrCode);
       setGroups((current) => [...(current ?? []).filter(({ id }) => id !== group.id), group]);
       onMembership(true);
+      if (!create) clearGroupInvite(nameOrCode);
       form.reset();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn’t save your group. Try again.");
@@ -85,7 +88,7 @@ export function GroupSetup({ disabled, onSaving, onMembership }: {
         <TabsContent value="join">
           <form onSubmit={(event) => void save(event, false)} onChange={() => setError("")}>
             <fieldset disabled={disabled || !groups} className="grid min-w-0 gap-3 pt-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-              <div className="grid gap-1.5"><Label htmlFor="invite-code">Invite code</Label><Input id="invite-code" name="group" maxLength={50} autoComplete="off" required /></div>
+              <div className="grid gap-1.5"><Label htmlFor="invite-code">Invite code</Label><Input id="invite-code" name="group" defaultValue={invite ?? ""} maxLength={50} autoComplete="off" required /></div>
               <Button type="submit" variant="outline">Join group</Button>
             </fieldset>
           </form>

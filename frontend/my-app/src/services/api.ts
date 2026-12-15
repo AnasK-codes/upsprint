@@ -12,11 +12,12 @@ export interface LeaderboardEntry {
   lastActivityDate?: string;
   user: {
     id: number;
-    name: string;
+    name: string | null;
     avatarUrl: string | null;
     batch: string | null;
     branch: string | null;
     accounts?: LinkedAccount[];
+    handle?: string;
   };
 }
 
