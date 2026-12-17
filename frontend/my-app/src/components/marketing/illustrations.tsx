@@ -1,127 +1,123 @@
-// Decorative illustrations from the Solar Tactile design. All are aria-hidden.
+// Decorative 3D-style illustrations (hand-built SVG gradients, no raster images). All are aria-hidden.
+type Art = { className?: string };
 
-export function LeetCodeObject({ className }: { className?: string }) {
+export function LeetCodeObject({ className }: Art) {
   return (
-    <svg className={className} viewBox="0 0 110 110" fill="none" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="lc-prism-a" x1="22" y1="18" x2="82" y2="92" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#FED7AA"></stop>
-                      <stop offset="45%" stopColor="#FB923C"></stop>
-                      <stop offset="100%" stopColor="#EA580C"></stop>
-                    </linearGradient>
-                    <linearGradient id="lc-prism-b" x1="55" y1="30" x2="96" y2="96" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#F97316"></stop>
-                      <stop offset="100%" stopColor="#9A3412"></stop>
-                    </linearGradient>
-                    <linearGradient id="lc-prism-top" x1="30" y1="20" x2="88" y2="62" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#FFF7ED"></stop>
-                      <stop offset="100%" stopColor="#FDBA74"></stop>
-                    </linearGradient>
-                  </defs>
-                  <ellipse cx="62" cy="96" rx="30" ry="6" fill="#9A3412" opacity="0.22"></ellipse>
-                  <polygon points="56,20 94,58 60,94 24,62" fill="url(#lc-prism-a)"></polygon>
-                  <polygon points="56,20 94,58 64,66" fill="url(#lc-prism-top)" opacity="0.82"></polygon>
-                  <polygon points="24,62 56,20 64,66" fill="#FFEDD5" opacity="0.42"></polygon>
-                  <polygon points="60,94 94,58 96,86" fill="url(#lc-prism-b)"></polygon>
-                </svg>
+    <svg className={className} viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="lc-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFE3C4" /><stop offset="1" stopColor="#FFBF84" /></linearGradient>
+        <linearGradient id="lc-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFB26A" /><stop offset="1" stopColor="#F58A3E" /></linearGradient>
+        <linearGradient id="lc-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FB923C" /><stop offset="1" stopColor="#E2590F" /></linearGradient>
+        <linearGradient id="lc-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F2751F" /><stop offset="1" stopColor="#B84308" /></linearGradient>
+        <radialGradient id="lc-s"><stop offset="0" stopColor="#7C2D0A" stopOpacity="0.38" /><stop offset="1" stopColor="#7C2D0A" stopOpacity="0" /></radialGradient>
+      </defs>
+      <ellipse cx="60" cy="108" rx="40" ry="8" fill="url(#lc-s)" />
+      <path d="M58 6 L12 52 L50 70 Z" fill="url(#lc-a)" />
+      <path d="M58 6 L50 70 L98 56 Z" fill="url(#lc-b)" />
+      <path d="M12 52 L50 70 L60 108 Z" fill="url(#lc-c)" />
+      <path d="M50 70 L98 56 L60 108 Z" fill="url(#lc-d)" />
+      <path d="M58 6 L50 70 M50 70 L12 52 M50 70 L98 56 M50 70 L60 108" stroke="#fff" strokeOpacity="0.4" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M58 6 L98 56" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.2" />
+      <path d="M58 6 L12 52 L50 70 Z" fill="#fff" fillOpacity="0.18" />
+    </svg>
   );
 }
 
-export function CodeforcesBars({ className }: { className?: string }) {
+export function CodeforcesBars({ className }: Art) {
+  // Three stepped boxes seen from the front-right: lit top, periwinkle face, darker side (soft clay look).
+  const box = (x: number, top: number, k: string) => {
+    const w = 24, dx = 10, dy = -7, base = 100;
+    return (
+      <g key={k} strokeLinejoin="round" strokeWidth="3">
+        <path d={`M${x + w} ${top} L${x + w + dx} ${top + dy} L${x + w + dx} ${base - 6} L${x + w} ${base} Z`} fill="url(#cf-side)" stroke="#4A55D2" />
+        <rect x={x} y={top} width={w} height={base - top} rx="3" fill="url(#cf-face)" stroke="#6479EE" />
+        <path d={`M${x} ${top} L${x + dx} ${top + dy} L${x + w + dx} ${top + dy} L${x + w} ${top} Z`} fill="url(#cf-top)" stroke="#9AAAF8" />
+        <rect x={x + 4} y={top + 6} width="4" height={base - top - 14} rx="2" fill="#fff" fillOpacity="0.22" stroke="none" />
+      </g>
+    );
+  };
   return (
-    <svg className={className} viewBox="0 0 110 110" fill="none" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="cf-bar" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#93C5FD"></stop>
-                      <stop offset="45%" stopColor="#477BE8"></stop>
-                      <stop offset="100%" stopColor="#1E40AF"></stop>
-                    </linearGradient>
-                    <linearGradient id="cf-bar-side" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#3B82F6"></stop>
-                      <stop offset="100%" stopColor="#1E3A8A"></stop>
-                    </linearGradient>
-                  </defs>
-                  <ellipse cx="64" cy="102" rx="36" ry="6" fill="#1E3A8A" opacity="0.22"></ellipse>
-                  
-                  <rect x="26" y="60" width="18" height="44" rx="5" fill="url(#cf-bar)" opacity="0.82"></rect>
-                  <rect x="26" y="60" width="18" height="6" rx="3" fill="#DBEAFE" opacity="0.72"></rect>
-                  
-                  <rect x="50" y="42" width="19" height="62" rx="5" fill="url(#cf-bar)" opacity="0.92"></rect>
-                  <rect x="50" y="42" width="19" height="7" rx="3.5" fill="#DBEAFE" opacity="0.78"></rect>
-                  
-                  <rect x="76" y="20" width="21" height="84" rx="6" fill="url(#cf-bar)"></rect>
-                  <rect x="89" y="24" width="8" height="80" rx="4" fill="url(#cf-bar-side)" opacity="0.45"></rect>
-                  <rect x="76" y="20" width="21" height="9" rx="4.5" fill="#EFF6FF" opacity="0.85"></rect>
-                </svg>
+    <svg className={className} viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="cf-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7B8FF3" /><stop offset="1" stopColor="#5667E3" /></linearGradient>
+        <linearGradient id="cf-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5A63DD" /><stop offset="1" stopColor="#3F47C2" /></linearGradient>
+        <linearGradient id="cf-top" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#B7C3FB" /><stop offset="1" stopColor="#8F9FF6" /></linearGradient>
+        <radialGradient id="cf-s"><stop offset="0" stopColor="#3B2A8B" stopOpacity="0.3" /><stop offset="1" stopColor="#3B2A8B" stopOpacity="0" /></radialGradient>
+      </defs>
+      <ellipse cx="58" cy="106" rx="50" ry="8" fill="url(#cf-s)" />
+      {box(6, 72, "a")}{box(36, 50, "b")}{box(66, 22, "c")}
+    </svg>
   );
 }
 
-export function ChefHat({ className }: { className?: string }) {
+export function ChefHat({ className }: Art) {
+  // Soft clay chef hat: three puffy lobes, tapered body, bottom rim, thin brown band with a small buckle.
   return (
-    <svg className={className} viewBox="0 0 110 110" fill="none" aria-hidden="true">
-                  <defs>
-                    <radialGradient id="cc-puff" cx="35%" cy="30%" r="70%">
-                      <stop offset="0%" stopColor="#FFFFFF"></stop>
-                      <stop offset="70%" stopColor="#FDE6CA"></stop>
-                      <stop offset="100%" stopColor="#E7BA8D"></stop>
-                    </radialGradient>
-                    <linearGradient id="cc-band" x1="25" y1="62" x2="78" y2="84" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#FFFBF2"></stop>
-                      <stop offset="100%" stopColor="#D9A87B"></stop>
-                    </linearGradient>
-                  </defs>
-                  <ellipse cx="60" cy="96" rx="28" ry="6" fill="#78350F" opacity="0.2"></ellipse>
-                  <g transform="rotate(-14 58 58)">
-                    <circle cx="34" cy="42" r="18" fill="url(#cc-puff)"></circle>
-                    <circle cx="58" cy="30" r="20" fill="url(#cc-puff)"></circle>
-                    <circle cx="78" cy="46" r="16" fill="url(#cc-puff)"></circle>
-                    <rect x="30" y="56" width="48" height="30" rx="7" fill="url(#cc-band)"></rect>
-                    <line x1="34" y1="78" x2="74" y2="78" stroke="#C2593F" strokeWidth="3" strokeLinecap="round"></line>
-                  </g>
-                </svg>
+    <svg className={className} viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="ch-p" cx="0.36" cy="0.3" r="0.85"><stop offset="0" stopColor="#FFF7EE" /><stop offset="0.55" stopColor="#FCE5D0" /><stop offset="1" stopColor="#EDBE9C" /></radialGradient>
+        <linearGradient id="ch-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFF1E3" /><stop offset="0.5" stopColor="#F9DDC6" /><stop offset="1" stopColor="#E7B792" /></linearGradient>
+        <linearGradient id="ch-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FBE6D3" /><stop offset="1" stopColor="#EDC3A1" /></linearGradient>
+        <radialGradient id="ch-s"><stop offset="0" stopColor="#8A4B22" stopOpacity="0.32" /><stop offset="1" stopColor="#8A4B22" stopOpacity="0" /></radialGradient>
+        <filter id="ch-blur"><feGaussianBlur stdDeviation="1.6" /></filter>
+      </defs>
+      <ellipse cx="62" cy="111" rx="38" ry="6" fill="url(#ch-s)" />
+      <g transform="rotate(-7 60 66)">
+        <circle cx="35" cy="52" r="17" fill="url(#ch-p)" />
+        <circle cx="87" cy="47" r="15" fill="url(#ch-p)" />
+        <circle cx="62" cy="34" r="25" fill="url(#ch-p)" />
+        <path d="M35 60 C33 78 34 92 38 99 C47 107 75 107 84 99 C88 92 89 78 87 60 C75 66 47 66 35 60 Z" fill="url(#ch-b)" />
+        <ellipse cx="61" cy="62" rx="26" ry="5" fill="#C98E69" opacity="0.28" filter="url(#ch-blur)" />
+        <ellipse cx="61" cy="99" rx="25" ry="9" fill="url(#ch-r)" />
+        <ellipse cx="61" cy="98" rx="17" ry="5.5" fill="#F6D9C0" />
+        <path d="M36 84 C48 90 74 90 86 84" stroke="#B5683F" strokeWidth="2.6" strokeLinecap="round" />
+        <rect x="42" y="84" width="9" height="7" rx="2" fill="#C98A52" stroke="#9C5A2E" strokeWidth="1" />
+        <ellipse cx="52" cy="22" rx="11" ry="6" fill="#fff" opacity="0.75" filter="url(#ch-blur)" />
+        <ellipse cx="28" cy="46" rx="5" ry="3" fill="#fff" opacity="0.6" filter="url(#ch-blur)" />
+      </g>
+    </svg>
   );
 }
 
-export function Flame({ className }: { className?: string }) {
+export function Flame({ className }: Art) {
+  // Puffy "inflated" flame: coral body with a bright carved-in core, lit rim top-left, shaded rim bottom-right.
+  const outer = "M60 112C34 112 18 95 18 73C18 57 26 45 34 37C34 49 40 55 46 53C44 37 52 17 66 6C66 22 76 31 84 41C91 35 93 29 91 23C104 37 108 53 106 73C106 96 88 112 60 112Z";
+  const inner = "M62 55C70 67 82 75 82 89C82 101 72 107 61 107C50 107 42 101 42 89C42 75 54 65 62 55Z";
   return (
-    <svg className={className} viewBox="0 0 110 110" fill="none" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="flame-outer" x1="55" y1="12" x2="55" y2="98" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#FCD34D"></stop>
-                      <stop offset="50%" stopColor="#F97316"></stop>
-                      <stop offset="100%" stopColor="#C2410C"></stop>
-                    </linearGradient>
-                    <linearGradient id="flame-inner" x1="55" y1="42" x2="55" y2="94" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#FEF3C7"></stop>
-                      <stop offset="100%" stopColor="#F59E0B"></stop>
-                    </linearGradient>
-                  </defs>
-                  <ellipse cx="58" cy="100" rx="26" ry="5" fill="#9A3412" opacity="0.22"></ellipse>
-                  <path d="M62 14C66 34 88 46 88 70C88 88 74 98 56 98C38 98 26 85 26 68C26 52 36 41 44 32C42 44 48 50 54 45C58 34 59 24 62 14Z" fill="url(#flame-outer)"></path>
-                  <path d="M59 48C64 59 74 66 74 78C74 88 66 95 56 95C46 95 40 88 40 78C40 68 49 59 59 48Z" fill="url(#flame-inner)"></path>
-                </svg>
+    <svg className={className} viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="fl-o" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stopColor="#FFA766" /><stop offset="0.55" stopColor="#F2733A" /><stop offset="1" stopColor="#DC4F1B" /></linearGradient>
+        <radialGradient id="fl-i" cx="0.5" cy="0.65" r="0.65"><stop offset="0" stopColor="#FFF2B8" /><stop offset="0.6" stopColor="#FFCB6B" /><stop offset="1" stopColor="#FF9F4A" /></radialGradient>
+        <linearGradient id="fl-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF" stopOpacity="0.8" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#A63408" stopOpacity="0.5" /></linearGradient>
+        <linearGradient id="fl-hole" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#B6430F" stopOpacity="0.55" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#FFF4C8" stopOpacity="0.9" /></linearGradient>
+        <radialGradient id="fl-s"><stop offset="0" stopColor="#7C2D0A" stopOpacity="0.36" /><stop offset="1" stopColor="#7C2D0A" stopOpacity="0" /></radialGradient>
+        <filter id="fl-blur"><feGaussianBlur stdDeviation="0.8" /></filter>
+      </defs>
+      <ellipse cx="62" cy="111" rx="34" ry="6" fill="url(#fl-s)" />
+      <path d={outer} fill="url(#fl-o)" />
+      <path d={outer} stroke="url(#fl-rim)" strokeWidth="5" filter="url(#fl-blur)" />
+      <path d={inner} fill="url(#fl-i)" />
+      <path d={inner} stroke="url(#fl-hole)" strokeWidth="4" filter="url(#fl-blur)" />
+      <ellipse cx="60" cy="92" rx="11" ry="9" fill="#FFF6CF" opacity="0.7" filter="url(#fl-blur)" />
+    </svg>
   );
 }
 
-export function GroupShapes({ className }: { className?: string }) {
+export function GroupShapes({ className }: Art) {
   return (
-    <svg className={className} viewBox="0 0 110 110" fill="none" aria-hidden="true">
-                  <defs>
-                    <radialGradient id="grp-orb-1" cx="35%" cy="30%" r="70%">
-                      <stop offset="0%" stopColor="#BBF7D0"></stop>
-                      <stop offset="65%" stopColor="#4ADE80"></stop>
-                      <stop offset="100%" stopColor="#16A34A"></stop>
-                    </radialGradient>
-                    <radialGradient id="grp-orb-2" cx="35%" cy="30%" r="70%">
-                      <stop offset="0%" stopColor="#86EFAC"></stop>
-                      <stop offset="100%" stopColor="#15803D"></stop>
-                    </radialGradient>
-                  </defs>
-                  <ellipse cx="64" cy="102" rx="30" ry="5" fill="#14532D" opacity="0.2"></ellipse>
-                  <circle cx="44" cy="78" r="24" fill="url(#grp-orb-2)" opacity="0.8"></circle>
-                  <circle cx="68" cy="66" r="22" fill="url(#grp-orb-1)" opacity="0.92"></circle>
-                  <circle cx="84" cy="86" r="20" fill="url(#grp-orb-2)"></circle>
-                </svg>
+    <svg className={className} viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="gr-a" cx="0.32" cy="0.28" r="0.85"><stop offset="0" stopColor="#D4F8C4" /><stop offset="0.45" stopColor="#6FD27A" /><stop offset="1" stopColor="#1F8F3F" /></radialGradient>
+        <radialGradient id="gr-b" cx="0.32" cy="0.28" r="0.85"><stop offset="0" stopColor="#B6F0A6" /><stop offset="0.5" stopColor="#4CC25C" /><stop offset="1" stopColor="#157A33" /></radialGradient>
+        <radialGradient id="gr-s"><stop offset="0" stopColor="#14532D" stopOpacity="0.35" /><stop offset="1" stopColor="#14532D" stopOpacity="0" /></radialGradient>
+      </defs>
+      <ellipse cx="62" cy="108" rx="44" ry="8" fill="url(#gr-s)" />
+      <circle cx="40" cy="74" r="28" fill="url(#gr-b)" />
+      <circle cx="72" cy="40" r="26" fill="url(#gr-a)" />
+      <circle cx="82" cy="82" r="24" fill="url(#gr-b)" />
+      <ellipse cx="32" cy="62" rx="8" ry="5" fill="#fff" opacity="0.4" />
+      <ellipse cx="66" cy="29" rx="8" ry="5" fill="#fff" opacity="0.45" />
+    </svg>
   );
 }
 

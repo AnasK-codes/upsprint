@@ -1,29 +1,24 @@
-// Generic platform glyphs from the design. They name the platforms only; no official logos.
-export function LeetCodeGlyph({ size = 16, className }: { size?: number; className?: string }) {
+// Platform marks: LeetCode and CodeChef are the owner-supplied logo images in /public/logos; Codeforces is drawn from the Simple Icons path (CC0). They identify each platform by name only and do not imply endorsement.
+type GlyphProps = { size?: number; className?: string };
+
+export function LeetCodeGlyph({ size = 16, className }: GlyphProps) {
+  // eslint-disable-next-line @next/next/no-img-element -- tiny fixed-size logo
+  return <img src="/logos/leetcode.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
+}
+
+export function CodeforcesGlyph({ size = 16, className }: GlyphProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <path d="M13.5 4.5L7 11C5.9 12.1 5.9 13.9 7 15L13.5 21.5" stroke="#23080B" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M16.5 8.5L13 12L16.5 15.5" stroke="#D97706" strokeWidth="2.2" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path fill="#F8B01D" d="M4.5 7.5C5.328 7.5 6 8.172 6 9v10.5c0 .828-.672 1.5-1.5 1.5h-3C.673 21 0 20.328 0 19.5V9c0-.828.673-1.5 1.5-1.5h3z" />
+      <path fill="#1F8ACB" d="M13.5 3c.828 0 1.5.672 1.5 1.5v15c0 .828-.672 1.5-1.5 1.5h-3c-.827 0-1.5-.672-1.5-1.5v-15c0-.828.673-1.5 1.5-1.5h3z" />
+      <path fill="#E5383B" d="M22.5 10.5c.828 0 1.5.672 1.5 1.5v7.5c0 .828-.672 1.5-1.5 1.5h-3c-.828 0-1.5-.672-1.5-1.5V12c0-.828.672-1.5 1.5-1.5h3z" />
     </svg>
   );
 }
 
-export function CodeforcesGlyph({ size = 16, className }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <rect x="3" y="10" width="4.5" height="10" rx="1.5" fill="#F59E0B" />
-      <rect x="9.75" y="4" width="4.5" height="16" rx="1.5" fill="#0A58CA" />
-      <rect x="16.5" y="12" width="4.5" height="8" rx="1.5" fill="#DC2626" />
-    </svg>
-  );
-}
-
-export function CodeChefGlyph({ size = 16, className }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <path d="M7 11C4.8 11 3.5 9.4 4.2 7.5C4.8 5.9 6.6 5.2 8.2 6C9.1 4.2 11.4 3.5 13.3 4.3C14.8 4.9 15.7 6.2 15.9 7.6C17.6 7.3 19.4 8.3 19.8 10C20.2 11.6 19.1 13.2 17.5 13.4V18C17.5 18.8 16.8 19.5 16 19.5H8C7.2 19.5 6.5 18.8 6.5 18V13.4C6.1 13.3 5.7 13.1 5.4 12.8" stroke="#592E22" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+export function CodeChefGlyph({ size = 16, className }: GlyphProps) {
+  // eslint-disable-next-line @next/next/no-img-element -- tiny fixed-size logo
+  return <img src="/logos/codechef.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
 }
 
 export function BoltMark({ size = 36, className }: { size?: number; className?: string }) {
