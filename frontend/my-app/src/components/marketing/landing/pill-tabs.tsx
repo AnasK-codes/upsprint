@@ -24,7 +24,7 @@ export function PillTabs<T extends string>({ value, onValueChange, items, label,
   return (
     <TabsPrimitive.Root value={value ?? ""} onValueChange={(next) => onValueChange(next as T)} activationMode="manual">
       <TabsPrimitive.List aria-label={label}
-        className={cn("inline-flex items-center gap-1 rounded-full border border-cream-high/55 bg-cream/45 p-1 shadow-sm backdrop-blur-md", className)}>
+        className={cn("inline-flex items-center gap-1 rounded-full border border-cream-high/55 bg-cream/45 p-1 shadow-sm backdrop-blur-[3px]", className)}>
         {items.map((item) => {
           const active = item.value === value;
           return (

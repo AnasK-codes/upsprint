@@ -12,7 +12,7 @@ import { PillTabs } from "./pill-tabs";
 import { useDemoView } from "./view-context";
 
 const modes = [{ value: "solo", label: "Solo Coders" }, { value: "groups", label: "Study Groups" }] as const;
-const pillLink = "inline-flex min-h-10 items-center gap-2 rounded-full border border-cream-high/60 bg-cream/65 px-4 text-xs font-semibold text-ink shadow-sm backdrop-blur-sm transition-colors duration-150 hover:bg-cream-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const pillLink = "inline-flex min-h-10 items-center gap-2 rounded-full border border-cream-high/60 bg-cream/65 px-4 text-xs font-semibold text-ink shadow-sm backdrop-blur-[3px] transition-colors duration-150 hover:bg-cream-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export function LandingNav() {
   const { view, setView } = useDemoView();

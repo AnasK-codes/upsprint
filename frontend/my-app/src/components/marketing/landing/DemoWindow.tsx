@@ -6,6 +6,7 @@ import { useReducedMotion } from "framer-motion";
 import { AnimatedList } from "@/components/ui/animated-list";
 import { AnimatedShinyText } from "@/components/ui/animated-shiny-text";
 import { CoderAvatar } from "@/components/CoderAvatar";
+import type { LeaderboardEntry } from "@/services/api";
 import { cn } from "@/utils/cn";
 import { CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph, BoltMark } from "./icons";
 import { CountUp } from "./CountUp";
@@ -19,26 +20,37 @@ const sidebar: { view: DemoView; label: string; icon: typeof Trophy }[] = [
   { view: "settings", label: "Settings", icon: Settings },
 ];
 
-const grid = "grid grid-cols-[2.25rem_minmax(0,1fr)_3.5rem_3.5rem_3.5rem_3.25rem] items-center gap-x-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_4.5rem_4.5rem_4.5rem_4rem]";
-const rankStyle = ["bg-cream-high text-ink shadow-sm", "bg-cream-high/80 text-muted", "bg-solar/45 text-ink", "text-muted"];
+const grid = "grid grid-cols-[2.25rem_minmax(0,1fr)_3.5rem_3.5rem_3.5rem_3.25rem] items-center gap-x-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_4.75rem_4.75rem_4.75rem_4rem]";
+const rankStyle = [
+  "bg-gradient-to-b from-[#ffb84d] to-[#f59a1f] text-white shadow-sm",
+  "bg-[#d4ccc6] text-white",
+  "bg-gradient-to-b from-[#f9a04f] to-[#f07a2e] text-white",
+  "text-muted",
+];
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const avatarTone = "border border-cream-high [&>span]:bg-solar/30 [&>span]:font-bold [&>span]:text-ink";
 
 function Score({ glyph, value, strong }: { glyph: React.ReactNode; value: number; strong: boolean }) {
   return (
-    <span className={cn("inline-flex items-center justify-center gap-1.5 font-mono text-[0.8125rem] font-semibold tabular-nums", strong ? "text-ink" : "text-muted")}>
+    <span className={cn("inline-flex items-center justify-center gap-1.5 text-[0.8125rem] font-medium tabular-nums", strong ? "text-ink" : "text-muted")}>
       {glyph}<CountUp value={value} suffix="k" decimals={1} />
     </span>
   );
 }
 
+function RankBadge({ rank }: { rank: number }) {
+  return <span className={cn("inline-flex size-6 items-center justify-center rounded-full text-xs font-bold", rankStyle[Math.min(rank, 4) - 1])}>{rank}</span>;
+}
+
 function Row({ coder }: { coder: SampleCoder }) {
   const first = coder.rank === 1;
   return (
-    <div className={cn(grid, "rounded-xl py-2.5 pl-3 pr-4", first ? "bg-cream-high/60" : "hover:bg-cream-high/40")}>
-      <span className={cn("inline-flex size-6 items-center justify-center rounded-full font-mono text-xs font-semibold", rankStyle[coder.rank - 1])}>{coder.rank}</span>
+    <div className={cn(grid, "rounded-xl py-1.5 pl-3 pr-4", first && "bg-[#fbe0ad]/70")}>
+      <RankBadge rank={coder.rank} />
       <span className="flex min-w-0 items-center gap-2.5">
-        <CoderAvatar name={coder.name.replace(" (You)", "")} size={28} className="size-7 shrink-0 border border-cream-high [&>span]:bg-solar/30 [&>span]:text-[0.625rem] [&>span]:font-bold [&>span]:text-ink" />
-        <span className="truncate text-sm font-semibold text-ink">{coder.name}</span>
-        {first && <Crown className="size-4 shrink-0 fill-solar text-solar" aria-label="Top coder" />}
+        <CoderAvatar name={coder.name.replace(" (You)", "")} size={28} className={cn("size-7 shrink-0 [&>span]:text-[0.625rem]", avatarTone)} />
+        <span className={cn("truncate text-sm text-ink", first ? "font-semibold" : "font-medium")}>{coder.name}</span>
+        {first && <Crown className="size-4 shrink-0 fill-[#f5a524] text-[#f5a524]" aria-label="Top coder" />}
       </span>
       <Score glyph={<LeetCodeGlyph size={12} />} value={coder.leetcode} strong={first} />
       <Score glyph={<CodeforcesGlyph size={12} />} value={coder.codeforces} strong={first} />
@@ -48,24 +60,50 @@ function Row({ coder }: { coder: SampleCoder }) {
   );
 }
 
-function LeaderboardPanel() {
+/** A real leaderboard entry. The public top-N endpoint exposes the combined score and which platforms are linked. */
+function LiveRow({ entry, index }: { entry: LeaderboardEntry; index: number }) {
+  const rank = entry.position ?? entry.rank ?? index + 1;
+  const linked = new Set((entry.user.accounts ?? []).map((account) => account.platform.toLowerCase()));
+  const name = entry.user.name || entry.user.handle || "UpSprint coder";
+  const mark = (platform: string, glyph: React.ReactNode) => (
+    <span className="inline-flex items-center justify-center text-muted">{linked.has(platform) ? glyph : <span aria-label="Not linked">–</span>}</span>
+  );
+  return (
+    <div className={cn(grid, "rounded-xl py-1.5 pl-3 pr-4", rank === 1 && "bg-[#fbe0ad]/70")}>
+      <RankBadge rank={rank} />
+      <span className="flex min-w-0 items-center gap-2.5">
+        <CoderAvatar name={name} url={entry.user.avatarUrl} size={28} className={cn("size-7 shrink-0 [&>span]:text-[0.625rem]", avatarTone)} />
+        <span className={cn("truncate text-sm text-ink", rank === 1 ? "font-semibold" : "font-medium")}>{name}</span>
+        {rank === 1 && <Crown className="size-4 shrink-0 fill-[#f5a524] text-[#f5a524]" aria-label="Top coder" />}
+      </span>
+      {mark("leetcode", <LeetCodeGlyph size={14} />)}
+      {mark("codeforces", <CodeforcesGlyph size={14} />)}
+      {mark("codechef", <CodeChefGlyph size={14} />)}
+      <span className="text-right text-sm font-bold tabular-nums text-ink">{entry.score !== undefined ? compact.format(entry.score) : "–"}</span>
+    </div>
+  );
+}
+
+function LeaderboardPanel({ live }: { live?: LeaderboardEntry[] }) {
   const reduce = useReducedMotion();
   const rows = [...sampleCoders].reverse(); // AnimatedList prepends, so the leader lands on top
   return (
-    <div role="table" aria-label="Sample leaderboard" className="min-w-[30rem]">
-      <div role="row" className={cn(grid, "pb-2 pl-3 pr-4 text-xs font-semibold text-muted")}>
+    <div role="table" aria-label={live ? "Top coders on UpSprint" : "Sample leaderboard"} className="min-w-[30rem]">
+      <div role="row" className={cn(grid, "pb-1.5 pl-3 pr-4 text-xs font-semibold text-muted")}>
         <span role="columnheader">#</span>
         <span role="columnheader">Coder</span>
-        <span role="columnheader" className="flex justify-center"><LeetCodeGlyph /><span className="sr-only">LeetCode</span></span>
-        <span role="columnheader" className="flex justify-center"><CodeforcesGlyph /><span className="sr-only">Codeforces</span></span>
-        <span role="columnheader" className="flex justify-center"><CodeChefGlyph /><span className="sr-only">CodeChef</span></span>
+        <span role="columnheader" className="flex justify-center"><LeetCodeGlyph size={20} /><span className="sr-only">LeetCode</span></span>
+        <span role="columnheader" className="flex justify-center"><CodeforcesGlyph size={20} /><span className="sr-only">Codeforces</span></span>
+        <span role="columnheader" className="flex justify-center"><CodeChefGlyph size={20} /><span className="sr-only">CodeChef</span></span>
         <span role="columnheader" className="text-right">Total</span>
       </div>
-      <div className="min-h-[13.5rem]">
-        {reduce ? (
-          <div className="flex flex-col gap-1.5">{sampleCoders.map((coder) => <Row key={coder.rank} coder={coder} />)}</div>
+      <div className="min-h-[9.5rem]">
+        {live ? (
+          <div className="flex flex-col gap-0.5">{live.map((entry, index) => <LiveRow key={entry.id} entry={entry} index={index} />)}</div>
+        ) : reduce ? (
+          <div className="flex flex-col gap-0.5">{sampleCoders.map((coder) => <Row key={coder.rank} coder={coder} />)}</div>
         ) : (
-          <AnimatedList delay={650} className="items-stretch gap-1.5">
+          <AnimatedList delay={650} className="items-stretch gap-0.5">
             {rows.map((coder) => <Row key={coder.rank} coder={coder} />)}
           </AnimatedList>
         )}
@@ -148,37 +186,39 @@ function SettingsPanel() {
   );
 }
 
-export function DemoWindow() {
+export function DemoWindow({ live }: { live?: LeaderboardEntry[] }) {
   const { view, setView } = useDemoView();
-  const active = view;
   return (
-    <div id="app-preview" className="glass-window overflow-hidden" aria-label="Sample leaderboard preview">
-      <div className="flex items-center justify-between gap-4 border-b border-ink/10 px-6 py-3.5">
-        <div className="flex items-center gap-2.5"><BoltMark size={24} /><span className="font-display text-sm font-bold text-ink">UpSprint</span></div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-cream-high/55 px-3 py-1 text-xs font-semibold text-ink">
-          <span aria-hidden className="size-2 rounded-full bg-verified" />Sample data · This Month<ChevronDown className="size-3.5 text-muted" aria-hidden />
+    <div id="app-preview" className="glass-window overflow-hidden" aria-label={live ? "Live leaderboard preview" : "Sample leaderboard preview"}>
+      <div className="flex items-center justify-between gap-4 px-5 py-2.5">
+        <div className="flex items-center gap-3">
+          <span aria-hidden className="hidden items-center gap-1.5 sm:flex"><i className="size-2.5 rounded-full bg-[#ff6159]" /><i className="size-2.5 rounded-full bg-[#ffbd2e]" /><i className="size-2.5 rounded-full bg-[#28c940]" /></span>
+          <BoltMark size={22} /><span className="font-display text-sm font-bold text-ink">UpSprint</span>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-ink">
+          <span aria-hidden className="size-2 rounded-full bg-verified" />{live ? "Live · Top 5" : "Sample data · This Month"}<ChevronDown className="size-3.5 text-muted" aria-hidden />
         </span>
       </div>
-      <div className="grid md:grid-cols-12">
-        <aside className="flex gap-1.5 overflow-x-auto border-b border-ink/10 p-4 md:col-span-3 md:flex-col md:border-r md:border-b-0" aria-label="Preview sections">
-          {sidebar.map(({ view: target, label, icon: Icon }) => {
-            return (
-              <button key={target} type="button" aria-pressed={active === target} onClick={() => setView(target)}
-                className={cn("flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-xs font-semibold transition-colors outline-none focus-visible:outline-2 focus-visible:outline-accent",
-                  active === target ? "bg-cream-high/85 text-ink shadow-sm" : "text-muted hover:bg-cream-high/45 hover:text-ink")}>
-                <Icon className="size-4" aria-hidden />{label}
-              </button>
-            );
-          })}
+      <div className="grid md:grid-cols-[19%_minmax(0,1fr)]">
+        <aside className="flex gap-1 overflow-x-auto border-t border-ink/10 p-3 md:flex-col md:border-r" aria-label="Preview sections">
+          {sidebar.map(({ view: target, label, icon: Icon }) => (
+            <button key={target} type="button" aria-pressed={view === target} onClick={() => setView(target)}
+              className={cn("flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors outline-none focus-visible:outline-2 focus-visible:outline-accent",
+                view === target ? "bg-cream-high/85 text-ink shadow-sm" : "text-muted hover:bg-cream-high/45 hover:text-ink")}>
+              <Icon className="size-4" aria-hidden />{label}
+            </button>
+          ))}
         </aside>
-        <div className="overflow-x-auto p-4 sm:p-5 md:col-span-9">
-          <Fragment key={view}>
-            {view === "leaderboard" && <LeaderboardPanel />}
-            {view === "coders" && <CodersPanel />}
-            {view === "groups" && <GroupsPanel />}
-            {view === "insights" && <InsightsPanel />}
-            {view === "settings" && <SettingsPanel />}
-          </Fragment>
+        <div className="overflow-x-auto border-t border-ink/10 p-2.5 sm:p-3">
+          <div className="min-h-full rounded-2xl bg-cream-high/35 p-2 sm:p-3">
+            <Fragment key={view}>
+              {view === "leaderboard" && <LeaderboardPanel live={live} />}
+              {view === "coders" && <CodersPanel />}
+              {view === "groups" && <GroupsPanel />}
+              {view === "insights" && <InsightsPanel />}
+              {view === "settings" && <SettingsPanel />}
+            </Fragment>
+          </div>
         </div>
       </div>
     </div>

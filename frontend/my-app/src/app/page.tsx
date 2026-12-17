@@ -5,6 +5,7 @@ import { LandingNav } from "@/components/marketing/landing/LandingNav";
 import { PlatformTiles } from "@/components/marketing/landing/PlatformTiles";
 import { FinalCta, GroupsAndRoadmap, RatingsAndVerification } from "@/components/marketing/landing/Sections";
 import { ViewProvider } from "@/components/marketing/landing/view-context";
+import { API_BASE, type LeaderboardEntry } from "@/services/api";
 import { siteUrl } from "@/utils/site";
 
 const title = "UpSprint | Track coding progress and compete with friends";
@@ -18,7 +19,21 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description },
 };
 
-export default function Home() {
+/** Real top coders for the preview. Falls back to the labelled sample when the API is unavailable or the board is still small. */
+async function topCoders() {
+  try {
+    const api = process.env.INTERNAL_API_URL || API_BASE;
+    const response = await fetch(`${api}/leaderboard/top/5`, { next: { revalidate: 120 }, signal: AbortSignal.timeout(1_500) });
+    if (!response.ok) return undefined;
+    const rows = await response.json() as LeaderboardEntry[];
+    return Array.isArray(rows) && rows.length >= 3 ? rows.slice(0, 5) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export default async function Home() {
+  const live = await topCoders();
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -34,12 +49,9 @@ export default function Home() {
     <ViewProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <div className="solar-canvas flex min-h-dvh flex-col">
-        <div className="hero-curve hero-curve-1" aria-hidden="true" />
-        <div className="hero-curve hero-curve-2" aria-hidden="true" />
-        <div className="hero-curve hero-curve-3" aria-hidden="true" />
         <LandingNav />
-        <div className="relative z-10 flex flex-1 flex-col gap-8 pt-6 pb-4">
-          <Hero />
+        <div className="relative z-10 flex flex-1 flex-col gap-5 pt-3 pb-4">
+          <Hero live={live} />
           <PlatformTiles />
           <RatingsAndVerification />
           <GroupsAndRoadmap />
