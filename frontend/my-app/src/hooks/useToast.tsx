@@ -2,7 +2,6 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Toaster, toast as notify } from "sonner";
-import { useTheme } from "./useTheme";
 
 type ToastType = "success" | "error" | "info";
 type ToastOptions = { title?: string; description: string; type?: ToastType; duration?: number };
@@ -19,12 +18,11 @@ const actions = {
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const theme = useTheme();
   return (
     <>
       {children}
       <Toaster
-        theme={theme}
+        theme="light"
         position="bottom-right"
         closeButton
         style={{

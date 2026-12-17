@@ -669,6 +669,10 @@ Then run benchmarks/lighthouse.sh phase5 and add the M18 "after" column to BENCH
 comparing with baseline. Report anything that got worse.
 ```
 
+### Step 5.7: Redesign from owner mockups ("Solar Tactile")
+
+The owner replaced the Phase 5 visual direction with their own mockups (warm amber ground, espresso ink, cream cards, light mode only). The landing page comes first; each other page follows once its mockup exists. Library components (shadcn/ui, Magic UI, React Bits, NumberFlow, Aceternity) are restyled to the new tokens rather than rebuilt. Marketing copy and sample data stay truthful (see CLAUDE.md). Branch: `step-5.7-mockup-redesign`.
+
 **Done when:** every page uses the design system, the Aceternity components are still in place, the landing page has no invented content, and M18 shows before/after numbers.
 
 ---

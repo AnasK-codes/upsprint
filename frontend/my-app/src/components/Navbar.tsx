@@ -3,10 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut, Menu, Monitor, Moon, Sun, UserRound } from "lucide-react";
-import { DropdownMenu as MenuPrimitive } from "radix-ui";
+import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { setTheme, useTheme, type Theme } from "@/hooks/useTheme";
 import type { UserProfile } from "@/services/api";
 import { cn } from "@/utils/cn";
 import { CommandPalette } from "./CommandPalette";
@@ -20,39 +18,6 @@ import {
 
 const marketingLinks = [{ href: "/", text: "Home" }, { href: "/leaderboard", text: "Leaderboard" }];
 const appLinks = [...marketingLinks, { href: "/profile", text: "Profile" }];
-const themeOptions = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-] as const;
-
-function ThemeMenu() {
-  const theme = useTheme();
-  const Icon = themeOptions.find(({ value }) => theme === value)?.icon ?? Monitor;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change color theme">
-          <Icon aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-        <MenuPrimitive.RadioGroup value={theme} onValueChange={(value) => setTheme(value as Theme)}>
-          {themeOptions.map(({ value, label, icon: ThemeIcon }) => (
-            <MenuPrimitive.RadioItem key={value} value={value}
-              className="flex cursor-default items-center gap-2 rounded-control px-2 py-2 text-sm outline-none data-[highlighted]:bg-hover data-[state=checked]:font-semibold">
-              <ThemeIcon className="size-4" aria-hidden />
-              {label}
-              <MenuPrimitive.ItemIndicator className="ml-auto size-1.5 rounded-full bg-accent" />
-            </MenuPrimitive.RadioItem>
-          ))}
-        </MenuPrimitive.RadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function AccountMenu({ user, logout }: { user: UserProfile; logout: () => Promise<void> }) {
   return (
     <DropdownMenu>
@@ -84,6 +49,8 @@ export default function Navbar() {
   const primaryLinks = user ? appLinks : marketingLinks;
   const drawerLinks = user ? [...primaryLinks, { href: "/leaderboard?tab=groups", text: "My groups" }] : primaryLinks;
 
+  if (pathname === "/") return null; // the landing page renders its own navigation
+
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-gutter sm:gap-6 sm:px-6">
@@ -101,7 +68,6 @@ export default function Navbar() {
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
           <CommandPalette signedIn={Boolean(user)} />
-          <ThemeMenu />
           <div className="hidden min-w-14 items-center justify-end gap-2 sm:flex" aria-busy={loading}>
             {user ? <AccountMenu user={user} logout={logout} /> : !loading && (
               <>

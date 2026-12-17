@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 export function MarketingFooter() {
   const pathname = usePathname();
-  if (!["/", "/login", "/signup"].includes(pathname)) return null;
+  if (!["/login", "/signup"].includes(pathname)) return null;
 
   return (
     <footer className="border-t border-line bg-surface">
