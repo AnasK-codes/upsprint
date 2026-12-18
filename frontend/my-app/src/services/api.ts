@@ -86,6 +86,43 @@ export interface UserProfile {
   leaderboardVisibility: "GLOBAL_AND_GROUPS" | "GROUPS_ONLY";
 }
 
+
+export type ProgressRange = "30d" | "90d" | "1y" | "all";
+export interface ProgressTopic { tag: string; solved: number; share: number; byPlatform: Record<string, number> }
+export interface ProgressWindow {
+  days: number;
+  byPlatform: Record<string, { activity: { current: number; previous: number }; solved: number | null; rating: number | null }>;
+  combined: { activeDays: { current: number; previous: number } };
+}
+export interface ProgressRanking { rank: number; of: number; percentile: number | null }
+export interface ProgressData {
+  user: { id: number; name: string | null; avatarUrl: string | null; batch: string | null; branch: string | null };
+  range: ProgressRange;
+  isOwner: boolean;
+  timezone: string;
+  generatedAt: string;
+  today: string;
+  platforms: Array<{
+    accountId: number; platform: string; username: string; verified: boolean;
+    coverage: { activity: { supported: boolean; from: string | null }; stats: { from: string | null }; difficulty: boolean; contests: number; topics: number };
+  }>;
+  heatmap: { from: string | null; to: string; days: Array<{ date: string; total: number; byPlatform: Record<string, number> }> };
+  ratings: Record<string, {
+    current: number | null;
+    peak: number | null;
+    points: Array<{ date: string; rating: number }>;
+    contests: Array<{ date: string; contestId: string; name: string; rank: number | null; oldRating: number | null; newRating: number | null }>;
+  }>;
+  solved: {
+    totals: Record<string, number | null>;
+    series: Record<string, Array<{ date: string; total: number | null; easy: number | null; medium: number | null; hard: number | null }>>;
+  };
+  topics: { available: boolean; items: ProgressTopic[]; radar: Array<{ tag: string; score: number; solved: number }>; strengths: ProgressTopic[]; leastPracticed: ProgressTopic[] };
+  streaks: { combined: { current: number; longest: number }; byPlatform: Record<string, { current: number; longest: number }> };
+  deltas: { week: ProgressWindow | null; month: ProgressWindow | null };
+  rankings: { status: "ranked" | "unranked" | "hidden"; global: ProgressRanking | null; batch: (ProgressRanking & { label: string | null }) | null };
+}
+
 export interface AuthResponse {
   message: string;
   user?: Pick<UserProfile, "id" | "email" | "name">;
@@ -176,6 +213,9 @@ export const api = {
     request<{ message: string }>("/auth/logout", {
       method: "POST",
     }),
+
+  getProgress: (userId: number, range: ProgressRange, signal?: AbortSignal) =>
+    request<ProgressData>(`/users/${userId}/progress?range=${range}`, { signal }),
 
   searchPublicCoders: (query: string, signal?: AbortSignal) =>
     request<PublicCoder[]>(`/leaderboard/search?${new URLSearchParams({ q: query })}`, { signal }),

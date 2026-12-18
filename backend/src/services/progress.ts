@@ -174,7 +174,7 @@ async function buildProgress(userId: number, range: ProgressRange, isOwner: bool
     pointsByAccount.set(row.accountId, list);
   }
 
-  const ratings: Record<string, { points: Array<{ date: string; rating: number }>; contests: unknown[] }> = {};
+  const ratings: Record<string, { current: number | null; peak: number | null; points: Array<{ date: string; rating: number }>; contests: unknown[] }> = {};
   const solvedSeries: Record<string, unknown[]> = {};
   const solvedTotals: Record<string, number | null> = {};
   const ratingTimelines = new Map<string, Array<{ day: number; rating: number }>>();
@@ -191,6 +191,8 @@ async function buildProgress(userId: number, range: ProgressRange, isOwner: bool
     ratingTimelines.set(account.platform, timeline);
     solvedTimelines.set(account.platform, own);
     ratings[account.platform] = {
+      current: timeline.at(-1)?.rating ?? null,
+      peak: timeline.length ? Math.max(...timeline.map((point) => point.rating)) : null,
       points: thin(timeline.filter((point) => point.day >= rangeFloor), MAX_SERIES_POINTS)
         .map((point) => ({ date: dayKey(point.day), rating: point.rating })),
       contests: accountContests.filter((contest) => calendarDayOf(contest.date) >= rangeFloor).map((contest) => ({

@@ -43,7 +43,7 @@ export function CommandResults({ signedIn, close }: { signedIn: boolean; close: 
     { title: "Leaderboard", href: "/leaderboard" },
     { title: "Activity leaderboard", href: "/leaderboard?tab=daily" },
     ...(signedIn ? [
-      { title: "My profile", href: "/profile" }, { title: "My groups", href: "/leaderboard?tab=groups" },
+      { title: "Dashboard", href: "/dashboard" }, { title: "My profile", href: "/profile" }, { title: "My groups", href: "/leaderboard?tab=groups" },
     ] : [
       { title: "Sign in", href: "/login" }, { title: "Create account", href: "/signup" },
     ]),

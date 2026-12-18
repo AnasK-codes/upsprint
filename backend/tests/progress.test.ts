@@ -67,6 +67,7 @@ describe("GET /users/:id/progress", () => {
     expect(res.body.heatmap.days.at(-1)).toMatchObject({ date: key(0), total: 2, byPlatform: { leetcode: 2 } });
     // Rating points merge contest history with daily observations, newest value per day.
     expect(res.body.ratings.leetcode.points.map((p: { rating: number }) => p.rating)).toEqual([1400, 1450, 1450, 1500]);
+    expect(res.body.ratings.leetcode).toMatchObject({ current: 1500, peak: 1500 });
     expect(res.body.ratings.leetcode.contests).toHaveLength(1);
     expect(res.body.ratings.codeforces.contests[0]).toMatchObject({ name: "Round 1", newRating: 1200 });
     expect(res.body.solved.totals).toMatchObject({ leetcode: 112, codeforces: null, combined: 112 });
