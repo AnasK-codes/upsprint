@@ -395,6 +395,92 @@
           "legendFormat": "{{consumer}} {{outcome}}"
         }
       ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "SLO: error ratio over 1h",
+      "description": "Share of requests that failed (5xx) or, for reads, were slower than the latency threshold. Budgets: availability 0.5%, each latency SLO 5%. See docs/SLO.md.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "upsprint:sli_error_ratio:availability:rate1h",
+          "legendFormat": "availability (budget 0.005)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "upsprint:sli_error_ratio:leaderboard_latency:rate1h",
+          "legendFormat": "leaderboard slower than 250 ms (budget 0.05)"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "upsprint:sli_error_ratio:dashboard_latency:rate1h",
+          "legendFormat": "dashboard slower than 500 ms (budget 0.05)"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "SLO: account freshness",
+      "description": "Share of tracked accounts synced within the freshness target. Objective: at least 95%. See docs/SLO.md.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "upsprint-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "upsprint-prometheus"
+          },
+          "expr": "upsprint_accounts_fresh_ratio",
+          "legendFormat": "fresh accounts"
+        }
+      ]
     }
   ]
 }

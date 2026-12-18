@@ -1,0 +1,10 @@
+apiVersion: 1
+
+datasources:
+  # Only answers when the compose `tracing` profile is running.
+  - name: UpSprint Jaeger
+    uid: upsprint-jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+    editable: false

@@ -5,6 +5,8 @@ import { publishAccountStatus } from "../leaderboard/events.js";
 import { UnrecoverableError, Worker, type Job } from "bullmq";
 import prisma from "../config/db.js";
 import { jobDuration, jobOutcomes } from "../utils/metrics.js";
+import { SpanKind } from "@opentelemetry/api";
+import { contextFrom, withSpan } from "../telemetry/trace.js";
 import { withJobContext } from "../utils/requestContext.js";
 import { getConnectedRedis } from "../config/redis.js";
 import logger from "../utils/logger.js";
@@ -37,11 +39,14 @@ function jobContext(job: Job | undefined, queue: string) {
   return { jobId: job?.id, queue, requestId: job?.data?.requestId };
 }
 
-function observedJob<T>(job: Job, platform: string, run: () => Promise<T>) {
+export function observedJob<T>(job: Job, platform: string, run: () => Promise<T>) {
   return withJobContext(jobContext(job, job.queueName), async () => {
     const finish = jobDuration.startTimer({ queue: job.queueName, platform });
     try {
-      return await run();
+      return await withSpan(`job ${job.queueName} ${job.name}`, {
+        kind: SpanKind.CONSUMER, parent: contextFrom(job.data?._trace),
+        attributes: { "messaging.system": "bullmq", "messaging.destination.name": job.queueName, "messaging.message.id": job.id ?? "", "job.attempt": job.attemptsMade + 1 },
+      }, run);
     } finally {
       finish();
     }

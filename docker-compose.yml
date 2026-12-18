@@ -9,6 +9,9 @@ x-api-env: &api-env
   # Step 7.1. Turn on with EVENT_BACKBONE=on; add KAFKA_BROKERS=redpanda:9092 and run the `events` profile.
   EVENT_BACKBONE: ${EVENT_BACKBONE:-off}
   KAFKA_BROKERS: ${KAFKA_BROKERS:-}
+  # Step 8.2 tracing. Off unless OTEL_EXPORTER_OTLP_ENDPOINT is set, e.g. http://jaeger:4318 with the `tracing` profile.
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1.0}
   JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
   JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
@@ -189,6 +192,18 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  # Trace UI at http://localhost:16686. Start with: docker compose --profile tracing up, and set
+  # OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318 in .env. Traces are kept in memory only.
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    profiles: ["tracing"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      MEMORY_MAX_TRACES: "20000"
+    ports:
+      - "127.0.0.1:16686:16686"
+    restart: unless-stopped
+
   prometheus:
     image: prom/prometheus:v3.5.0
     entrypoint:
@@ -204,6 +219,7 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/rules:/etc/prometheus/rules:ro
       - prometheusdata:/prometheus
     depends_on:
       api:

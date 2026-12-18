@@ -320,6 +320,8 @@ model OutboxEvent {
   publishedAt DateTime?
   attempts    Int       @default(0)
   lastError   String?
+  /// W3C trace context of the request that caused the event, so consumers can join its trace.
+  traceparent String?
 
   @@index([publishedAt, seq])
 }

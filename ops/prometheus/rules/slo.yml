@@ -1,0 +1,174 @@
+# SLI recording rules and burn-rate alerts for docs/SLO.md. Windows follow the multi-window, multi-burn-rate method.
+groups:
+  - name: upsprint-slo-sli
+    interval: 30s
+    rules:
+      - record: upsprint:sli_error_ratio:availability:rate5m
+        expr: sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched",status=~"5.."}[5m])) / sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched"}[5m]))
+      - record: upsprint:sli_error_ratio:availability:rate30m
+        expr: sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched",status=~"5.."}[30m])) / sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched"}[30m]))
+      - record: upsprint:sli_error_ratio:availability:rate1h
+        expr: sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched",status=~"5.."}[1h])) / sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched"}[1h]))
+      - record: upsprint:sli_error_ratio:availability:rate2h
+        expr: sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched",status=~"5.."}[2h])) / sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched"}[2h]))
+      - record: upsprint:sli_error_ratio:availability:rate6h
+        expr: sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched",status=~"5.."}[6h])) / sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched"}[6h]))
+      - record: upsprint:sli_error_ratio:availability:rate1d
+        expr: sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched",status=~"5.."}[1d])) / sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched"}[1d]))
+      - record: upsprint:sli_error_ratio:availability:rate3d
+        expr: sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched",status=~"5.."}[3d])) / sum(rate(http_request_duration_seconds_count{route!~"/metrics|/healthz|/readyz|/leaderboard/stream|unmatched"}[3d]))
+      - record: upsprint:sli_error_ratio:leaderboard_latency:rate5m
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5..",le="0.25"}[5m])) / sum(rate(http_request_duration_seconds_count{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5.."}[5m])))
+      - record: upsprint:sli_error_ratio:leaderboard_latency:rate30m
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5..",le="0.25"}[30m])) / sum(rate(http_request_duration_seconds_count{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5.."}[30m])))
+      - record: upsprint:sli_error_ratio:leaderboard_latency:rate1h
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5..",le="0.25"}[1h])) / sum(rate(http_request_duration_seconds_count{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5.."}[1h])))
+      - record: upsprint:sli_error_ratio:leaderboard_latency:rate2h
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5..",le="0.25"}[2h])) / sum(rate(http_request_duration_seconds_count{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5.."}[2h])))
+      - record: upsprint:sli_error_ratio:leaderboard_latency:rate6h
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5..",le="0.25"}[6h])) / sum(rate(http_request_duration_seconds_count{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5.."}[6h])))
+      - record: upsprint:sli_error_ratio:leaderboard_latency:rate1d
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5..",le="0.25"}[1d])) / sum(rate(http_request_duration_seconds_count{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5.."}[1d])))
+      - record: upsprint:sli_error_ratio:leaderboard_latency:rate3d
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5..",le="0.25"}[3d])) / sum(rate(http_request_duration_seconds_count{method="GET",route=~"/leaderboard(/.*)?",route!~"/leaderboard/(stream|ping)",status!~"5.."}[3d])))
+      - record: upsprint:sli_error_ratio:dashboard_latency:rate5m
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route="/users/:id/progress",status!~"5..",le="0.5"}[5m])) / sum(rate(http_request_duration_seconds_count{method="GET",route="/users/:id/progress",status!~"5.."}[5m])))
+      - record: upsprint:sli_error_ratio:dashboard_latency:rate30m
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route="/users/:id/progress",status!~"5..",le="0.5"}[30m])) / sum(rate(http_request_duration_seconds_count{method="GET",route="/users/:id/progress",status!~"5.."}[30m])))
+      - record: upsprint:sli_error_ratio:dashboard_latency:rate1h
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route="/users/:id/progress",status!~"5..",le="0.5"}[1h])) / sum(rate(http_request_duration_seconds_count{method="GET",route="/users/:id/progress",status!~"5.."}[1h])))
+      - record: upsprint:sli_error_ratio:dashboard_latency:rate2h
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route="/users/:id/progress",status!~"5..",le="0.5"}[2h])) / sum(rate(http_request_duration_seconds_count{method="GET",route="/users/:id/progress",status!~"5.."}[2h])))
+      - record: upsprint:sli_error_ratio:dashboard_latency:rate6h
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route="/users/:id/progress",status!~"5..",le="0.5"}[6h])) / sum(rate(http_request_duration_seconds_count{method="GET",route="/users/:id/progress",status!~"5.."}[6h])))
+      - record: upsprint:sli_error_ratio:dashboard_latency:rate1d
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route="/users/:id/progress",status!~"5..",le="0.5"}[1d])) / sum(rate(http_request_duration_seconds_count{method="GET",route="/users/:id/progress",status!~"5.."}[1d])))
+      - record: upsprint:sli_error_ratio:dashboard_latency:rate3d
+        expr: 1 - (sum(rate(http_request_duration_seconds_bucket{method="GET",route="/users/:id/progress",status!~"5..",le="0.5"}[3d])) / sum(rate(http_request_duration_seconds_count{method="GET",route="/users/:id/progress",status!~"5.."}[3d])))
+  - name: upsprint-slo-burn
+    rules:
+      - alert: SLOBurnAvailabilityPage1h
+        expr: upsprint:sli_error_ratio:availability:rate1h > 0.072 and upsprint:sli_error_ratio:availability:rate5m > 0.072
+        labels:
+          severity: page
+          slo: availability
+        annotations:
+          summary: "API availability is burning its error budget 14.4x too fast (1h and 5m windows)"
+          description: "The error ratio exceeds 0.072 (the budget of 0.005 times 14.4) over both 1h and 5m. See docs/SLO.md."
+      - alert: SLOBurnAvailabilityPage6h
+        expr: upsprint:sli_error_ratio:availability:rate6h > 0.03 and upsprint:sli_error_ratio:availability:rate30m > 0.03
+        labels:
+          severity: page
+          slo: availability
+        annotations:
+          summary: "API availability is burning its error budget 6x too fast (6h and 30m windows)"
+          description: "The error ratio exceeds 0.03 (the budget of 0.005 times 6) over both 6h and 30m. See docs/SLO.md."
+      - alert: SLOBurnAvailabilityTicket1d
+        expr: upsprint:sli_error_ratio:availability:rate1d > 0.015 and upsprint:sli_error_ratio:availability:rate2h > 0.015
+        labels:
+          severity: ticket
+          slo: availability
+        annotations:
+          summary: "API availability is burning its error budget 3x too fast (1d and 2h windows)"
+          description: "The error ratio exceeds 0.015 (the budget of 0.005 times 3) over both 1d and 2h. See docs/SLO.md."
+      - alert: SLOBurnAvailabilityTicket3d
+        expr: upsprint:sli_error_ratio:availability:rate3d > 0.005 and upsprint:sli_error_ratio:availability:rate6h > 0.005
+        labels:
+          severity: ticket
+          slo: availability
+        annotations:
+          summary: "API availability is burning its error budget 1x too fast (3d and 6h windows)"
+          description: "The error ratio exceeds 0.005 (the budget of 0.005 times 1) over both 3d and 6h. See docs/SLO.md."
+      - alert: SLOBurnLeaderboardLatencyPage1h
+        expr: upsprint:sli_error_ratio:leaderboard_latency:rate1h > 0.72 and upsprint:sli_error_ratio:leaderboard_latency:rate5m > 0.72
+        labels:
+          severity: page
+          slo: leaderboard_latency
+        annotations:
+          summary: "Leaderboard read latency is burning its error budget 14.4x too fast (1h and 5m windows)"
+          description: "The error ratio exceeds 0.72 (the budget of 0.05 times 14.4) over both 1h and 5m. See docs/SLO.md."
+      - alert: SLOBurnLeaderboardLatencyPage6h
+        expr: upsprint:sli_error_ratio:leaderboard_latency:rate6h > 0.3 and upsprint:sli_error_ratio:leaderboard_latency:rate30m > 0.3
+        labels:
+          severity: page
+          slo: leaderboard_latency
+        annotations:
+          summary: "Leaderboard read latency is burning its error budget 6x too fast (6h and 30m windows)"
+          description: "The error ratio exceeds 0.3 (the budget of 0.05 times 6) over both 6h and 30m. See docs/SLO.md."
+      - alert: SLOBurnLeaderboardLatencyTicket1d
+        expr: upsprint:sli_error_ratio:leaderboard_latency:rate1d > 0.15 and upsprint:sli_error_ratio:leaderboard_latency:rate2h > 0.15
+        labels:
+          severity: ticket
+          slo: leaderboard_latency
+        annotations:
+          summary: "Leaderboard read latency is burning its error budget 3x too fast (1d and 2h windows)"
+          description: "The error ratio exceeds 0.15 (the budget of 0.05 times 3) over both 1d and 2h. See docs/SLO.md."
+      - alert: SLOBurnLeaderboardLatencyTicket3d
+        expr: upsprint:sli_error_ratio:leaderboard_latency:rate3d > 0.05 and upsprint:sli_error_ratio:leaderboard_latency:rate6h > 0.05
+        labels:
+          severity: ticket
+          slo: leaderboard_latency
+        annotations:
+          summary: "Leaderboard read latency is burning its error budget 1x too fast (3d and 6h windows)"
+          description: "The error ratio exceeds 0.05 (the budget of 0.05 times 1) over both 3d and 6h. See docs/SLO.md."
+      - alert: SLOBurnDashboardLatencyPage1h
+        expr: upsprint:sli_error_ratio:dashboard_latency:rate1h > 0.72 and upsprint:sli_error_ratio:dashboard_latency:rate5m > 0.72
+        labels:
+          severity: page
+          slo: dashboard_latency
+        annotations:
+          summary: "Dashboard read latency is burning its error budget 14.4x too fast (1h and 5m windows)"
+          description: "The error ratio exceeds 0.72 (the budget of 0.05 times 14.4) over both 1h and 5m. See docs/SLO.md."
+      - alert: SLOBurnDashboardLatencyPage6h
+        expr: upsprint:sli_error_ratio:dashboard_latency:rate6h > 0.3 and upsprint:sli_error_ratio:dashboard_latency:rate30m > 0.3
+        labels:
+          severity: page
+          slo: dashboard_latency
+        annotations:
+          summary: "Dashboard read latency is burning its error budget 6x too fast (6h and 30m windows)"
+          description: "The error ratio exceeds 0.3 (the budget of 0.05 times 6) over both 6h and 30m. See docs/SLO.md."
+      - alert: SLOBurnDashboardLatencyTicket1d
+        expr: upsprint:sli_error_ratio:dashboard_latency:rate1d > 0.15 and upsprint:sli_error_ratio:dashboard_latency:rate2h > 0.15
+        labels:
+          severity: ticket
+          slo: dashboard_latency
+        annotations:
+          summary: "Dashboard read latency is burning its error budget 3x too fast (1d and 2h windows)"
+          description: "The error ratio exceeds 0.15 (the budget of 0.05 times 3) over both 1d and 2h. See docs/SLO.md."
+      - alert: SLOBurnDashboardLatencyTicket3d
+        expr: upsprint:sli_error_ratio:dashboard_latency:rate3d > 0.05 and upsprint:sli_error_ratio:dashboard_latency:rate6h > 0.05
+        labels:
+          severity: ticket
+          slo: dashboard_latency
+        annotations:
+          summary: "Dashboard read latency is burning its error budget 1x too fast (3d and 6h windows)"
+          description: "The error ratio exceeds 0.05 (the budget of 0.05 times 1) over both 3d and 6h. See docs/SLO.md."
+  - name: upsprint-slo-freshness
+    rules:
+      - alert: AccountFreshnessBelowObjective
+        expr: upsprint_accounts_fresh_ratio < 0.95
+        for: 30m
+        labels:
+          severity: ticket
+          slo: freshness
+        annotations:
+          summary: "Fewer than 95% of tracked accounts are within the freshness target"
+          description: "upsprint_accounts_fresh_ratio has been below 0.95 for 30 minutes. Check queue depth, the circuit breakers and the sync scheduler. See docs/SLO.md."
+      - alert: AccountFreshnessCollapsed
+        expr: upsprint_accounts_fresh_ratio < 0.5
+        for: 15m
+        labels:
+          severity: page
+          slo: freshness
+        annotations:
+          summary: "Half or more of tracked accounts are stale"
+          description: "Syncing has effectively stopped. Check that the worker and scheduler are running."
+      - alert: AccountFreshnessUnknown
+        expr: absent(upsprint_accounts_fresh_ratio) or (upsprint_accounts_tracked == 0)
+        for: 1h
+        labels:
+          severity: ticket
+          slo: freshness
+        annotations:
+          summary: "No freshness data: the worker is not reporting, or nothing has synced yet"
+          description: "Without this the freshness alerts are blind."

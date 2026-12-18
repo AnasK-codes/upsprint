@@ -2,11 +2,12 @@ import { Gauge } from "prom-client";
 import prisma from "../config/db.js";
 import logger from "../utils/logger.js";
 import { registry } from "../utils/metrics.js";
+import { withSpan } from "../telemetry/trace.js";
 import { parseEvent, type EventEnvelope } from "./schemas.js";
 import type { EventTransport } from "./transport.js";
 
 const RELAY_LOCK = 7_101_001;
-type Row = { seq: bigint; eventId: string; type: string; version: number; userId: number; payload: unknown; occurredAt: Date };
+type Row = { seq: bigint; eventId: string; type: string; version: number; userId: number; payload: unknown; occurredAt: Date; traceparent: string | null };
 
 /**
  * Publish unpublished outbox rows in seq order. One relay runs at a time (advisory lock),
@@ -18,7 +19,7 @@ export async function relayOnce(transport: EventTransport, batchSize = 200) {
     const [{ locked }] = await tx.$queryRaw<[{ locked: boolean }]>`SELECT pg_try_advisory_xact_lock(${RELAY_LOCK}) AS locked`;
     if (!locked) return 0;
     const rows = await tx.$queryRaw<Row[]>`
-      SELECT seq, "eventId"::text AS "eventId", type, version, "userId", payload, "occurredAt"
+      SELECT seq, "eventId"::text AS "eventId", type, version, "userId", payload, "occurredAt", traceparent
       FROM "OutboxEvent" WHERE "publishedAt" IS NULL ORDER BY seq LIMIT ${batchSize}`;
     if (!rows.length) return 0;
 
@@ -29,7 +30,7 @@ export async function relayOnce(transport: EventTransport, batchSize = 200) {
       if (event) events.push(event); else bad.push(row.seq);
     }
     try {
-      await transport.publish(events);
+      await withSpan("outbox.relay", { attributes: { "events.count": events.length } }, () => transport.publish(events));
     } catch (error) {
       await prisma.$executeRaw`
         UPDATE "OutboxEvent" SET attempts = attempts + 1, "lastError" = ${String(error).slice(0, 500)}

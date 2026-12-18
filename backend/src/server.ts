@@ -1,3 +1,4 @@
+import { shutdownTelemetry } from "./telemetry/register.js";
 import "./env.js";
 import app from "./app.js";
 import { closeDb } from "./config/db.js";
@@ -46,6 +47,7 @@ async function shutdown(signal: string): Promise<void> {
     await stopPublicStats();
     await Promise.all([closeDb(), closeRedis(), closeRateLimitRedis(), closeQueues()]);
     logger.info("Shutdown complete");
+    await shutdownTelemetry();
     process.exit(0);
   } catch (err) {
     logger.error("Error during shutdown", { error: err });
