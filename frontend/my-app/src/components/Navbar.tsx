@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
+import { ChartNoAxesColumn, ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import type { UserProfile } from "@/services/api";
 import { cn } from "@/utils/cn";
@@ -17,7 +17,7 @@ import {
 } from "./ui/dropdown-menu";
 
 const marketingLinks = [{ href: "/", text: "Home" }, { href: "/leaderboard", text: "Leaderboard" }];
-const appLinks = [...marketingLinks, { href: "/profile", text: "Profile" }];
+const appLinks = [...marketingLinks, { href: "/dashboard", text: "Dashboard" }, { href: "/profile", text: "Profile" }];
 function AccountMenu({ user, logout }: { user: UserProfile; logout: () => Promise<void> }) {
   return (
     <DropdownMenu>
@@ -30,6 +30,7 @@ function AccountMenu({ user, logout }: { user: UserProfile; logout: () => Promis
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="truncate">{user.name || user.email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild><Link href="/dashboard"><ChartNoAxesColumn />Dashboard</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/profile"><UserRound />My profile</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/leaderboard?tab=groups">My groups</Link></DropdownMenuItem>
         <DropdownMenuSeparator />

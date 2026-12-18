@@ -7,6 +7,10 @@ import { publishSoon, queueLeaderboardProjection } from "../queues/accountTasks.
 import { isPermanentError } from "../queues/errors.js";
 import { getContext } from "../utils/requestContext.js";
 import { invalidateLeaderboard } from "../leaderboard/cache.js";
+import { getProgress } from "../services/progress.js";
+import { GoalError, applyStreakFreeze, archiveGoal, createGoal, listGoals, updateGoalTarget } from "../services/goals.js";
+import { invalidateProgress } from "../services/progressCache.js";
+import type { ProgressRange } from "../utils/progressMath.js";
 import logger from "../utils/logger.js";
 import { normalizeHandle } from "../platforms/ownership.js";
 import {
@@ -82,6 +86,7 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
       return { user, task };
     });
     if (task) void publishSoon(task);
+    await invalidateProgress(userId);
     res.json(user);
   } catch (error) {
     logger.error("Update profile error:", { error: error });
@@ -339,6 +344,7 @@ export const updateLeaderboardVisibility = async (req: AuthRequest, res: Respons
       return tx.accountQueueTask.create({ data: { userId, requestId: getContext()?.requestId } });
     });
     await invalidateLeaderboard();
+    await invalidateProgress(userId);
     void publishSoon(task);
 
     // Fetch full profile to return (ensures consistent state)
@@ -369,5 +375,71 @@ export const updateLeaderboardVisibility = async (req: AuthRequest, res: Respons
   } catch (error) {
     logger.error("Update visibility error:", { error: error });
     res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const getUserProgress = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+    const { range } = req.query as unknown as { range: ProgressRange };
+    const progress = await getProgress(id, range, req.userId === id);
+    // Hidden profiles look exactly like missing ones.
+    if (!progress) return res.status(404).json({ message: "User not found or hidden" });
+    res.set("Cache-Control", "private, no-store");
+    res.json(progress);
+  } catch (error) {
+    logger.error("Get user progress error:", { error });
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+function goalFailure(res: Response, error: unknown, label: string) {
+  if (error instanceof GoalError) return res.status(error.status).json({ message: error.message });
+  logger.error(label, { error });
+  return res.status(500).json({ message: "Internal server error" });
+}
+
+export const getGoals = async (req: AuthRequest, res: Response) => {
+  try {
+    res.set("Cache-Control", "private, no-store");
+    res.json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Get goals error:");
+  }
+};
+
+export const addGoal = async (req: AuthRequest, res: Response) => {
+  try {
+    await createGoal(req.userId!, req.body);
+    res.status(201).json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Create goal error:");
+  }
+};
+
+export const editGoal = async (req: AuthRequest, res: Response) => {
+  try {
+    await updateGoalTarget(req.userId!, Number(req.params.id), req.body.target);
+    res.json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Update goal error:");
+  }
+};
+
+export const removeGoal = async (req: AuthRequest, res: Response) => {
+  try {
+    await archiveGoal(req.userId!, Number(req.params.id));
+    res.json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Delete goal error:");
+  }
+};
+
+export const freezeStreak = async (req: AuthRequest, res: Response) => {
+  try {
+    await applyStreakFreeze(req.userId!, req.body?.date);
+    res.status(201).json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Streak freeze error:");
   }
 };

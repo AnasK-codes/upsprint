@@ -278,3 +278,16 @@ npm install --prefix "$qa_tools" axe-core@4.14.1 playwright-core@1.66.0
 QA_TOOLS_DIR="$qa_tools" OUT_DIR="$(mktemp -d)" DESIGN_URL=http://localhost:4358 \
   node benchmarks/scripts/frontend-qa.mjs
 ```
+
+## Phase 6 progress API (M16)
+
+`GET /users/:id/progress?range=90d` returns the whole dashboard payload in one round trip. It runs a constant number of queries per request, independent of the number of linked accounts, contests or topics, and caches the result in Redis for 120 seconds per user, range and viewer kind. The cache is invalidated when the user syncs, links or unlinks an account, or changes profile or visibility settings.
+
+| Scenario | p95 (ms) |
+|---|---:|
+| M16 progress API, public route, 90-day range, 1,000 users | [MEASURE] |
+| M16 progress API, public route, 90-day range, 10,000 users | [MEASURE] |
+
+Script: `benchmarks/k6/m16-progress.js`. It has not been run yet, and it is not part of `run-all.sh`. Before the numbers are recorded, check that the seeded users have `DailyActivity` and `DailyStat` rows. Otherwise the endpoint returns empty series and the latency understates real use. Record cold and warm cache results separately, as for M1 to M5.
+
+`tests/progress.test.ts` includes a loose response-time guard (1.5 s for a three-platform user with two years of daily rows, 450 contests and 120 topic rows). It only catches accidental N+1 or full-table work. It is not a measurement and must not be quoted as one.

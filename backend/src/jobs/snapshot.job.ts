@@ -9,6 +9,7 @@ import type { SnapshotStats } from "../platforms/types.js";
 import { lockLeaderboard, refreshLeaderboardEntry } from "./refreshLeaderboard.js";
 import { queueLeaderboardProjection, publishSoon } from "../queues/accountTasks.js";
 import { publishAccountStatus } from "../leaderboard/events.js";
+import { invalidateProgress } from "../services/progressCache.js";
 
 export interface SnapshotAccount {
   id: number;
@@ -72,6 +73,7 @@ export async function syncAccountStats(
   }, { timeout: 120_000, maxWait: 10_000 });
 
   if (!synced) return;
+  await invalidateProgress(synced.userId);
   if (synced.task) await publishSoon(synced.task);
   if (synced.statusChanged) await publishAccountStatus(synced.userId, account.id, "OK");
   logger.info("Account snapshot processed", { accountId: account.id });

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Edit2 } from "lucide-react";
+import Link from "next/link";
+import { ChartNoAxesColumn, Edit2 } from "lucide-react";
 import { ProfileIdentity, ProfileRank } from "@/components/ProfileSummary";
 import { Button } from "@/components/ui/button";
 import { HoverComet } from "@/components/HoverComet";
@@ -52,7 +53,7 @@ export default function ProfileCard({ user, stats, onUpdate }: {
       <Dialog open={open} onOpenChange={(value) => { if (!saving) { setError(""); setOpen(value); } }}>
         <ProfileIdentity name={user.name || "Your profile"} avatarUrl={user.avatarUrl} batch={user.batch} branch={user.branch}
           email={user.email} accounts={user.accounts}
-          action={<DialogTrigger asChild><Button variant="outline" size="sm"><Edit2 /> Edit profile</Button></DialogTrigger>} />
+          action={<div className="flex flex-wrap gap-2"><Button asChild size="sm"><Link href="/dashboard"><ChartNoAxesColumn /> View dashboard</Link></Button><DialogTrigger asChild><Button variant="outline" size="sm"><Edit2 /> Edit profile</Button></DialogTrigger></div>} />
         <DialogContent className="max-h-[90dvh] overflow-y-auto solar-panel" showCloseButton={!saving}>
           <DialogHeader><DialogTitle>Edit profile</DialogTitle><DialogDescription>Manage the details shown on your UpSprint profile.</DialogDescription></DialogHeader>
           <form onSubmit={save} onChange={() => setError("")}>

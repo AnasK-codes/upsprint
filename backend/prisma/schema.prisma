@@ -27,6 +27,8 @@ model User {
   accounts    LinkedAccount[]
   oauthCodes  OAuthCode[]
   leaderboardVisibility LeaderboardVisibility @default(GLOBAL_AND_GROUPS)
+  goals       Goal[]
+  streakFreezes StreakFreeze[]
 
   @@index([batch])
   @@index([branch])
@@ -261,4 +263,41 @@ model CollegeInterest {
   message   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+enum GoalPeriod {
+  DAILY
+  WEEKLY
+}
+
+enum GoalDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+/// A target for problems solved in a day or an ISO week (Monday to Sunday) in the user's timezone.
+/// A null platform means any platform. Difficulty goals are LeetCode-only, the only platform that reports it.
+model Goal {
+  id         Int             @id @default(autoincrement())
+  userId     Int
+  period     GoalPeriod
+  target     Int
+  platform   String?
+  difficulty GoalDifficulty?
+  createdAt  DateTime        @default(now())
+  archivedAt DateTime?
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, archivedAt])
+}
+
+/// A missed calendar day (a date in the user's timezone) that a streak freeze keeps from breaking the combined streak.
+model StreakFreeze {
+  userId    Int
+  date      DateTime @db.Date
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
 }
