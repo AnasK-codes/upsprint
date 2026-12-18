@@ -312,3 +312,15 @@ What was verified instead is correctness, in `backend/tests/events.test.ts` and
 `backend/tests/eventsKafka.test.ts` (against a real Redpanda container): per-user ordering,
 at-least-once publish, duplicate handling, lag reporting and replay by offset reset. Those
 are tests, not benchmarks.
+
+## Phase 8 horizontal scaling (M17)
+
+Not run. The scaling test (k6 ramp against 1, 2 and 4 API replicas on kind) belongs to the Kubernetes
+part of Phase 8, which has not been started. Observability from Step 8.2 (tracing, SLOs, alert rules) is
+in `docs/SLO.md`.
+
+| Scenario | Max sustainable req/s at the p95 SLO |
+|---|---:|
+| 1 API replica | `[MEASURE]` |
+| 2 API replicas | `[MEASURE]` |
+| 4 API replicas | `[MEASURE]` |

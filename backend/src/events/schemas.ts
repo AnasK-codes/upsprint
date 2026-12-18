@@ -30,7 +30,7 @@ export const EVENT_TYPES = Object.keys(payloadSchemas) as EventType[];
 export type EventPayloads = { [K in EventType]: z.infer<(typeof payloadSchemas)[K]> };
 
 export type EventEnvelope<T extends EventType = EventType> = {
-  [K in T]: { eventId: string; type: K; version: number; occurredAt: string; userId: number; payload: EventPayloads[K] };
+  [K in T]: { eventId: string; type: K; version: number; occurredAt: string; userId: number; payload: EventPayloads[K]; traceparent?: string };
 }[T];
 
 const envelopeShape = z.object({
@@ -40,6 +40,7 @@ const envelopeShape = z.object({
   occurredAt: z.string(),
   userId: z.number().int(),
   payload: z.unknown(),
+  traceparent: z.string().max(128).nullish().transform((value) => value ?? undefined),
 });
 
 /** Returns null for malformed events and for versions this build does not understand. */

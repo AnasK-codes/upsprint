@@ -2,6 +2,7 @@ import type { AccountQueueTask, Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
 import { backboneEnabled, emitEvent } from "../events/outbox.js";
 import { isPlatform } from "../platforms/index.js";
+import { withTraceData } from "../telemetry/trace.js";
 import { getContext } from "../utils/requestContext.js";
 import logger from "../utils/logger.js";
 import { getQueue } from "./index.js";
@@ -37,10 +38,10 @@ export async function publishAccountTask(task: AccountQueueTask): Promise<void> 
   const requestId = task.requestId ?? undefined;
   if (task.accountId !== null && task.platform && isPlatform(task.platform)) {
     await getQueue(syncQueueName(task.platform)).add(
-      "sync", { accountId: task.accountId, requestId }, options
+      "sync", withTraceData({ accountId: task.accountId, requestId }), options
     );
   } else {
-    await getQueue(LEADERBOARD_QUEUE).add("refresh-user", { userId: task.userId, requestId, projectionOnly: task.projectionOnly }, options);
+    await getQueue(LEADERBOARD_QUEUE).add("refresh-user", withTraceData({ userId: task.userId, requestId, projectionOnly: task.projectionOnly }), options);
   }
   await prisma.accountQueueTask.deleteMany({ where: { id: task.id } });
 }

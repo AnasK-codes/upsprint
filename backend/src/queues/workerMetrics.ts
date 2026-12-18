@@ -1,6 +1,6 @@
 import prisma from "../config/db.js";
 import logger from "../utils/logger.js";
-import { dataFreshness, queueDepth } from "../utils/metrics.js";
+import { accountsFresh, accountsTracked, dataFreshness, freshnessTargetSeconds, queueDepth } from "../utils/metrics.js";
 import { getQueueCounts } from "./index.js";
 
 /** Sample shared state in the worker so scraping does not block on Postgres or Redis. */
@@ -26,9 +26,19 @@ export function startWorkerMetricSampling() {
         const timestamp = latest?.lastSyncedAt?.getTime();
         dataFreshness.set(timestamp === undefined ? Number.NaN : Math.max(0, (Date.now() - timestamp) / 1000));
       })(),
+      (async () => {
+        const [row] = await prisma.$queryRaw<Array<{ tracked: number; fresh: number }>>`
+          SELECT count(*)::int AS tracked,
+            count(*) FILTER (WHERE "lastSyncedAt" >= now() - make_interval(secs => ${freshnessTargetSeconds()}))::int AS fresh
+          FROM "LinkedAccount" WHERE "archivedAt" IS NULL AND "lastSyncedAt" IS NOT NULL`;
+        accountsTracked.set(row.tracked);
+        // With nothing tracked there is nothing stale: report no data rather than a misleading 1 or 0.
+        accountsFresh.set(row.tracked ? row.fresh / row.tracked : Number.NaN);
+      })(),
     ]).then((results) => {
       if (results[0].status === "rejected") queueDepth.reset();
       if (results[1].status === "rejected") dataFreshness.set(Number.NaN);
+      if (results[2].status === "rejected") { accountsFresh.set(Number.NaN); accountsTracked.set(Number.NaN); }
       for (const result of results) {
         if (result.status === "rejected") logger.warn("Worker metrics sampling failed", { error: result.reason });
       }

@@ -40,6 +40,20 @@ export const dataFreshness = new Gauge({
   registers,
 });
 
+export const accountsFresh = new Gauge({
+  name: "upsprint_accounts_fresh_ratio",
+  help: "Share of accounts that have synced at least once and were last synced within the freshness target",
+  registers,
+});
+export const accountsTracked = new Gauge({
+  name: "upsprint_accounts_tracked",
+  help: "Accounts that have synced at least once, the denominator of upsprint_accounts_fresh_ratio",
+  registers,
+});
+
+/** The freshness objective in seconds: twice the sync interval unless FRESHNESS_TARGET_HOURS says otherwise. */
+export const freshnessTargetSeconds = () => (Number(process.env.FRESHNESS_TARGET_HOURS) || 2 * (Number(process.env.SYNC_INTERVAL_HOURS) || 6)) * 3600;
+
 const externalDuration = new Histogram({
   name: "upsprint_external_api_duration_seconds",
   help: "External platform HTTP latency in seconds",

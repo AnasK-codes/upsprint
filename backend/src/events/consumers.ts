@@ -1,5 +1,7 @@
 import { Counter } from "prom-client";
 import prisma from "../config/db.js";
+import { SpanKind } from "@opentelemetry/api";
+import { contextFrom, withSpan } from "../telemetry/trace.js";
 import logger from "../utils/logger.js";
 import { registry } from "../utils/metrics.js";
 import type { EventEnvelope, EventType } from "./schemas.js";
@@ -21,8 +23,16 @@ const processed = new Counter({
  * ProcessedEvent. The marker is written after the handler, so a crash in between replays
  * the handler: handlers must be idempotent.
  */
-export async function deliver(consumer: EventConsumer, event: EventEnvelope) {
-  if (!consumer.types.includes(event.type)) return "ignored" as const;
+export function deliver(consumer: EventConsumer, event: EventEnvelope) {
+  if (!consumer.types.includes(event.type)) return Promise.resolve("ignored" as const);
+  // The span joins the trace of the request that caused the event, however long ago and whichever process.
+  return withSpan(`event ${event.type} -> ${consumer.name}`, {
+    kind: SpanKind.CONSUMER, parent: contextFrom({ traceparent: event.traceparent }),
+    attributes: { "event.id": event.eventId, "event.type": event.type, "event.consumer": consumer.name },
+  }, () => deliverEvent(consumer, event));
+}
+
+async function deliverEvent(consumer: EventConsumer, event: EventEnvelope) {
   const done = await prisma.processedEvent.findUnique({
     where: { consumer_eventId: { consumer: consumer.name, eventId: event.eventId } }, select: { eventId: true },
   });

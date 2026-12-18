@@ -15,6 +15,7 @@ import { LeaderboardService } from "../leaderboard/service.js";
 import { searchPublicCoders } from "../leaderboard/search.js";
 import { leaderboardStream } from "../leaderboard/stream.js";
 import logger from "../utils/logger.js";
+import { withTraceData } from "../telemetry/trace.js";
 import { getContext } from "../utils/requestContext.js";
 
 const router = Router();
@@ -99,7 +100,7 @@ router.get("/user/:userId", validate({ params: userIdParams, query: leaderboardF
 
 router.post("/rebuild", authenticate, requireAdmin, strictLimiter, async (_req, res) => {
   try {
-    const job = await getQueue(LEADERBOARD_QUEUE).add("rebuild", { requestId: getContext()?.requestId });
+    const job = await getQueue(LEADERBOARD_QUEUE).add("rebuild", withTraceData({ requestId: getContext()?.requestId }));
     res.status(202).json({ message: "Leaderboard rebuild queued", jobId: job.id });
   } catch (error) {
     return boardReadError(error, res);

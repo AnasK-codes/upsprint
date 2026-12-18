@@ -56,7 +56,7 @@ export class KafkaTransport implements EventTransport {
       acks: -1,
       topicMessages: [...byType].map(([type, group]) => ({
         topic: topicFor(type),
-        messages: group.map((event) => ({ key: String(event.userId), value: JSON.stringify(event), headers: { "event-id": event.eventId } })),
+        messages: group.map((event) => ({ key: String(event.userId), value: JSON.stringify(event), headers: { "event-id": event.eventId, ...(event.traceparent ? { "event-traceparent": event.traceparent } : {}) } })),
       })),
     });
   }

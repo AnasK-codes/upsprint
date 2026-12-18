@@ -6,7 +6,7 @@ import type { EventConsumer } from "../src/events/consumers.js";
 import { clearProcessed, resetKafkaOffsets } from "../src/events/replay.js";
 import { emitEvent } from "../src/events/outbox.js";
 import { drainOutbox } from "../src/events/relay.js";
-import { ensureTopics, KafkaTransport, runKafkaConsumer, sampleConsumerLag, topicFor } from "../src/events/kafka.js";
+import { ensureTopics, getKafka, KafkaTransport, runKafkaConsumer, sampleConsumerLag, topicFor } from "../src/events/kafka.js";
 import { prisma, resetDb } from "./helpers.js";
 
 // Runs against a real Redpanda broker started for this file only.
@@ -92,4 +92,27 @@ describe("Kafka transport against Redpanda", () => {
     await stop();
     await transport.close();
   }, 120_000);
+
+  it("carries the origin trace context in a message header and in the envelope", async () => {
+    await resetDb();
+    const traceparent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+    await prisma.$transaction((tx) => emitEvent(tx, "user.activity", 99, { currentStreak: 1, activeDays: 1 }));
+    await prisma.outboxEvent.updateMany({ data: { traceparent } });
+    const seen: { header?: string; envelope?: string } = {};
+    const raw = getKafka().consumer({ groupId: `trace-header-${Date.now()}` });
+    await raw.connect();
+    await raw.subscribe({ topic: topicFor("user.activity"), fromBeginning: true });
+    await raw.run({ eachMessage: async ({ message }) => {
+      const value = JSON.parse(message.value!.toString());
+      if (value.userId !== 99) return;
+      seen.header = message.headers?.["event-traceparent"]?.toString();
+      seen.envelope = value.traceparent;
+    } });
+    const transport = new KafkaTransport();
+    await drainOutbox(transport);
+    await waitFor(() => seen.header !== undefined);
+    expect(seen).toEqual({ header: traceparent, envelope: traceparent });
+    await raw.disconnect();
+    await transport.close();
+  }, 60_000);
 });

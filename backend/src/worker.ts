@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { shutdownTelemetry } from "./telemetry/register.js";
 import http from "node:http";
 import express from "express";
 import { requireMetricsToken } from "./middleware/metrics.middleware.js";
@@ -66,6 +66,7 @@ async function shutdown(signal: string) {
     await closeQueues();
     await Promise.all([closeDb(), closeRedis()]);
     logger.info("Worker shutdown complete");
+    await shutdownTelemetry();
     process.exit(0);
   } catch (err) {
     logger.error("Error during worker shutdown", { error: err });

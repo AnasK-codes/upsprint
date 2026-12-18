@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { shutdownTelemetry } from "./telemetry/register.js";
 import http from "node:http";
 import express from "express";
 import { closeDb } from "./config/db.js";
@@ -43,6 +43,7 @@ async function shutdown(signal: string) {
   server.close();
   await Promise.allSettled(stops.map((stop) => stop()));
   await Promise.all([closeDb(), closeRedis()]);
+  await shutdownTelemetry();
   process.exit(0);
 }
 process.on("SIGTERM", () => void shutdown("SIGTERM"));
