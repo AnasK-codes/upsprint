@@ -1,4 +1,4 @@
-// Platform marks: LeetCode and CodeChef are the owner-supplied logo images in /public/logos; Codeforces is drawn from the Simple Icons path (CC0). They identify each platform by name only and do not imply endorsement.
+// Platform marks: LeetCode, CodeChef and AtCoder are the owner-supplied logo images in /public/logos; Codeforces is drawn from the Simple Icons path (CC0). They identify each platform by name only and do not imply endorsement.
 type GlyphProps = { size?: number; className?: string };
 
 export function LeetCodeGlyph({ size = 16, className }: GlyphProps) {
@@ -21,14 +21,9 @@ export function CodeChefGlyph({ size = 16, className }: GlyphProps) {
   return <img src="/logos/codechef.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
 }
 
-/** AtCoder has no supplied logo asset, so this is a neutral monogram rather than a copy of its mark. */
 export function AtCoderGlyph({ size = 16, className }: GlyphProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <rect width="24" height="24" rx="6" fill="var(--atcoder)" />
-      <text x="12" y="16" textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="system-ui, sans-serif" fill="#fff">AC</text>
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element -- tiny fixed-size logo
+  return <img src="/logos/atcoder.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
 }
 
 export function BoltMark({ size = 36, className }: { size?: number; className?: string }) {
