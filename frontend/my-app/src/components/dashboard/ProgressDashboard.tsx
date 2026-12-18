@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
 import { platformName } from "@/utils/platforms";
+import Badges from "./Badges";
 import Goals from "./Goals";
 import { DifficultyChart, Heatmap, RatingChart, TopicRadar, difficultyColors, platformColor } from "./charts";
 import { activityCoverage, combineDifficulty, percentChange, sumWindow } from "./derive";
@@ -221,6 +222,7 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
       </div>
 
       {owner && <Goals />}
+      <Badges userId={userId} owner={owner} />
 
       <Panel title="Daily activity" description={`Problems solved per day across ${selected.map(platformName).join(", ")}`}>
         {coverage.supported

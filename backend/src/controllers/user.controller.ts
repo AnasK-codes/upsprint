@@ -8,6 +8,7 @@ import { isPermanentError } from "../queues/errors.js";
 import { getContext } from "../utils/requestContext.js";
 import { invalidateLeaderboard } from "../leaderboard/cache.js";
 import { getProgress } from "../services/progress.js";
+import { listBadges } from "../badges/engine.js";
 import { GoalError, applyStreakFreeze, archiveGoal, createGoal, listGoals, updateGoalTarget } from "../services/goals.js";
 import { invalidateProgress } from "../services/progressCache.js";
 import type { ProgressRange } from "../utils/progressMath.js";
@@ -441,5 +442,22 @@ export const freezeStreak = async (req: AuthRequest, res: Response) => {
     res.status(201).json(await listGoals(req.userId!));
   } catch (error) {
     goalFailure(res, error, "Streak freeze error:");
+  }
+};
+
+/** Badges follow the same visibility as progress: public viewers only see GLOBAL_AND_GROUPS users. */
+export const getUserBadges = async (req: AuthRequest, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+    const owner = req.userId === id;
+    const user = await prisma.user.findUnique({ where: { id }, select: { leaderboardVisibility: true } });
+    if (!user || (!owner && user.leaderboardVisibility !== "GLOBAL_AND_GROUPS")) {
+      return res.status(404).json({ message: "User not found or hidden" });
+    }
+    res.set("Cache-Control", "private, no-store");
+    res.json(await listBadges(id, owner));
+  } catch (error) {
+    logger.error("Get badges error:", { error });
+    res.status(500).json({ message: "Internal server error" });
   }
 };

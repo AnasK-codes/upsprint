@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProfileCard from "@/components/ProfileCard";
+import { StandaloneBadges } from "@/components/dashboard/Badges";
 import PlatformCard from "@/components/PlatformCard";
 import AccountVerification from "@/components/AccountVerification";
 import ActivityTimeline from "@/components/ActivityTimeline";
@@ -185,6 +186,8 @@ export default function ProfilePage() {
             <Button asChild variant="outline"><Link href="/onboarding">Resume setup</Link></Button>
           </section>
         )}
+
+        <StandaloneBadges userId={user.id} owner />
 
         <section id="connected-platforms" aria-labelledby="platforms-title" className="scroll-mt-20">
           <h2 id="platforms-title" ref={platformHeading} tabIndex={-1} className="mb-2 text-xl font-bold text-ink">Connected platforms</h2>

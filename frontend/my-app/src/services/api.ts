@@ -174,6 +174,9 @@ export type GoalsData = {
   };
 };
 
+export type BadgeInfo = { code: string; name: string; description: string; icon: string; category: string };
+export type BadgesData = { earned: Array<BadgeInfo & { awardedAt: string }>; locked: BadgeInfo[] };
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -233,6 +236,8 @@ export const api = {
 
   getProgress: (userId: number, range: ProgressRange, signal?: AbortSignal) =>
     request<ProgressData>(`/users/${userId}/progress?range=${range}`, { signal }),
+
+  getBadges: (userId: number, signal?: AbortSignal) => request<BadgesData>(`/users/${userId}/badges`, { signal }),
 
   getGoals: (signal?: AbortSignal) => request<GoalsData>("/users/me/goals", { signal }),
   createGoal: (data: GoalInput) => request<GoalsData>("/users/me/goals", { method: "POST", body: JSON.stringify(data) }),

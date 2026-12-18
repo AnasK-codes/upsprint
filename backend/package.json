@@ -15,6 +15,7 @@
     "check": "prisma generate && npm run typecheck && npm run lint && npm test",
     "backfill:stats": "node dist/scripts/backfill-stats.js",
     "consumer": "node dist/consumer.js",
+    "badges:backfill": "node dist/scripts/backfill-badges.js",
     "events:replay": "node dist/scripts/replay-events.js"
   },
   "keywords": [],
