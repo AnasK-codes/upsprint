@@ -13,6 +13,11 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    // Vendored third-party components (React Bits) keep their upstream ref patterns.
+    files: ["src/components/BlurText.tsx", "src/components/SpotlightCard.tsx"],
+    rules: { "react-hooks/refs": "off" },
+  },
 ]);
 
 export default eslintConfig;

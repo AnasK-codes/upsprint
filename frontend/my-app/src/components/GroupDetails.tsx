@@ -51,14 +51,14 @@ export default function GroupDetails({ group, viewerId, onLeave, onRestoreFocus 
   }
 
   return (
-    <section aria-labelledby="group-name" className="grid gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
+    <section aria-labelledby="group-name" className="grid gap-4 solar-panel p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
       <div className="min-w-0">
         <Badge variant="secondary">Private group</Badge>
         <h2 id="group-name" className="mt-2 break-words text-2xl font-semibold tracking-tight text-ink">{group.name}</h2>
         {group.description && <p className="mt-1 break-words text-sm leading-relaxed text-muted">{group.description}</p>}
-        <div className="mt-4 rounded-control bg-canvas p-3 sm:p-4">
+        <div className="mt-4 solar-inset p-3 sm:p-4">
           <p className="text-sm font-medium text-muted">Invite code</p>
-          <p className="mt-1 select-all break-all font-mono text-lg font-semibold text-ink">{group.code}</p>
+          <p className="mt-1 select-all break-all font-mono text-xl font-bold text-ink">{group.code}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => void copy(group.code, "Invite code")}><ClipboardCopy /> Copy code</Button>
             <Button variant="outline" size="sm" onClick={() => void copy(invite, "Invite link")}><Link2 /> Copy link</Button>
@@ -66,7 +66,7 @@ export default function GroupDetails({ group, viewerId, onLeave, onRestoreFocus 
           </div>
           {showInvite && <label className="mt-3 grid gap-1 text-sm text-muted">
             Invite link
-            <input ref={inviteInput} className="w-full rounded-control border border-line bg-surface px-2 py-1.5 text-ink" value={invite} readOnly onFocus={(event) => event.currentTarget.select()} />
+            <input ref={inviteInput} className="w-full rounded-control solar-inset px-2 py-1.5 text-ink" value={invite} readOnly onFocus={(event) => event.currentTarget.select()} />
           </label>}
         </div>
         <div className="mt-3">

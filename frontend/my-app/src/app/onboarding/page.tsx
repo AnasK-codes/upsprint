@@ -142,11 +142,11 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
   }
 
   return (
-    <div className="bg-canvas px-4 py-8 sm:px-8 sm:py-12">
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-panel border border-line bg-surface md:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav aria-label="Setup steps" className="border-b border-line bg-canvas px-4 py-5 sm:px-6 md:border-r md:border-b-0 md:py-8">
+    <div className="px-4 py-8 sm:px-8 sm:py-12">
+      <div className="mx-auto grid max-w-5xl overflow-hidden solar-panel md:grid-cols-[15rem_minmax(0,1fr)]">
+        <nav aria-label="Setup steps" className="border-b border-line/60 bg-cream/40 px-4 py-5 sm:px-6 md:border-r md:border-b-0 md:py-8">
           <div className="flex items-baseline justify-between gap-2 md:block">
-            <p className="text-sm font-semibold text-ink">Profile setup</p>
+            <p className="font-display text-lg font-bold text-ink">Profile setup</p>
             <p className="text-xs tabular-nums text-muted md:mt-1">Step {step + 1} of {steps.length}</p>
           </div>
           <ol className="mt-4 grid grid-cols-4 gap-1 md:grid-cols-1">
@@ -154,8 +154,8 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
               <li key={label} className="min-w-0">
                 <button type="button" disabled={disabled || index > furthest} aria-current={index === step ? "step" : undefined}
                   onClick={() => jump(index)}
-                  className={cn("flex w-full min-w-0 flex-col items-center gap-1.5 rounded-control px-1 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default md:flex-row md:gap-3 md:px-3 md:text-sm",
-                    index === step ? "bg-accent-soft text-accent" : "text-muted enabled:hover:bg-hover")}>
+                  className={cn("flex w-full min-w-0 flex-col items-center gap-1.5 rounded-full px-1 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default md:flex-row md:gap-3 md:px-3 md:text-sm",
+                    index === step ? "bg-accent text-on-accent shadow-[0_4px_10px_rgb(55_14_19/22%)]" : "text-muted enabled:hover:bg-cream/70")}>
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-current tabular-nums" aria-hidden="true">
                     {index < furthest ? <Check size={12} /> : index + 1}
                   </span>
@@ -169,7 +169,7 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
         <section aria-labelledby="setup-title" className="min-w-0 px-5 py-7 sm:px-9 sm:py-9">
           <div className="grid min-h-[360px] content-start gap-5">
             <div>
-              <h1 id="setup-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-ink focus:outline-none sm:text-3xl">{title}</h1>
+              <h1 id="setup-title" ref={heading} tabIndex={-1} className="text-3xl font-bold tracking-tight text-ink focus:outline-none sm:text-4xl">{title}</h1>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted">{detail}</p>
             </div>
 
@@ -180,7 +180,7 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
                   <div className="grid gap-1.5"><Label htmlFor="batch">Batch year (optional)</Label><Input id="batch" name="batch" defaultValue={profile.batch ?? ""} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="2027" /></div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="branch">Branch (optional)</Label>
-                    <select id="branch" name="branch" defaultValue={profile.branch ?? ""} className="h-10 rounded-control border border-control-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                    <select id="branch" name="branch" defaultValue={profile.branch ?? ""} className="h-10 rounded-xl border border-control-line/70 bg-cream-high/70 px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                       <option value="">Select a branch</option>
                       {branches.map((branch) => <option key={branch}>{branch}</option>)}
                     </select>
@@ -192,7 +192,7 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
             {step === 1 && <PlatformSetup accounts={profile.accounts} onAccount={saveAccount} disabled={disabled} onLinking={setChildBusy} />}
             {step === 2 && <GroupSetup disabled={disabled} onSaving={setChildBusy} onMembership={setHasGroups} />}
             {step === 3 && (
-              <div className="rounded-panel border border-line bg-canvas p-4 text-sm text-muted">
+              <div className="solar-inset p-4 text-sm text-muted">
                 {profile.accounts.length === 0
                   ? "You can link platforms later from your profile."
                   : profile.accounts.some(({ verifiedAt }) => !verifiedAt)
@@ -203,7 +203,7 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
             {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2.5 text-sm text-danger">{error}</p>}
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-4">
             <div className="flex flex-wrap items-center gap-1">
               {step > 0 && <Button variant="ghost" disabled={disabled} onClick={() => jump(step - 1)}><ArrowLeft /> Back</Button>}
               <Button variant="ghost" disabled={disabled} onClick={() => router.push("/profile")}>Finish later</Button>

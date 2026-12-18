@@ -36,13 +36,13 @@ export function CommandPalette({ signedIn }: { signedIn: boolean }) {
       <div className="relative">
         <Button type="button" size="icon" variant="ghost" aria-label="Search UpSprint"
           aria-keyshortcuts="Control+k Meta+k" onClick={show}
-          className="sm:w-auto sm:gap-2 sm:border sm:border-line sm:px-3 lg:pr-24">
+          className="sm:w-auto sm:gap-2 sm:border sm:border-white/60 sm:bg-cream/60 sm:px-3 lg:pr-24">
           <Search aria-hidden />
           <span className="hidden sm:inline">Search</span>
         </Button>
         <kbd aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 text-xs text-muted lg:inline">⌘ / Ctrl K</kbd>
       </div>
-      <DialogContent showCloseButton={false} className="gap-0 overflow-hidden rounded-panel border-line bg-surface p-0 sm:max-w-xl"
+      <DialogContent showCloseButton={false} className="gap-0 overflow-hidden solar-panel p-0 sm:max-w-xl"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus.current?.focus();

@@ -48,12 +48,12 @@ export default function ProfileCard({ user, stats, onUpdate }: {
     privateRank={user.leaderboardVisibility === "GROUPS_ONLY"} />;
 
   return (
-    <div className="grid gap-5 rounded-panel border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.6fr)]">
+    <div className="grid gap-5 solar-panel p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.6fr)]">
       <Dialog open={open} onOpenChange={(value) => { if (!saving) { setError(""); setOpen(value); } }}>
         <ProfileIdentity name={user.name || "Your profile"} avatarUrl={user.avatarUrl} batch={user.batch} branch={user.branch}
           email={user.email} accounts={user.accounts}
           action={<DialogTrigger asChild><Button variant="outline" size="sm"><Edit2 /> Edit profile</Button></DialogTrigger>} />
-        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-panel border-line bg-surface" showCloseButton={!saving}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto solar-panel" showCloseButton={!saving}>
           <DialogHeader><DialogTitle>Edit profile</DialogTitle><DialogDescription>Manage the details shown on your UpSprint profile.</DialogDescription></DialogHeader>
           <form onSubmit={save} onChange={() => setError("")}>
             <fieldset disabled={saving} className="grid min-w-0 gap-3 sm:grid-cols-2">

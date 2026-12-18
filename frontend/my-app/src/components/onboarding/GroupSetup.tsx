@@ -69,7 +69,7 @@ export function GroupSetup({ disabled, onSaving, onMembership }: {
       ) : !groups ? (
         <p role="status" className="text-sm text-muted">Loading your groups…</p>
       ) : groups.length ? (
-        <ul aria-label="Your groups" className="divide-y divide-line rounded-panel border border-line">
+        <ul aria-label="Your groups" className="divide-y divide-line/60 solar-inset">
           {groups.map((group) => <li key={group.id} className="break-words px-4 py-3 text-sm font-medium text-ink">{group.name}</li>)}
         </ul>
       ) : (

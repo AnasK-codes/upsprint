@@ -36,26 +36,26 @@ export default function UserRankPage() {
   const name = data?.user.name || accounts[0]?.username || "Anonymous";
 
   return (
-    <div className="bg-canvas px-4 py-8 sm:px-6 sm:py-10">
+    <div className="px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto grid max-w-5xl gap-5">
         <Button asChild variant="outline" size="sm" className="justify-self-start"><Link href="/leaderboard"><ArrowLeft /> Leaderboard</Link></Button>
 
         {loading ? <div role="status" aria-label="Loading coder profile"><Skeleton className="h-56 rounded-panel" /></div> : data ? (
           <>
-            <div className="grid gap-5 rounded-panel border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.6fr)]">
+            <div className="grid gap-5 solar-panel p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.6fr)]">
               <ProfileIdentity name={name} avatarUrl={data.user.avatarUrl} batch={data.user.batch} branch={data.user.branch} accounts={accounts} />
               <ProfileRank rank={data.rank} score={data.rank ? data.score : undefined} streak={data.currentStreak} />
             </div>
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.55fr)]">
               <PublicHandles accounts={accounts} />
               <section aria-labelledby="public-activity">
-                <h2 id="public-activity" className="mb-3 text-lg font-semibold text-ink">Public activity</h2>
+                <h2 id="public-activity" className="mb-3 text-xl font-bold text-ink">Public activity</h2>
                 <ActivityTimeline activities={[]} publicProfile publicStreak={data.currentStreak} />
               </section>
             </div>
           </>
         ) : (
-          <Empty className="border border-line bg-surface py-12">
+          <Empty className="solar-inset py-12">
             <EmptyHeader>
               <EmptyTitle>{failed ? "Couldn’t load this profile" : "Public profile unavailable"}</EmptyTitle>
               <EmptyDescription>{failed ? "Try again in a moment." : "This coder may be unranked or may have limited their profile to private groups."}</EmptyDescription>

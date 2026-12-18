@@ -1,16 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut, Menu, Monitor, Moon, Sun, UserRound } from "lucide-react";
-import { DropdownMenu as MenuPrimitive } from "radix-ui";
+import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { setTheme, useTheme, type Theme } from "@/hooks/useTheme";
 import type { UserProfile } from "@/services/api";
 import { cn } from "@/utils/cn";
 import { CommandPalette } from "./CommandPalette";
 import { CoderAvatar } from "./CoderAvatar";
+import { BoltMark } from "./marketing/landing/icons";
 import { Button, buttonVariants } from "./ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import {
@@ -20,39 +18,6 @@ import {
 
 const marketingLinks = [{ href: "/", text: "Home" }, { href: "/leaderboard", text: "Leaderboard" }];
 const appLinks = [...marketingLinks, { href: "/profile", text: "Profile" }];
-const themeOptions = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-] as const;
-
-function ThemeMenu() {
-  const theme = useTheme();
-  const Icon = themeOptions.find(({ value }) => theme === value)?.icon ?? Monitor;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change color theme">
-          <Icon aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-        <MenuPrimitive.RadioGroup value={theme} onValueChange={(value) => setTheme(value as Theme)}>
-          {themeOptions.map(({ value, label, icon: ThemeIcon }) => (
-            <MenuPrimitive.RadioItem key={value} value={value}
-              className="flex cursor-default items-center gap-2 rounded-control px-2 py-2 text-sm outline-none data-[highlighted]:bg-hover data-[state=checked]:font-semibold">
-              <ThemeIcon className="size-4" aria-hidden />
-              {label}
-              <MenuPrimitive.ItemIndicator className="ml-auto size-1.5 rounded-full bg-accent" />
-            </MenuPrimitive.RadioItem>
-          ))}
-        </MenuPrimitive.RadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function AccountMenu({ user, logout }: { user: UserProfile; logout: () => Promise<void> }) {
   return (
     <DropdownMenu>
@@ -84,24 +49,25 @@ export default function Navbar() {
   const primaryLinks = user ? appLinks : marketingLinks;
   const drawerLinks = user ? [...primaryLinks, { href: "/leaderboard?tab=groups", text: "My groups" }] : primaryLinks;
 
+  if (pathname === "/") return null; // the landing page renders its own navigation
+
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-gutter sm:gap-6 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2 rounded-control text-xl font-semibold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-accent">
-          <Image src="/icon-circle.png" alt="" width={29} height={29} className="rounded-full" />
+    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+      <div className="solar-panel mx-auto flex h-14 w-full max-w-6xl items-center gap-3 !rounded-full px-3 pr-2 sm:gap-6 sm:pl-5">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-full font-display text-lg font-bold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-accent">
+          <BoltMark />
           UpSprint
         </Link>
-        <nav aria-label={user ? "App navigation" : "Main navigation"} className="hidden h-full items-center gap-4 sm:flex">
+        <nav aria-label={user ? "App navigation" : "Main navigation"} className="hidden h-full items-center gap-1 sm:flex">
           {primaryLinks.map(({ href, text }) => (
             <Link key={href} href={href} aria-current={activeRoute(pathname, href) ? "page" : undefined}
-              className="flex h-full items-center border-b-2 border-transparent px-1 pt-0.5 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:border-accent aria-[current=page]:text-ink">
+              className="flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-cream/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent">
               {text}
             </Link>
           ))}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
           <CommandPalette signedIn={Boolean(user)} />
-          <ThemeMenu />
           <div className="hidden min-w-14 items-center justify-end gap-2 sm:flex" aria-busy={loading}>
             {user ? <AccountMenu user={user} logout={logout} /> : !loading && (
               <>

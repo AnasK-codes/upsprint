@@ -43,7 +43,7 @@ export default function GroupManagementModal({ invite, onClose, onGroupJoined, o
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !loading) onClose(); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-panel border-line bg-surface" showCloseButton={!loading}
+      <DialogContent className="max-h-[90dvh] overflow-y-auto solar-panel" showCloseButton={!loading}
         onCloseAutoFocus={(event) => { event.preventDefault(); onRestoreFocus(); }}>
         <DialogHeader>
           <DialogTitle>{invite ? "Join a study group" : "Create or join a group"}</DialogTitle>
@@ -60,7 +60,7 @@ export default function GroupManagementModal({ invite, onClose, onGroupJoined, o
                 <div className="grid gap-1.5"><Label htmlFor="group-name-input">Group name</Label><Input id="group-name-input" name="value" minLength={3} maxLength={50} required /></div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="group-description-input">Description (optional)</Label>
-                  <textarea id="group-description-input" name="description" maxLength={200} rows={3} className="w-full rounded-control border border-control-line bg-canvas p-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent" />
+                  <textarea id="group-description-input" name="description" maxLength={200} rows={3} className="w-full rounded-xl border border-control-line/70 bg-cream-high/70 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent" />
                 </div>
               </fieldset>
               <DialogFooter className="mt-4"><Button type="submit" disabled={loading}>{loading ? "Creating…" : "Create group"}</Button></DialogFooter>

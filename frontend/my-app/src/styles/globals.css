@@ -1,62 +1,45 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* The app is light-only: keep `dark:` utilities inert so OS dark mode never applies. */
+@custom-variant dark (&:where([data-never-dark], [data-never-dark] *));
 
+/* Solar Tactile: warm amber ground, espresso ink, cream cards. Light only. */
 :root {
   color-scheme: light;
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --primary: #3b82f6;
-  --primary-dark: #1e3a8a;
-  --primary-hover: #2563eb;
-  --secondary: #06b6d4;
-  --card-bg: #ffffff;
-  --card-border: #e2e8f0;
-  --control-border: #7e8b9d;
-  --muted: #475569;
-  --action: var(--primary-hover);
-  --action-hover: var(--primary-dark);
-  --action-text: #ffffff;
-  --action-soft: #eff6ff;
-  --success: #047857;
-  --success-soft: #ecfdf5;
-  --warning: #92400e;
-  --warning-soft: #fffbeb;
-  --danger: #b91c1c;
-  --danger-soft: #fef2f2;
-  --panel-hover: #f1f5f9;
-  --overlay: rgb(15 23 42 / 48%);
-}
-
-:root.dark {
-  color-scheme: dark;
-  --background: #0f172a;
-  --foreground: #f8fafc;
-  --primary: #60a5fa;
-  --primary-dark: #1e3a8a;
-  --primary-hover: #93c5fd;
-  --secondary: #22d3ee;
-  --card-bg: #172235;
-  --card-border: #334155;
-  --control-border: #7486a1;
-  --muted: #a8b6ca;
-  --action: var(--primary-hover);
-  --action-hover: #bfdbfe;
-  --action-text: #0f172a;
-  --action-soft: #1e3455;
-  --success: #6ee7b7;
-  --success-soft: #10382e;
-  --warning: #fcd34d;
-  --warning-soft: #422f1b;
-  --danger: #fda4af;
-  --danger-soft: #452533;
-  --panel-hover: #23314a;
-  --overlay: rgb(2 6 23 / 70%);
+  --background: #ffb457;
+  --foreground: #370e13;
+  --primary: #477be8;
+  --primary-dark: #1d3f9c;
+  --primary-hover: #0a58ca;
+  --secondary: #f36b32;
+  --card-bg: #fff7e8;
+  --card-border: #efc08a;
+  --control-border: #a2623a;
+  --muted: #6b4332;
+  --action: #370e13;
+  --action-hover: #4a211c;
+  --action-text: #fff0d5;
+  --action-soft: #ffe4be;
+  --success: #2c7a45;
+  --success-soft: #e3f3da;
+  --warning: #944508;
+  --warning-soft: #ffe9c2;
+  --danger: #b42318;
+  --danger-soft: #ffe1da;
+  --panel-hover: #ffebcc;
+  --overlay: rgb(55 14 19 / 45%);
+  --verified: #62b77a;
+  --leetcode: #f59e0b;
+  --codeforces: #477be8;
+  --codechef: #b87945;
+  --cream-high: #fff0d5;
+  --cream: #ffe4be;
 }
 
 @theme inline {
-  --font-sans: var(--font-outfit);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-baloo);
+  --font-mono: var(--font-spline-mono);
   --color-canvas: var(--background);
   --color-surface: var(--card-bg);
   --color-line: var(--card-border);
@@ -78,12 +61,40 @@
   --color-danger-soft: var(--danger-soft);
   --color-hover: var(--panel-hover);
   --color-overlay: var(--overlay);
+  --color-verified: var(--verified);
+  --color-leetcode: var(--leetcode);
+  --color-codeforces: var(--codeforces);
+  --color-codechef: var(--codechef);
+  --color-cream: var(--cream);
+  --color-cream-high: var(--cream-high);
+  --color-solar: var(--secondary);
+  --animate-shine: shine var(--duration) infinite linear;
+  --animate-shiny-text: shiny-text 8s infinite;
+  @keyframes shine {
+  0% {
+    background-position: 0% 0%;
+    }
+  50% {
+    background-position: 100% 100%;
+    }
+  to {
+    background-position: 0% 0%;
+    }
+  }
+  @keyframes shiny-text {
+  0%, 90%, 100% {
+    background-position: calc(-100% - var(--shiny-width)) 0;
+    }
+  30%, 60% {
+    background-position: calc(100% + var(--shiny-width)) 0;
+    }
+  }
 }
 
 @theme {
-  --radius-control: 0.5rem;
-  --radius-panel: 0.875rem;
-  --shadow-float: 0 16px 44px rgb(2 6 23 / 15%);
+  --radius-control: 0.75rem;
+  --radius-panel: 1.5rem;
+  --shadow-float: 0 25px 60px rgb(120 53 15 / 16%), 0 5px 18px rgb(120 53 15 / 8%);
   --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--action) 27%, transparent);
   --spacing-gutter: 1rem;
   --spacing-section: 3rem;
@@ -106,7 +117,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-outfit), system-ui, sans-serif;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -114,9 +125,12 @@ body {
 .app-background[data-variant="app"] { background: var(--background); }
 .app-background[data-variant="minimal"] { background: transparent; }
 
-:where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
-  outline: 2px solid var(--action);
-  outline-offset: 3px;
+/* In the base layer so component utilities (e.g. outline-none on the search field) can override it. */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -126,7 +140,7 @@ body {
 @layer utilities {
   .glass-panel {
     background: color-mix(in srgb, var(--card-bg) 76%, transparent);
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(5px);
     border: 1px solid var(--card-border);
   }
 
@@ -155,3 +169,114 @@ body {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Landing page surfaces (from the Stitch design) */
+.solar-canvas {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* Supplied hero artwork: painted once over the first screen; the gradient carries its colours down the long page. */
+  background:
+    linear-gradient(180deg, transparent calc(max(100vh, 52rem) - 7rem), #fb8527 max(100vh, 52rem), transparent calc(max(100vh, 52rem) + 1px)),
+    url("/hero-bg.webp") top center / 100% max(100vh, 52rem) no-repeat,
+    linear-gradient(180deg, #fb8527 max(100vh, 52rem), #f5822d 100%);
+}
+.solar-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.glass-window,
+.glass-card {
+  border: 1px solid rgb(255 255 255 / 80%);
+  border-radius: 28px;
+  box-shadow: 0 25px 60px rgb(120 53 15 / 14%), 0 5px 18px rgb(120 53 15 / 7%), inset 0 1px 0 rgb(255 255 255 / 85%);
+  backdrop-filter: blur(5px);
+}
+.glass-window { background: rgb(255 238 214 / 74%); border-radius: 32px; box-shadow: 0 25px 60px rgb(120 53 15 / 16%), 0 5px 18px rgb(120 53 15 / 8%), inset 0 1px 0 rgb(255 255 255 / 85%); }
+.glass-card { background: linear-gradient(145deg, rgb(255 240 217 / 90%) 0%, rgb(255 226 192 / 88%) 100%); }
+.glass-card[data-tone="sage"] { background: linear-gradient(145deg, rgb(242 246 214 / 90%) 0%, rgb(220 236 182 / 88%) 58%, rgb(198 224 152 / 90%) 100%); }
+.glass-card[data-tone="roadmap"] { background: linear-gradient(145deg, rgb(255 236 208 / 90%) 0%, rgb(255 208 160 / 88%) 100%); }
+/* Glass card: the slanted shape is a pseudo-element, so the text and art on top stay upright. */
+.platform-tile {
+  --tile-tf: perspective(900px) rotateX(9deg) skew(12deg, 10deg);
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.platform-tile:hover { transform: translateY(-10px); }
+.platform-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 46px;
+  transform: var(--tile-tf);
+  /* three layers: moving shine band, static corner sheen, tint */
+  background:
+    linear-gradient(105deg, transparent 36%, rgb(255 255 255 / 55%) 50%, transparent 64%) 130% 0 / 260% 100% no-repeat,
+    var(--tile-sheen),
+    var(--tile-bg);
+  border: 1px solid rgb(255 255 255 / 70%);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 90%), inset 0 -12px 28px rgb(255 255 255 / 16%), inset 0 0 0 1px rgb(255 255 255 / 18%);
+  backdrop-filter: blur(5px);
+  transition: background-position 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.4s ease;
+}
+.platform-tile:hover::before { background-position: -30% 0, 0 0, 0 0; filter: brightness(1.05) saturate(1.08); }
+/* Glass thickness and the drop shadow under the card: an offset slab beneath the face. */
+.platform-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: 46px;
+  transform: var(--tile-tf) translateY(11px);
+  background: linear-gradient(180deg, rgb(255 255 255 / 24%) 0%, rgb(255 196 140 / 58%) 100%);
+  border: 1px solid rgb(255 255 255 / 42%);
+  box-shadow: 0 26px 30px -12px rgb(124 45 8 / 42%), 0 10px 14px -6px rgb(124 45 8 / 22%);
+  transition: box-shadow 0.45s ease;
+}
+.platform-tile:hover::after { box-shadow: 0 44px 40px -14px rgb(124 45 8 / 46%), 0 14px 18px -6px rgb(124 45 8 / 26%); }
+/* The 3D object pops toward the viewer. */
+.tile-art { transform-origin: 50% 90%; transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.platform-tile:hover .tile-art { transform: translateY(-8px) rotate(-5deg) scale(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  .platform-tile, .platform-tile::before, .platform-tile::after, .tile-art { transition: none; }
+  .platform-tile:hover, .platform-tile:hover .tile-art { transform: none; }
+  .platform-tile:hover::before { background-position: 130% 0, 0 0, 0 0; filter: none; }
+}
+.platform-tile { --tile-sheen: linear-gradient(160deg, rgb(255 255 255 / 34%) 0%, rgb(255 255 255 / 0%) 42%); }
+.tile-lc { --tile-bg: linear-gradient(135deg, rgb(255 241 214 / 86%) 0%, rgb(255 218 160 / 70%) 100%); }
+.tile-cf { --tile-bg: linear-gradient(135deg, rgb(255 240 228 / 84%) 0%, rgb(226 222 250 / 78%) 55%, rgb(176 190 250 / 72%) 100%); }
+.tile-cc { --tile-bg: linear-gradient(135deg, rgb(255 243 224 / 86%) 0%, rgb(255 224 190 / 74%) 100%); }
+.tile-st { --tile-bg: linear-gradient(135deg, rgb(255 236 214 / 84%) 0%, rgb(255 196 150 / 72%) 100%); }
+.tile-gr { --tile-bg: linear-gradient(135deg, rgb(244 246 226 / 86%) 0%, rgb(214 236 184 / 74%) 60%, rgb(166 214 140 / 70%) 100%); }
+
+
+
+/* Solar Tactile: shared surfaces for every app page */
+.solar-app { min-height: 100dvh; }
+@utility solar-panel {
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 1.75rem;
+  background: linear-gradient(145deg, rgb(255 240 217 / 92%) 0%, rgb(255 226 192 / 88%) 100%);
+  box-shadow: 0 22px 50px rgb(120 53 15 / 13%), 0 4px 14px rgb(120 53 15 / 7%), inset 0 1px 0 rgb(255 255 255 / 85%);
+  backdrop-filter: blur(5px);
+}
+@utility solar-inset {
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 1.25rem;
+  background: rgb(255 247 232 / 78%);
+  box-shadow: 0 6px 16px rgb(120 53 15 / 7%), inset 0 1px 0 rgb(255 255 255 / 80%);
+}
+.solar-row { border-radius: 1.125rem; background: rgb(255 247 232 / 70%); border: 1px solid rgb(255 255 255 / 60%); }
+.solar-row[aria-current="true"] { background: linear-gradient(90deg, rgb(255 222 160 / 75%), rgb(255 238 205 / 70%)); border-color: rgb(255 255 255 / 85%); }
+.font-heading, main h1, main h2 { font-family: var(--font-display), var(--font-jakarta), system-ui, sans-serif; letter-spacing: -0.01em; }
+
+@keyframes auth-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }

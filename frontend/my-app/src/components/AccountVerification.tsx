@@ -56,7 +56,7 @@ export default function AccountVerification({ account, onVerified }: {
           </p>
           <input
             aria-label="Verification code"
-            className="w-full rounded border border-slate-300 bg-canvas px-2 py-1 font-mono"
+            className="w-full rounded-lg border border-control-line/70 bg-cream-high/70 px-2.5 py-1.5 font-mono"
             readOnly value={challenge.code} onFocus={(event) => event.target.select()}
           />
           <p>Expires at {new Date(challenge.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>
