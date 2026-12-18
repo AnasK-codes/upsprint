@@ -1,0 +1,32 @@
+Sort  (cost=168911.51..169066.40 rows=61954 width=894) (actual time=50.235..58.669 rows=61920 loops=1)
+  Sort Key: "PlatformSnapshot"."createdAt" DESC
+  Sort Method: external merge  Disk: 55696kB
+  Buffers: shared hit=11239 read=4714, temp read=6962 written=6965
+  ->  Nested Loop  (cost=375.93..139627.31 rows=61954 width=894) (actual time=4.319..25.003 rows=61920 loops=1)
+        Buffers: shared hit=11239 read=4714
+        ->  HashAggregate  (cost=375.49..376.35 rows=86 width=4) (actual time=4.311..4.328 rows=86 loops=1)
+              Group Key: la.id
+              Batches: 1  Memory Usage: 24kB
+              Buffers: shared hit=164 read=3
+              ->  Hash Join  (cost=9.79..375.28 rows=86 width=4) (actual time=2.903..4.301 rows=86 loops=1)
+                    Hash Cond: (la."userId" = "GroupMember"."userId")
+                    Buffers: shared hit=164 read=3
+                    ->  Seq Scan on "LinkedAccount" la  (cost=0.00..323.58 rows=15958 width=8) (actual time=2.821..3.786 rows=15958 loops=1)
+                          Buffers: shared hit=164
+                    ->  Hash  (cost=9.16..9.16 rows=50 width=4) (actual time=0.020..0.021 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared read=3
+                          ->  Index Scan using "GroupMember_groupId_idx" on "GroupMember"  (cost=0.29..9.16 rows=50 width=4) (actual time=0.013..0.016 rows=50 loops=1)
+                                Index Cond: ("groupId" = 1)
+                                Buffers: shared read=3
+        ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..1610.70 rows=850 width=894) (actual time=0.004..0.206 rows=720 loops=86)
+              Index Cond: ("linkedAccountId" = la.id)
+              Buffers: shared hit=11075 read=4711
+Planning:
+  Buffers: shared hit=16 read=4
+Planning Time: 0.165 ms
+JIT:
+  Functions: 21
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.242 ms, Inlining 0.000 ms, Optimization 0.157 ms, Emission 2.668 ms, Total 3.068 ms
+Execution Time: 62.840 ms

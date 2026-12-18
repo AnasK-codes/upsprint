@@ -1,0 +1,20 @@
+1. mean=4012.57ms max=6424.58ms calls=31 total=124390ms rows=17231040
+   SELECT "public"."PlatformSnapshot"."id", "public"."PlatformSnapshot"."linkedAccountId", "public"."PlatformSnapshot"."rating", "public"."PlatformSnapshot"."problemsSolved", "public"."PlatformSnapshot"."rawData", "public".
+2. mean=2999.97ms max=5391.09ms calls=1076 total=3227971ms rows=37060
+   SELECT u.id as "userId", u.name, u."avatarUrl", ps.rating, ps."problemsSolved", ps."rankTitle", la.username as "handle" FROM "PlatformSnapshot" ps JOIN "LinkedAccount" la ON la.id = ps."linkedAccountId" JOIN "User" u ON 
+3. mean=350.34ms max=481.38ms calls=182 total=63762ms rows=11269440
+   SELECT "public"."PlatformSnapshot"."id", "public"."PlatformSnapshot"."linkedAccountId", "public"."PlatformSnapshot"."rating", "public"."PlatformSnapshot"."problemsSolved", "public"."PlatformSnapshot"."rawData", "public".
+4. mean=17.77ms max=76.18ms calls=31 total=551ms rows=39742
+   SELECT "public"."DailyActivity"."id", "public"."DailyActivity"."linkedAccountId", "public"."DailyActivity"."date", "public"."DailyActivity"."count", "public"."DailyActivity"."createdAt", "public"."DailyActivity"."updated
+5. mean=2.83ms max=4.97ms calls=31 total=88ms rows=23932
+   SELECT "public"."LinkedAccount"."id", "public"."LinkedAccount"."userId", "public"."LinkedAccount"."platform", "public"."LinkedAccount"."username", "public"."LinkedAccount"."createdAt", "public"."LinkedAccount"."currentSt
+6. mean=2.13ms max=3.36ms calls=31 total=66ms rows=15500
+   SELECT "public"."User"."id", "public"."User"."email", "public"."User"."password", "public"."User"."name", "public"."User"."batch", "public"."User"."branch", "public"."User"."createdAt", "public"."User"."avatarUrl", "publ
+7. mean=1.55ms max=2.26ms calls=182 total=283ms rows=15652
+   SELECT "public"."LinkedAccount"."id", "public"."LinkedAccount"."userId", "public"."LinkedAccount"."platform", "public"."LinkedAccount"."username", "public"."LinkedAccount"."createdAt", "public"."LinkedAccount"."currentSt
+8. mean=1.55ms max=3.04ms calls=31 total=48ms rows=14167
+   SELECT "public"."Leaderboard"."id", "public"."Leaderboard"."userId", "public"."Leaderboard"."score", "public"."Leaderboard"."rank", "public"."Leaderboard"."updatedAt" FROM "public"."Leaderboard" WHERE "public"."Leaderboa
+9. mean=1.47ms max=3.63ms calls=4480 total=6565ms rows=224000
+   SELECT "public"."Leaderboard"."id", "public"."Leaderboard"."userId", "public"."Leaderboard"."score", "public"."Leaderboard"."rank", "public"."Leaderboard"."updatedAt" FROM "public"."Leaderboard" LEFT JOIN "public"."User"
+10. mean=0.86ms max=1.16ms calls=6002 total=5166ms rows=10561
+   SELECT "public"."LinkedAccount"."id", "public"."LinkedAccount"."platform", "public"."LinkedAccount"."username", "public"."LinkedAccount"."currentStreak", "public"."LinkedAccount"."userId" FROM "public"."LinkedAccount" WH

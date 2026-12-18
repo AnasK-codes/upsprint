@@ -1,0 +1,29 @@
+{
+  "metric": "M8",
+  "runs": [
+    {
+      "run": 1,
+      "wallMs": 344,
+      "reportedDurationMs": 343,
+      "totalUsers": 919,
+      "snapshots": 1585
+    },
+    {
+      "run": 2,
+      "wallMs": 80,
+      "reportedDurationMs": 80,
+      "totalUsers": 919,
+      "snapshots": 1585
+    },
+    {
+      "run": 3,
+      "wallMs": 74,
+      "reportedDurationMs": 74,
+      "totalUsers": 919,
+      "snapshots": 1585
+    }
+  ],
+  "medianWallMs": 80,
+  "minWallMs": 74,
+  "maxWallMs": 344
+}

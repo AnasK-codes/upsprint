@@ -1,0 +1,15 @@
+Limit  (cost=0.57..314.55 rows=50 width=28) (actual time=0.005..0.498 rows=50 loops=1)
+  Buffers: shared hit=2193
+  ->  Nested Loop  (cost=0.57..3912.80 rows=623 width=28) (actual time=0.005..0.496 rows=50 loops=1)
+        Buffers: shared hit=2193
+        ->  Index Scan using "Leaderboard_rank_idx" on "Leaderboard"  (cost=0.29..323.08 rows=9253 width=28) (actual time=0.002..0.039 rows=728 loops=1)
+              Buffers: shared hit=9
+        ->  Index Scan using "User_pkey" on "User" j0  (cost=0.29..0.39 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=728)
+              Index Cond: ((id = "Leaderboard"."userId") AND (id IS NOT NULL))
+              Filter: ((batch = '2024'::text) AND (branch = 'CSE'::text) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+              Rows Removed by Filter: 1
+              Buffers: shared hit=2184
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.062 ms
+Execution Time: 0.505 ms

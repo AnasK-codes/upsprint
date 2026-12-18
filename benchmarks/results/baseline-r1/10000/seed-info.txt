@@ -1,0 +1,4 @@
+[seed] estimate: ~16,000 accounts, ~1,15,20,000 snapshot rows, ~12.9 GB incl. TOAST (calibrated on a 1k-user run; actual sizes printed at the end)
+[seed] 626.2s VACUUM ANALYZE done
+[seed] checksum: {"users":"10000","accounts":"15958","snapshots":"11489760","activity":"1369638","leaderboard":"9253","snapshot_md5_v3":"0b23f84506e9f9876274fcc05573b9df","activity_md5_v3":"b9d370e9c6ad503914b54b3dfe7c2a60","leaderboard_md5":"be2baadee43c92da72f9612459f9d0e0"}
+[seed] 695.8s done

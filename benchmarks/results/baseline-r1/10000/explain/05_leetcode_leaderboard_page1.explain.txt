@@ -1,0 +1,50 @@
+Limit  (cost=360639.43..360639.44 rows=4 width=74) (actual time=525.649..529.990 rows=50 loops=1)
+  Buffers: shared hit=75656
+  ->  Sort  (cost=360639.43..360639.44 rows=4 width=74) (actual time=520.124..524.461 rows=50 loops=1)
+        Sort Key: ps.rating DESC NULLS LAST, ps."problemsSolved" DESC NULLS LAST
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=75656
+        ->  Nested Loop  (cost=1371.67..360639.39 rows=4 width=74) (actual time=24.030..523.885 rows=7145 loops=1)
+              Join Filter: (ps."linkedAccountId" = la.id)
+              Buffers: shared hit=75656
+              ->  Hash Join  (cost=1371.23..311625.46 rows=6032 width=74) (actual time=24.015..511.241 rows=7145 loops=1)
+                    Hash Cond: (la."userId" = u.id)
+                    Buffers: shared hit=47076
+                    ->  Merge Join  (cost=1000.74..311237.36 rows=6703 width=27) (actual time=22.564..508.435 rows=7942 loops=1)
+                          Merge Cond: (la.id = "PlatformSnapshot"."linkedAccountId")
+                          Buffers: shared hit=46943
+                          ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.29..630.55 rows=7942 width=15) (actual time=0.008..1.355 rows=7942 loops=1)
+                                Filter: (platform = 'leetcode'::text)
+                                Rows Removed by Filter: 8016
+                                Buffers: shared hit=210
+                          ->  Finalize GroupAggregate  (cost=1000.46..310486.26 rows=13468 width=12) (actual time=22.553..505.792 rows=15958 loops=1)
+                                Group Key: "PlatformSnapshot"."linkedAccountId"
+                                Buffers: shared hit=46733
+                                ->  Gather Merge  (cost=1000.46..310216.90 rows=26936 width=12) (actual time=22.533..503.238 rows=31927 loops=1)
+                                      Workers Planned: 2
+                                      Workers Launched: 2
+                                      Buffers: shared hit=46733
+                                      ->  Partial GroupAggregate  (cost=0.43..306107.79 rows=13468 width=12) (actual time=0.912..339.355 rows=10642 loops=3)
+                                            Group Key: "PlatformSnapshot"."linkedAccountId"
+                                            Buffers: shared hit=46733
+                                            ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..281975.95 rows=4799432 width=12) (actual time=0.013..174.036 rows=3829920 loops=3)
+                                                  Heap Fetches: 0
+                                                  Buffers: shared hit=46733
+                    ->  Hash  (cost=258.00..258.00 rows=8999 width=51) (actual time=1.443..1.444 rows=8999 loops=1)
+                          Buckets: 16384  Batches: 1  Memory Usage: 585kB
+                          Buffers: shared hit=133
+                          ->  Seq Scan on "User" u  (cost=0.00..258.00 rows=8999 width=51) (actual time=0.006..0.905 rows=8999 loops=1)
+                                Filter: ("leaderboardVisibility" = 'GLOBAL_AND_GROUPS'::"LeaderboardVisibility")
+                                Rows Removed by Filter: 1001
+                                Buffers: shared hit=133
+              ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..8.11 rows=1 width=28) (actual time=0.002..0.002 rows=1 loops=7145)
+                    Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+                    Buffers: shared hit=28580
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.244 ms
+JIT:
+  Functions: 39
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.564 ms, Inlining 0.000 ms, Optimization 0.408 ms, Emission 7.709 ms, Total 8.681 ms
+Execution Time: 530.461 ms

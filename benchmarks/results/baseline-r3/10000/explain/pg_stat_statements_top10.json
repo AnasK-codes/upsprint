@@ -1,0 +1,82 @@
+[
+  {
+    "query": "SELECT \"public\".\"PlatformSnapshot\".\"id\", \"public\".\"PlatformSnapshot\".\"linkedAccountId\", \"public\".\"PlatformSnapshot\".\"rating\", \"public\".\"PlatformSnapshot\".\"problemsSolved\", \"public\".\"PlatformSnapshot\".\"rawData\", \"public\".",
+    "calls": "32",
+    "mean_ms": "3932.41",
+    "max_ms": "6146.99",
+    "total_ms": "125837",
+    "rows": "17786880"
+  },
+  {
+    "query": "SELECT u.id as \"userId\", u.name, u.\"avatarUrl\", ps.rating, ps.\"problemsSolved\", ps.\"rankTitle\", la.username as \"handle\" FROM \"PlatformSnapshot\" ps JOIN \"LinkedAccount\" la ON la.id = ps.\"linkedAccountId\" JOIN \"User\" u ON ",
+    "calls": "1117",
+    "mean_ms": "2912.25",
+    "max_ms": "4820.48",
+    "total_ms": "3252980",
+    "rows": "38614"
+  },
+  {
+    "query": "SELECT \"public\".\"PlatformSnapshot\".\"id\", \"public\".\"PlatformSnapshot\".\"linkedAccountId\", \"public\".\"PlatformSnapshot\".\"rating\", \"public\".\"PlatformSnapshot\".\"problemsSolved\", \"public\".\"PlatformSnapshot\".\"rawData\", \"public\".",
+    "calls": "181",
+    "mean_ms": "347.40",
+    "max_ms": "440.38",
+    "total_ms": "62879",
+    "rows": "11207520"
+  },
+  {
+    "query": "SELECT \"public\".\"DailyActivity\".\"id\", \"public\".\"DailyActivity\".\"linkedAccountId\", \"public\".\"DailyActivity\".\"date\", \"public\".\"DailyActivity\".\"count\", \"public\".\"DailyActivity\".\"createdAt\", \"public\".\"DailyActivity\".\"updated",
+    "calls": "32",
+    "mean_ms": "19.61",
+    "max_ms": "83.08",
+    "total_ms": "627",
+    "rows": "41024"
+  },
+  {
+    "query": "SELECT \"public\".\"LinkedAccount\".\"id\", \"public\".\"LinkedAccount\".\"userId\", \"public\".\"LinkedAccount\".\"platform\", \"public\".\"LinkedAccount\".\"username\", \"public\".\"LinkedAccount\".\"createdAt\", \"public\".\"LinkedAccount\".\"currentSt",
+    "calls": "32",
+    "mean_ms": "3.80",
+    "max_ms": "6.94",
+    "total_ms": "122",
+    "rows": "24704"
+  },
+  {
+    "query": "SELECT \"public\".\"User\".\"id\", \"public\".\"User\".\"email\", \"public\".\"User\".\"password\", \"public\".\"User\".\"name\", \"public\".\"User\".\"batch\", \"public\".\"User\".\"branch\", \"public\".\"User\".\"createdAt\", \"public\".\"User\".\"avatarUrl\", \"publ",
+    "calls": "32",
+    "mean_ms": "2.92",
+    "max_ms": "5.34",
+    "total_ms": "93",
+    "rows": "16000"
+  },
+  {
+    "query": "SELECT \"public\".\"Leaderboard\".\"id\", \"public\".\"Leaderboard\".\"userId\", \"public\".\"Leaderboard\".\"score\", \"public\".\"Leaderboard\".\"rank\", \"public\".\"Leaderboard\".\"updatedAt\" FROM \"public\".\"Leaderboard\" WHERE \"public\".\"Leaderboa",
+    "calls": "32",
+    "mean_ms": "1.89",
+    "max_ms": "2.67",
+    "total_ms": "60",
+    "rows": "14624"
+  },
+  {
+    "query": "SELECT \"public\".\"LinkedAccount\".\"id\", \"public\".\"LinkedAccount\".\"userId\", \"public\".\"LinkedAccount\".\"platform\", \"public\".\"LinkedAccount\".\"username\", \"public\".\"LinkedAccount\".\"createdAt\", \"public\".\"LinkedAccount\".\"currentSt",
+    "calls": "181",
+    "mean_ms": "1.62",
+    "max_ms": "2.57",
+    "total_ms": "293",
+    "rows": "15566"
+  },
+  {
+    "query": "SELECT \"public\".\"Leaderboard\".\"id\", \"public\".\"Leaderboard\".\"userId\", \"public\".\"Leaderboard\".\"score\", \"public\".\"Leaderboard\".\"rank\", \"public\".\"Leaderboard\".\"updatedAt\" FROM \"public\".\"Leaderboard\" LEFT JOIN \"public\".\"User\"",
+    "calls": "4476",
+    "mean_ms": "1.57",
+    "max_ms": "3.61",
+    "total_ms": "7006",
+    "rows": "223800"
+  },
+  {
+    "query": "SELECT \"public\".\"LinkedAccount\".\"id\", \"public\".\"LinkedAccount\".\"platform\", \"public\".\"LinkedAccount\".\"username\", \"public\".\"LinkedAccount\".\"currentStreak\", \"public\".\"LinkedAccount\".\"userId\" FROM \"public\".\"LinkedAccount\" WH",
+    "calls": "6001",
+    "mean_ms": "1.17",
+    "max_ms": "2.25",
+    "total_ms": "7036",
+    "rows": "10435"
+  }
+]

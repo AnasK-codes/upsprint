@@ -1,0 +1,22 @@
+label: baseline-r2
+users: 1000
+date_utc: 2026-11-12T15:08:08Z
+cpu_model: Apple M4
+cpu_cores_logical: 10
+cpu_cores_physical: 10
+ram_gb: 16
+os: macOS 27.0.1 (Darwin 27.0.0)
+node: v22.22.3
+k6: k6 v2.3.0 (commit/devel, go1.27.1, darwin/arm64)
+postgres: PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+docker_vm: cpus=4 mem_bytes=6198628352
+postgres_container_limits: nano_cpus=2000000000 memory=2147483648
+power: Now drawing from 'AC Power'  -InternalBattery-0 (id=23265379)	100%; charged; 0:00 remaining present: true 
+git_sha: c75dc5878cc7f08b606ac742398d299deb4908b8
+git_branch: baseline-v1-bench
+baseline_v1_sha: 74c64460cfe05f8c02f0dff65f94cc53bdca1dd4
+git_dirty_files: 0
+seed_anchor: 2026-11-12
+seed_args: 
+knobs: WARMUP_S=30 DURATION_S=60 COLD_DURATION_S=30 G500_DURATION_S=120 SYNC_SAMPLE=300 SYNC_FULL= QUICK=
+postgres: PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit

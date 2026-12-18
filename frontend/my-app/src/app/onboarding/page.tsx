@@ -9,6 +9,7 @@ import { api, ApiError, type LinkedAccount, type UserProfile } from "@/services/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlatformSetup } from "@/components/onboarding/PlatformSetup";
 import { GroupSetup } from "@/components/onboarding/GroupSetup";
@@ -180,10 +181,14 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
                   <div className="grid gap-1.5"><Label htmlFor="batch">Batch year (optional)</Label><Input id="batch" name="batch" defaultValue={profile.batch ?? ""} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="2027" /></div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="branch">Branch (optional)</Label>
-                    <select id="branch" name="branch" defaultValue={profile.branch ?? ""} className="h-10 rounded-xl border border-control-line/70 bg-cream-high/70 px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                      <option value="">Select a branch</option>
-                      {branches.map((branch) => <option key={branch}>{branch}</option>)}
-                    </select>
+                    <Select name="branch" defaultValue={profile.branch ?? ""}>
+                      <SelectTrigger id="branch" className="h-10 w-full">
+                        <SelectValue placeholder="Select a branch" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {branches.map((branch) => <SelectItem key={branch} value={branch}>{branch}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </fieldset>
               </form>

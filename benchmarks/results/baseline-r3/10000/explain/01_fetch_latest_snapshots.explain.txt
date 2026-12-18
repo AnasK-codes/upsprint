@@ -1,0 +1,31 @@
+Nested Loop  (cost=1001.18..420180.87 rows=9 width=907) (actual time=24.721..529.741 rows=15958 loops=1)
+  Buffers: shared hit=158351
+  ->  Nested Loop  (cost=1000.89..420113.79 rows=9 width=898) (actual time=24.715..521.728 rows=15958 loops=1)
+        Buffers: shared hit=110477
+        ->  Finalize GroupAggregate  (cost=1000.46..310248.20 rows=13526 width=12) (actual time=24.704..495.556 rows=15958 loops=1)
+              Group Key: "PlatformSnapshot"."linkedAccountId"
+              Buffers: shared hit=46645
+              ->  Gather Merge  (cost=1000.46..309977.68 rows=27052 width=12) (actual time=24.686..492.913 rows=31794 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=46645
+                    ->  Partial GroupAggregate  (cost=0.43..305855.19 rows=13526 width=12) (actual time=2.365..343.626 rows=10598 loops=3)
+                          Group Key: "PlatformSnapshot"."linkedAccountId"
+                          Buffers: shared hit=46645
+                          ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..281769.65 rows=4790055 width=12) (actual time=0.016..174.242 rows=3829920 loops=3)
+                                Heap Fetches: 0
+                                Buffers: shared hit=46645
+        ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..8.11 rows=1 width=894) (actual time=0.001..0.002 rows=1 loops=15958)
+              Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+              Buffers: shared hit=63832
+  ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.29..7.45 rows=1 width=17) (actual time=0.000..0.000 rows=1 loops=15958)
+        Index Cond: (id = ps."linkedAccountId")
+        Buffers: shared hit=47874
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.237 ms
+JIT:
+  Functions: 25
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.540 ms, Inlining 0.000 ms, Optimization 0.412 ms, Emission 6.499 ms, Total 7.451 ms
+Execution Time: 530.526 ms

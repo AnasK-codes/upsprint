@@ -1,0 +1,27 @@
+Nested Loop  (cost=1001.16..44171.33 rows=2 width=915) (actual time=14.477..51.829 rows=1585 loops=1)
+  Buffers: shared hit=15590
+  ->  Nested Loop  (cost=1000.88..44170.74 rows=2 width=906) (actual time=14.467..50.983 rows=1585 loops=1)
+        Buffers: shared hit=10835
+        ->  Finalize GroupAggregate  (cost=1000.45..31769.61 rows=1585 width=12) (actual time=14.461..47.931 rows=1585 loops=1)
+              Group Key: "PlatformSnapshot"."linkedAccountId"
+              Buffers: shared hit=4495
+              ->  Gather Merge  (cost=1000.45..31737.91 rows=3170 width=12) (actual time=14.452..47.669 rows=3177 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=4495
+                    ->  Partial GroupAggregate  (cost=0.43..30371.99 rows=1585 width=12) (actual time=0.061..33.067 rows=1059 loops=3)
+                          Group Key: "PlatformSnapshot"."linkedAccountId"
+                          Buffers: shared hit=4495
+                          ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..27980.64 rows=475100 width=12) (actual time=0.012..17.449 rows=380400 loops=3)
+                                Heap Fetches: 0
+                                Buffers: shared hit=4495
+        ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..7.81 rows=1 width=902) (actual time=0.002..0.002 rows=1 loops=1585)
+              Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+              Buffers: shared hit=6340
+  ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.28..0.30 rows=1 width=17) (actual time=0.000..0.000 rows=1 loops=1585)
+        Index Cond: (id = ps."linkedAccountId")
+        Buffers: shared hit=4755
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.151 ms
+Execution Time: 51.897 ms

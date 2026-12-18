@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock } from "lucide-react";
+import { Lock, Zap } from "lucide-react";
 import { api, ApiError, openLeaderboardStream, type Activity, type LinkedAccount, type UserProfile } from "@/services/api";
 import { needsOnboarding } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
 import ProfileCard from "@/components/ProfileCard";
 import { StandaloneBadges } from "@/components/dashboard/Badges";
 import PlatformCard from "@/components/PlatformCard";
@@ -189,50 +190,57 @@ export default function ProfilePage() {
 
         <StandaloneBadges userId={user.id} owner />
 
-        <section id="connected-platforms" aria-labelledby="platforms-title" className="scroll-mt-20">
-          <h2 id="platforms-title" ref={platformHeading} tabIndex={-1} className="mb-2 text-xl font-bold text-ink">Connected platforms</h2>
-          {user.accounts.some(({ verifiedAt }) => !verifiedAt) && <p className="mb-3 text-sm text-muted">Use Verify handle to resume ownership verification.</p>}
-          <div className="grid gap-3 md:grid-cols-3">
-            {connectablePlatforms.map((platform) => {
-              const account = user.accounts.find((item) => item.platform.toLowerCase() === platform);
-              return (
-                <PlatformCard key={platform} platform={platform} account={account}
-                  onConnect={() => startEditor(platform)}
-                  onChangeHandle={() => startEditor(platform, account)}
-                  onDisconnect={async () => { if (account) await disconnectAccount(account.id); }}
-                  onRestoreFocus={() => platformHeading.current?.focus()}
-                  ownership={account && <AccountVerification key={account.id} account={account} onVerified={verified} />} />
-              );
-            })}
-          </div>
+        <section id="connected-platforms" aria-labelledby="platforms-title" className="-mb-2 scroll-mt-20">
+          <h2 id="platforms-title" ref={platformHeading} tabIndex={-1} className="text-xl font-bold text-ink">Connected platforms</h2>
+          {user.accounts.some(({ verifiedAt }) => !verifiedAt) && <p className="mt-1 text-sm text-muted">Use Verify handle to resume ownership verification.</p>}
         </section>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.65fr)]">
-          <section aria-labelledby="activity-title">
-            <h2 id="activity-title" className="mb-3 text-xl font-bold text-ink">Recent activity</h2>
-            {activityError ? (
-              <p role="alert" className="solar-panel p-4 text-sm text-danger">
+        <BentoGrid className="w-full">
+          {connectablePlatforms.map((platform) => {
+            const account = user.accounts.find((item) => item.platform.toLowerCase() === platform);
+            return (
+              <BentoGridItem key={platform}
+                header={
+                  <PlatformCard bare platform={platform} account={account}
+                    onConnect={() => startEditor(platform)}
+                    onChangeHandle={() => startEditor(platform, account)}
+                    onDisconnect={async () => { if (account) await disconnectAccount(account.id); }}
+                    onRestoreFocus={() => platformHeading.current?.focus()}
+                    ownership={account && <AccountVerification key={account.id} account={account} onVerified={verified} />} />
+                } />
+            );
+          })}
+
+          <BentoGridItem titleFirst labelledBy="activity-title" className="md:col-span-2 md:row-span-2"
+            icon={<Zap size={18} aria-hidden="true" className="text-warning" />}
+            title={<h2 id="activity-title">Recent activity</h2>}
+            description="Updates appear as your coding platforms sync."
+            header={activityError ? (
+              <p role="alert" className="text-sm text-danger">
                 Couldn’t load your activity. <Button variant="outline" size="sm" onClick={() => void fetchProfile(false)}>Retry</Button>
               </p>
-            ) : <ActivityTimeline activities={activities ?? []} />}
-          </section>
+            ) : <ActivityTimeline bare activities={activities ?? []} />} />
 
-          <section aria-labelledby="visibility-title">
-            <h2 id="visibility-title" className="mb-3 flex items-center gap-2 text-xl font-bold text-ink"><Lock size={17} aria-hidden="true" /> Leaderboard visibility</h2>
-            <fieldset aria-labelledby="visibility-title" disabled={!!pendingVisibility} className="divide-y divide-line/60 solar-panel px-4">
-              {visibilityOptions.map(({ id, title, description }) => (
-                <label className="flex cursor-pointer items-start gap-3 py-3.5" key={id}>
-                  <input type="radio" name="visibility" checked={(pendingVisibility ?? user.leaderboardVisibility) === id}
-                    className="mt-1 size-4 shrink-0 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    onChange={() => void updateVisibility(id)} />
-                  <span><span className="block text-sm font-semibold text-ink">{title}</span><span className="block text-sm text-muted">{description}</span></span>
-                </label>
-              ))}
-            </fieldset>
-            {pendingVisibility && <p role="status" className="mt-2 text-sm text-muted">Saving visibility…</p>}
-            {visibilityError && <p role="alert" className="mt-2 text-sm text-danger">{visibilityError}</p>}
-          </section>
-        </div>
+          <BentoGridItem titleFirst labelledBy="visibility-title"
+            icon={<Lock size={18} aria-hidden="true" className="text-accent" />}
+            title={<h2 id="visibility-title">Leaderboard visibility</h2>}
+            header={
+              <div className="flex-1">
+                <fieldset aria-labelledby="visibility-title" disabled={!!pendingVisibility} className="divide-y divide-line/60">
+                  {visibilityOptions.map(({ id, title, description }) => (
+                    <label className="flex cursor-pointer items-start gap-3 py-3.5 first:pt-0" key={id}>
+                      <input type="radio" name="visibility" checked={(pendingVisibility ?? user.leaderboardVisibility) === id}
+                        className="mt-1 size-4 shrink-0 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        onChange={() => void updateVisibility(id)} />
+                      <span><span className="block text-sm font-semibold text-ink">{title}</span><span className="block text-sm text-muted">{description}</span></span>
+                    </label>
+                  ))}
+                </fieldset>
+                {pendingVisibility && <p role="status" className="mt-2 text-sm text-muted">Saving visibility…</p>}
+                {visibilityError && <p role="alert" className="mt-2 text-sm text-danger">{visibilityError}</p>}
+              </div>
+            } />
+        </BentoGrid>
       </div>
 
       <Dialog open={!!editor} onOpenChange={(open) => { if (!open && !connecting) setEditor(undefined); }}>

@@ -1,0 +1,31 @@
+Nested Loop  (cost=1001.18..419114.76 rows=10 width=914) (actual time=27.543..532.905 rows=15958 loops=1)
+  Buffers: shared hit=158298
+  ->  Nested Loop  (cost=1000.89..419040.23 rows=10 width=905) (actual time=27.536..525.109 rows=15958 loops=1)
+        Buffers: shared hit=110424
+        ->  Finalize GroupAggregate  (cost=1000.46..309896.49 rows=13436 width=12) (actual time=27.521..499.468 rows=15958 loops=1)
+              Group Key: "PlatformSnapshot"."linkedAccountId"
+              Buffers: shared hit=46592
+              ->  Gather Merge  (cost=1000.46..309627.77 rows=26872 width=12) (actual time=27.501..496.719 rows=31919 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=46592
+                    ->  Partial GroupAggregate  (cost=0.43..305526.05 rows=13436 width=12) (actual time=2.661..344.608 rows=10640 loops=3)
+                          Group Key: "PlatformSnapshot"."linkedAccountId"
+                          Buffers: shared hit=46592
+                          ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..281502.20 rows=4777898 width=12) (actual time=0.016..173.357 rows=3829920 loops=3)
+                                Heap Fetches: 0
+                                Buffers: shared hit=46592
+        ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..8.11 rows=1 width=901) (actual time=0.001..0.001 rows=1 loops=15958)
+              Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+              Buffers: shared hit=63832
+  ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.29..7.45 rows=1 width=17) (actual time=0.000..0.000 rows=1 loops=15958)
+        Index Cond: (id = ps."linkedAccountId")
+        Buffers: shared hit=47874
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.192 ms
+JIT:
+  Functions: 25
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.547 ms, Inlining 0.000 ms, Optimization 0.434 ms, Emission 7.355 ms, Total 8.336 ms
+Execution Time: 533.704 ms

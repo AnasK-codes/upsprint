@@ -92,7 +92,7 @@ export async function seedAccounts(platform: string, n: number, prefix = `${plat
   });
   const users = await prisma.user.findMany({ orderBy: { id: "desc" }, take: n });
   await prisma.linkedAccount.createMany({
-    data: users.reverse().map((u, i) => ({ userId: u.id, platform, username: `${prefix}${i}` })),
+    data: users.reverse().map((u, i) => ({ userId: u.id, platform, username: `${prefix}${i}`, verifiedAt: new Date() })),
   });
   return prisma.linkedAccount.findMany({
     where: { platform, username: { startsWith: prefix }, userId: { in: users.map((u) => u.id) } },

@@ -6,6 +6,7 @@ import { issueOAuthCode } from "../services/oauthCode.service.js";
 import { validate } from "../middleware/validate.middleware.js";
 import { oauthCallbackQuery } from "../validation/schemas.js";
 import logger from "../utils/logger.js";
+import { primaryFrontendUrl } from "../utils/origins.js";
 
 const router = Router();
 
@@ -50,7 +51,7 @@ router.get(
   },
   (req, res, next) => passport.authenticate("google", {
     session: false,
-    failureRedirect: new URL("/login?error=oauth", process.env.FRONTEND_URL).toString(),
+    failureRedirect: new URL("/login?error=oauth", primaryFrontendUrl()).toString(),
   })(req, res, next),
   async (req, res) => {
     try {
@@ -59,12 +60,12 @@ router.get(
       // Hand the frontend a short-lived one-time code, never the JWT. The
       // frontend exchanges it via POST /auth/exchange, which sets the cookie.
       const code = await issueOAuthCode(user.id);
-      const url = new URL("/oauth-success", process.env.FRONTEND_URL);
+      const url = new URL("/oauth-success", primaryFrontendUrl());
       url.searchParams.set("code", code);
       res.redirect(url.toString());
     } catch (err) {
       logger.error("OAuth callback failed", { error: err });
-      res.redirect(new URL("/login?error=oauth", process.env.FRONTEND_URL).toString());
+      res.redirect(new URL("/login?error=oauth", primaryFrontendUrl()).toString());
     }
   }
 );

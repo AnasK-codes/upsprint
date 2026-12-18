@@ -1,0 +1,28 @@
+Sort  (cost=58431.08..58585.28 rows=61680 width=907) (actual time=38.164..48.644 rows=54720 loops=1)
+  Sort Key: "PlatformSnapshot"."createdAt" DESC
+  Sort Method: external merge  Disk: 47288kB
+  Buffers: shared hit=14153, temp read=5911 written=5914
+  ->  Nested Loop  (cost=46.45..28855.66 rows=61680 width=907) (actual time=0.150..12.002 rows=54720 loops=1)
+        Buffers: shared hit=14153
+        ->  HashAggregate  (cost=46.03..46.89 rows=86 width=4) (actual time=0.145..0.160 rows=76 loops=1)
+              Group Key: la.id
+              Batches: 1  Memory Usage: 24kB
+              Buffers: shared hit=19
+              ->  Hash Join  (cost=9.78..45.81 rows=86 width=4) (actual time=0.015..0.140 rows=76 loops=1)
+                    Hash Cond: (la."userId" = "GroupMember"."userId")
+                    Buffers: shared hit=19
+                    ->  Seq Scan on "LinkedAccount" la  (cost=0.00..31.85 rows=1585 width=8) (actual time=0.003..0.076 rows=1585 loops=1)
+                          Buffers: shared hit=16
+                    ->  Hash  (cost=9.15..9.15 rows=50 width=4) (actual time=0.010..0.011 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=3
+                          ->  Index Scan using "GroupMember_groupId_idx" on "GroupMember"  (cost=0.28..9.15 rows=50 width=4) (actual time=0.004..0.007 rows=50 loops=1)
+                                Index Cond: ("groupId" = 1)
+                                Buffers: shared hit=3
+        ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..327.82 rows=717 width=907) (actual time=0.004..0.122 rows=720 loops=76)
+              Index Cond: ("linkedAccountId" = la.id)
+              Buffers: shared hit=14134
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.144 ms
+Execution Time: 52.475 ms

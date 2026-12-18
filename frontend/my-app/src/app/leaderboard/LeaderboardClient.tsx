@@ -14,7 +14,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PillTabs } from "@/components/marketing/landing/pill-tabs";
+import { motion, useReducedMotion } from "framer-motion";
 import { clearGroupInvite, rememberGroupInvite } from "@/utils/groupInvite";
 import { platformName } from "@/utils/platforms";
 import { cn } from "@/utils/cn";
@@ -41,6 +42,7 @@ const { batch: BATCH_OPTIONS, branch: BRANCH_OPTIONS, platform: PLATFORM_OPTIONS
 export default function LeaderboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const reduceMotion = useReducedMotion();
 
   const activeTab = readBoardTab(searchParams);
 
@@ -267,18 +269,18 @@ export default function LeaderboardPage() {
           <p className="mt-2 text-base text-muted">{description}</p>
         </header>
 
-        <Tabs value={activeTab} onValueChange={(value) => {
-          const params = new URLSearchParams(searchParams);
-          if (value !== "groups") params.delete("invite");
-          router.replace(leaderboardHref(params, { tab: value }), { scroll: false });
-        }}>
-          <TabsList aria-label="Leaderboard type" className="max-w-full overflow-x-auto [scrollbar-width:none]">
-            {Object.entries(boards).map(([id, label]) => (
-              <TabsTrigger key={id} value={id} className="min-h-9 flex-none">{label}</TabsTrigger>
-            ))}
-          </TabsList>
+        <PillTabs tone="dark" label="Leaderboard type" value={activeTab}
+          items={Object.entries(boards).map(([value, label]) => ({ value: value as BoardTab, label }))}
+          className="max-w-full overflow-x-auto [scrollbar-width:none]"
+          onValueChange={(value) => {
+            const params = new URLSearchParams(searchParams);
+            if (value !== "groups") params.delete("invite");
+            router.replace(leaderboardHref(params, { tab: value }), { scroll: false });
+          }} />
 
-          <TabsContent value={activeTab} className="mt-3 grid min-w-0 gap-5">
+        <motion.div key={activeTab} role="tabpanel" aria-label={boards[activeTab]} className="grid min-w-0 gap-5"
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
             {activeTab !== "groups" ? (
               <div role="group" aria-label="Leaderboard filters" className="flex flex-wrap gap-2">
                 <FilterDropdown label="Batch" options={BATCH_OPTIONS} value={filters.batch} onChange={(value) => updateFilters("batch", value)} />
@@ -361,8 +363,7 @@ export default function LeaderboardPage() {
                 </div>}
               </section>
             )}
-          </TabsContent>
-        </Tabs>
+        </motion.div>
       </div>
 
       {userId && activeTab === "groups" && (showGroupModal || invite) && (

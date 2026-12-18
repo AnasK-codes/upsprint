@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApiError, api, type LinkedAccount } from "@/services/api";
 
 const platforms = [
@@ -16,15 +17,15 @@ const platforms = [
   { id: "atcoder", label: "AtCoder" },
 ];
 
-const selectClass = "h-10 w-full rounded-xl border border-control-line/70 bg-cream-high/70 px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function SyncProgress({ account }: { account: LinkedAccount }) {
   const [result, setResult] = useState<LinkedAccount>();
   const id = account.id;
   const sync = account.syncStatus;
+  const verified = !!account.verifiedAt;
 
   useEffect(() => {
-    if (sync !== "PENDING_SYNC") return;
+    if (sync !== "PENDING_SYNC" || !verified) return;
     const request = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function check() {
@@ -43,11 +44,12 @@ function SyncProgress({ account }: { account: LinkedAccount }) {
       clearTimeout(timer);
       request.abort();
     };
-  }, [id, sync]);
+  }, [id, sync, verified]);
 
   const latest = sync === "PENDING_SYNC" ? result ?? account : account;
   let message = "Waiting for sync status";
-  if (latest.lastSyncedAt || latest.syncStatus === "OK") message = "First sync complete";
+  if (!latest.verifiedAt) message = "Verify ownership from your profile to start syncing.";
+  else if (latest.lastSyncedAt || latest.syncStatus === "OK") message = "First sync complete";
   else if (latest.syncStatus === "PENDING_SYNC") message = "Syncing coding activity…";
   else if (latest.syncStatus === "FAILED") message = "First sync failed. Check this account in your profile for details.";
   return <p role="status" className="mt-2 text-sm text-muted">{message}</p>;
@@ -137,13 +139,18 @@ export function PlatformSetup({ accounts, onAccount, disabled, onLinking }: {
           <fieldset disabled={disabled} className="grid min-w-0 gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-end">
             <div className="grid gap-1.5">
               <Label htmlFor="platform">Platform</Label>
-              <select id="platform" className={selectClass} value={platform} onChange={(event) => {
-                setSelected(event.target.value);
+              <Select value={platform} onValueChange={(next) => {
+                setSelected(next);
                 setHandle("");
                 setLinkError("");
               }}>
-                {available.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-              </select>
+                <SelectTrigger id="platform" className="h-10 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {available.map(({ id, label }) => <SelectItem key={id} value={id}>{label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="handle">Coding handle</Label>

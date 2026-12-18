@@ -1,0 +1,19 @@
+# M15 rank consistency, after Step 1.3 (git: 74c6446 + uncommitted working tree)
+# Source: backend/tests/rank.test.ts, seeded dataset: 5 visible users (with a tie), 2 GROUPS_ONLY
+Thu Nov 12 12:57:19 UTC 2026
+ ✓ tests/rank.test.ts > competitionRanks (pure) > gives ties the same rank and skips the following ranks (1,2,2,4) 57ms
+ ✓ tests/rank.test.ts > competitionRanks (pure) > continues ties across a page boundary using firstRank 14ms
+ ✓ tests/rank.test.ts > competitionRanks (pure) > treats composite keys as ties only when every part matches 14ms
+stdout | tests/rank.test.ts > global leaderboard rank consistency > M15: /leaderboard/user/:id agrees with the user's rank in the paged list (0% inconsistent)
+M15 rank-consistency: 0/5 inconsistent = 0%
+ ✓ tests/rank.test.ts > global leaderboard rank consistency > M15: /leaderboard/user/:id agrees with the user's rank in the paged list (0% inconsistent) 104ms
+ ✓ tests/rank.test.ts > global leaderboard rank consistency > uses standard competition ranking for ties (1,2,2,4,5) 45ms
+ ✓ tests/rank.test.ts > global leaderboard rank consistency > hidden users never appear and do not take up ranks 37ms
+ ✓ tests/rank.test.ts > global leaderboard rank consistency > filtered lists rank within the filtered set 39ms
+ ✓ tests/rank.test.ts > global leaderboard rank consistency > re-ranks when a user switches to GROUPS_ONLY 58ms
+ ✓ tests/rank.test.ts > tie-aware ranks in other lists > platform leaderboard ranks ties across pages (1,2 | 2,4 | 5) 48ms
+ ✓ tests/rank.test.ts > tie-aware ranks in other lists > leetcode leaderboard ranks ties 37ms
+ ✓ tests/rank.test.ts > tie-aware ranks in other lists > daily-activity leaderboard ranks equal streaks together 24ms
+ ✓ tests/rank.test.ts > tie-aware ranks in other lists > group leaderboard ranks equal values together 32ms
+ Test Files  1 passed (1)
+      Tests  12 passed (12)

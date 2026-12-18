@@ -1,0 +1,79 @@
+[
+  {
+    "file": "01_fetch_latest_snapshots.sql",
+    "executionMs": 530.526,
+    "planningMs": 0.237,
+    "sharedHitTop": 158351,
+    "readTop": 0
+  },
+  {
+    "file": "02_platform_codeforces_page1.sql",
+    "executionMs": 518.101,
+    "planningMs": 0.254,
+    "sharedHitTop": 65283,
+    "readTop": 0
+  },
+  {
+    "file": "03_platform_codeforces_deep.sql",
+    "executionMs": 521.344,
+    "planningMs": 0.262,
+    "sharedHitTop": 65262,
+    "readTop": 0
+  },
+  {
+    "file": "04_platform_codeforces_filtered.sql",
+    "executionMs": 536.592,
+    "planningMs": 0.279,
+    "sharedHitTop": 48384,
+    "readTop": 0
+  },
+  {
+    "file": "05_leetcode_leaderboard_page1.sql",
+    "executionMs": 536,
+    "planningMs": 0.28,
+    "sharedHitTop": 75568,
+    "readTop": 0
+  },
+  {
+    "file": "06_prisma_global_leaderboard.sql",
+    "executionMs": 0.068,
+    "planningMs": 0.062,
+    "sharedHitTop": 183,
+    "readTop": 0
+  },
+  {
+    "file": "07_prisma_filtered_leaderboard.sql",
+    "executionMs": 0.506,
+    "planningMs": 0.065,
+    "sharedHitTop": 2193,
+    "readTop": 0
+  },
+  {
+    "file": "08_prisma_daily_activity.sql",
+    "executionMs": 0.103,
+    "planningMs": 0.052,
+    "sharedHitTop": 246,
+    "readTop": 0
+  },
+  {
+    "file": "09_prisma_user_rank.sql",
+    "executionMs": 0.009,
+    "planningMs": 0.034,
+    "sharedHitTop": 6,
+    "readTop": 0
+  },
+  {
+    "file": "10_prisma_group_snapshots_G50.sql",
+    "executionMs": 62.84,
+    "planningMs": 0.165,
+    "sharedHitTop": 11239,
+    "readTop": 4714
+  },
+  {
+    "file": "10_prisma_group_snapshots_G500.sql",
+    "executionMs": 9023.334,
+    "planningMs": 0.174,
+    "sharedHitTop": 21333,
+    "readTop": 1294255
+  }
+]

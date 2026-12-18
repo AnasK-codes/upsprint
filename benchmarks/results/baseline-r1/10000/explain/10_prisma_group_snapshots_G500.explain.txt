@@ -1,0 +1,37 @@
+Gather Merge  (cost=1504916.81..1565412.70 rows=518500 width=890) (actual time=9173.433..9413.881 rows=555840 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=21329 read=1294081, temp read=61292 written=61323
+  ->  Sort  (cost=1503916.78..1504564.91 rows=259250 width=890) (actual time=9167.038..9236.693 rows=185280 loops=3)
+        Sort Key: "PlatformSnapshot"."createdAt" DESC
+        Sort Method: external merge  Disk: 157512kB
+        Buffers: shared hit=21329 read=1294081, temp read=61292 written=61323
+        Worker 0:  Sort Method: external merge  Disk: 158008kB
+        Worker 1:  Sort Method: external merge  Disk: 174816kB
+        ->  Hash Semi Join  (cost=402.55..1378702.54 rows=259250 width=890) (actual time=48.000..8947.763 rows=185280 loops=3)
+              Hash Cond: ("PlatformSnapshot"."linkedAccountId" = la.id)
+              Buffers: shared hit=21315 read=1294081
+              ->  Parallel Seq Scan on "PlatformSnapshot"  (cost=0.00..1362817.32 rows=4799432 width=890) (actual time=40.255..8805.504 rows=3829920 loops=3)
+                    Buffers: shared hit=20742 read=1294081
+              ->  Hash  (cost=391.78..391.78 rows=862 width=4) (actual time=1.597..1.599 rows=772 loops=3)
+                    Buckets: 1024  Batches: 1  Memory Usage: 36kB
+                    Buffers: shared hit=515
+                    ->  Hash Join  (cost=26.29..391.78 rows=862 width=4) (actual time=0.094..1.558 rows=772 loops=3)
+                          Hash Cond: (la."userId" = "GroupMember"."userId")
+                          Buffers: shared hit=515
+                          ->  Seq Scan on "LinkedAccount" la  (cost=0.00..323.58 rows=15958 width=8) (actual time=0.019..0.895 rows=15958 loops=3)
+                                Buffers: shared hit=492
+                          ->  Hash  (cost=20.04..20.04 rows=500 width=4) (actual time=0.071..0.072 rows=500 loops=3)
+                                Buckets: 1024  Batches: 1  Memory Usage: 26kB
+                                Buffers: shared hit=23
+                                ->  Index Scan using "GroupMember_groupId_idx" on "GroupMember"  (cost=0.29..20.04 rows=500 width=4) (actual time=0.015..0.045 rows=500 loops=3)
+                                      Index Cond: ("groupId" = 2)
+                                      Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.167 ms
+JIT:
+  Functions: 54
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.764 ms, Inlining 55.651 ms, Optimization 33.758 ms, Emission 29.775 ms, Total 119.948 ms
+Execution Time: 9434.524 ms

@@ -1,0 +1,26 @@
+{
+  "name": "m3-platform",
+  "mode": "warm",
+  "cache": "miss",
+  "config": {
+    "rate": 20,
+    "timeUnit": "1s",
+    "warmupS": 30,
+    "durationS": 60,
+    "platform": "codeforces",
+    "page": 92
+  },
+  "latencyMs": {
+    "p50": 60001.782,
+    "p95": 60002.083,
+    "p99": 60002.238000000005,
+    "avg": 42363.58868241468,
+    "min": 0.301,
+    "max": 60002.371
+  },
+  "requests": 381,
+  "reqPerSec": 6.35,
+  "httpFailedRate": 0.7060367454068242,
+  "unexpectedStatusRate": 0.7060367454068242,
+  "droppedIterations": 589
+}

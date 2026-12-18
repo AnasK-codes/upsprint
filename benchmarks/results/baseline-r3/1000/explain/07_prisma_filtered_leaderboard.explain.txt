@@ -1,0 +1,27 @@
+Limit  (cost=45.11..45.23 rows=50 width=28) (actual time=0.103..0.107 rows=50 loops=1)
+  Buffers: shared hit=21
+  ->  Sort  (cost=45.11..45.25 rows=58 width=28) (actual time=0.103..0.104 rows=50 loops=1)
+        Sort Key: "Leaderboard".rank
+        Sort Method: quicksort  Memory: 29kB
+        Buffers: shared hit=21
+        ->  Hash Join  (cost=24.79..43.41 rows=58 width=28) (actual time=0.036..0.097 rows=62 loops=1)
+              Hash Cond: ("Leaderboard"."userId" = j0.id)
+              Buffers: shared hit=21
+              ->  Seq Scan on "Leaderboard"  (cost=0.00..16.19 rows=919 width=28) (actual time=0.001..0.027 rows=919 loops=1)
+                    Buffers: shared hit=7
+              ->  Hash  (cost=24.01..24.01 rows=63 width=4) (actual time=0.031..0.031 rows=65 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                    Buffers: shared hit=14
+                    ->  Bitmap Heap Scan on "User" j0  (cost=5.88..24.01 rows=63 width=4) (actual time=0.007..0.028 rows=65 loops=1)
+                          Recheck Cond: (batch = '2025'::text)
+                          Filter: ((id IS NOT NULL) AND (branch = 'CSE'::text) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+                          Rows Removed by Filter: 163
+                          Heap Blocks: exact=13
+                          Buffers: shared hit=14
+                          ->  Bitmap Index Scan on "User_batch_idx"  (cost=0.00..5.86 rows=228 width=0) (actual time=0.004..0.004 rows=228 loops=1)
+                                Index Cond: (batch = '2025'::text)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.061 ms
+Execution Time: 0.114 ms
