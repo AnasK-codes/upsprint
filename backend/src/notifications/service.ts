@@ -13,7 +13,7 @@ const created = new Counter({ name: "upsprint_notifications_total", help: "Notif
 export const HOURLY_LIMIT = Number(process.env.NOTIFICATION_HOURLY_LIMIT) || 6;
 export const userChannel = (userId: number) => `notifications:user:${userId}`;
 
-export type NewNotification = { type: NotificationType; title: string; body: string; url?: string; dedupeKey: string; data?: Prisma.InputJsonValue };
+export type NewNotification = { type: NotificationType; title: string; body: string; url?: string; dedupeKey: string; data?: Prisma.InputJsonValue; /** Set false when a richer email is sent separately. */ email?: boolean };
 
 async function announce(userId: number) {
   if (!process.env.REDIS_URL) return;
@@ -51,7 +51,7 @@ export async function notify(userId: number, input: NewNotification, now = new D
   const rows = await prisma.$queryRaw<Array<{ id: number }>>`
     INSERT INTO "Notification" ("userId", type, title, body, url, data, "dedupeKey", "readAt", "emailPending", "createdAt")
     VALUES (${userId}, ${input.type}, ${input.title}, ${input.body}, ${input.url ?? null}, ${JSON.stringify(input.data ?? {})}::jsonb, ${input.dedupeKey},
-      ${prefs.inApp ? null : now}, ${prefs.email}, ${now})
+      ${prefs.inApp ? null : now}, ${prefs.email && input.email !== false}, ${now})
     ON CONFLICT ("userId", "dedupeKey") DO NOTHING RETURNING id`;
   if (!rows.length) { created.inc({ type: input.type, outcome: "duplicate" }); return "duplicate" as const; }
   created.inc({ type: input.type, outcome: "created" });

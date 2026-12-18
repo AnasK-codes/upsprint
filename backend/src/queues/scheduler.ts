@@ -120,6 +120,7 @@ export async function registerSchedules(): Promise<void> {
   );
   await getQueue(SCHEDULER_QUEUE).upsertJobScheduler("contest-sync", { pattern: "5 */6 * * *", tz: "UTC" }, { name: "contest-sync" });
   await getQueue(SCHEDULER_QUEUE).upsertJobScheduler("notify-tick", { pattern: "* * * * *", tz: "UTC" }, { name: "notify-tick" });
+  await getQueue(SCHEDULER_QUEUE).upsertJobScheduler("digest-fanout", { pattern: "0 4 * * 1", tz: "UTC" }, { name: "digest-fanout" });
   await getQueue(LEADERBOARD_QUEUE).upsertJobScheduler(
     "leaderboard-rebuild",
     { pattern: cfg.leaderboardCron, tz: "UTC" },
