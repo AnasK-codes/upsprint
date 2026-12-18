@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { SnapshotStats } from "../platforms/types.js";
+import { backboneEnabled, emitEvent } from "../events/outbox.js";
 
 export async function writePlatformStats(
-  tx: Prisma.TransactionClient, linkedAccountId: number, stats: SnapshotStats, observedAt: Date
+  tx: Prisma.TransactionClient, linkedAccountId: number, stats: SnapshotStats, observedAt: Date,
+  /** Set for verified accounts: the owner, who receives contest.finished events for new contests. */
+  announceTo?: number,
 ) {
   const summary = {
     rating: stats.rating, problemsSolved: stats.problemsSolved,
@@ -34,13 +37,23 @@ export async function writePlatformStats(
     const contests = [...new Map(stats.contests.map((contest) => [contest.contestId, contest])).values()];
     const values = contests.map((c) => Prisma.sql`(${linkedAccountId}, ${c.platform}, ${c.contestId},
       ${c.contestName}, ${c.date}, ${c.rank}, ${c.oldRating}, ${c.newRating})`);
-    await tx.$executeRaw`
+    // xmax = 0 marks rows this statement inserted, as opposed to rows it only updated.
+    const written = await tx.$queryRaw<Array<{ contestId: string; contestName: string; date: Date; rank: number | null; oldRating: number | null; newRating: number | null; platform: string; inserted: boolean }>>`
       INSERT INTO "ContestResult" ("linkedAccountId", platform, "contestId", "contestName", date, rank, "oldRating", "newRating")
       VALUES ${Prisma.join(values)}
       ON CONFLICT ("linkedAccountId", "contestId") DO UPDATE
       SET "contestName" = EXCLUDED."contestName", date = EXCLUDED.date,
         rank = EXCLUDED.rank, "oldRating" = EXCLUDED."oldRating", "newRating" = EXCLUDED."newRating"
+      RETURNING "contestId", "contestName", date, rank, "oldRating", "newRating", platform, (xmax = 0) AS inserted
     `;
+    if (announceTo !== undefined && backboneEnabled()) {
+      for (const row of written.filter((entry) => entry.inserted)) {
+        await emitEvent(tx, "contest.finished", announceTo, {
+          accountId: linkedAccountId, platform: row.platform, contestId: row.contestId, contestName: row.contestName,
+          date: row.date.toISOString(), rank: row.rank, oldRating: row.oldRating, newRating: row.newRating,
+        });
+      }
+    }
   }
 
   if (stats.tags !== undefined) {

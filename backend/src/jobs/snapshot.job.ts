@@ -3,6 +3,7 @@ import { getAdapter } from "../platforms/index.js";
 import logger from "../utils/logger.js";
 import { recordJobRun } from "./jobRun.js";
 import { writePlatformStats } from "./writePlatformStats.js";
+import { backboneEnabled, emitEvent } from "../events/outbox.js";
 import { refreshUserActivity, writeAccountActivity } from "./activityProjection.js";
 import { fetchCodeforcesActivity } from "../services/codeforcesActivity.js";
 import type { SnapshotStats } from "../platforms/types.js";
@@ -56,9 +57,15 @@ export async function syncAccountStats(
       where: { linkedAccountId: current.id }, select: { rating: true, problemsSolved: true, rankTitle: true },
     }) : null;
     const activityChanged = await writeAccountActivity(tx, current, stats, submissions);
-    if (current.verifiedAt) await refreshUserActivity(tx, current.userId);
+    if (current.verifiedAt) {
+      await refreshUserActivity(tx, current.userId);
+      if (activityChanged && backboneEnabled()) {
+        const user = await tx.user.findUniqueOrThrow({ where: { id: current.userId }, select: { combinedStreak: true, combinedActiveDays: true } });
+        await emitEvent(tx, "user.activity", current.userId, { currentStreak: user.combinedStreak, activeDays: user.combinedActiveDays });
+      }
+    }
     const observedAt = new Date();
-    await writePlatformStats(tx, current.id, stats, observedAt);
+    await writePlatformStats(tx, current.id, stats, observedAt, current.verifiedAt ? current.userId : undefined);
     await tx.linkedAccount.update({
       where: { id: current.id },
       data: { syncStatus: "OK", lastSyncedAt: observedAt, lastError: null },
@@ -68,7 +75,7 @@ export async function syncAccountStats(
     const visibleStatsChanged = scoreChanged || previous?.problemsSolved !== stats.problemsSolved ||
       previous?.rankTitle !== stats.rankTitle;
     const task = ranked && (visibleStatsChanged || activityChanged)
-      ? await queueLeaderboardProjection(tx, current.userId) : undefined;
+      ? await queueLeaderboardProjection(tx, current.userId, "sync") : undefined;
     return { userId: current.userId, statusChanged: current.syncStatus !== "OK", task };
   }, { timeout: 120_000, maxWait: 10_000 });
 

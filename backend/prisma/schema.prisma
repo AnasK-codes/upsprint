@@ -301,3 +301,29 @@ model StreakFreeze {
 
   @@id([userId, date])
 }
+
+/// Domain events written in the same transaction as the change they describe.
+/// A relay publishes unpublished rows in seq order (at-least-once).
+model OutboxEvent {
+  seq         BigInt    @id @default(autoincrement())
+  eventId     String    @unique @default(uuid()) @db.Uuid
+  type        String
+  version     Int       @default(1)
+  userId      Int
+  payload     Json
+  occurredAt  DateTime  @default(now())
+  publishedAt DateTime?
+  attempts    Int       @default(0)
+  lastError   String?
+
+  @@index([publishedAt, seq])
+}
+
+/// Which events a consumer has finished, so redelivery is harmless.
+model ProcessedEvent {
+  consumer    String
+  eventId     String   @db.Uuid
+  processedAt DateTime @default(now())
+
+  @@id([consumer, eventId])
+}

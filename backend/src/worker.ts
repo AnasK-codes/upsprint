@@ -13,6 +13,7 @@ import { LEADERBOARD_QUEUE } from "./queues/config.js";
 import { closeQueues, getQueue } from "./queues/index.js";
 import { registerSchedules } from "./queues/scheduler.js";
 import { reconcileBreakerPauses, startWorkers } from "./queues/workers.js";
+import { startEventBackbone } from "./events/runtime.js";
 import logger from "./utils/logger.js";
 
 for (const key of ["DATABASE_URL", "REDIS_URL"]) {
@@ -34,6 +35,7 @@ if (usesRedisLeaderboard() && !await redisLeaderboardStore()) {
   });
 }
 const stopAccountTasks = startAccountTaskDispatcher();
+const stopEvents = await startEventBackbone();
 logger.info("Worker started");
 
 const stopMetricSampling = startWorkerMetricSampling();
@@ -59,6 +61,7 @@ async function shutdown(signal: string) {
     health.close();
     stopMetricSampling();
     await stopAccountTasks();
+    await stopEvents();
     await handle.close(); // let active jobs finish
     await closeQueues();
     await Promise.all([closeDb(), closeRedis()]);

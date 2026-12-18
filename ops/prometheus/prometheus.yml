@@ -16,3 +16,12 @@ scrape_configs:
       - names: ["worker"]
         type: A
         port: 4001
+
+  # Only present when the compose `events` profile is running.
+  - job_name: upsprint-consumer
+    authorization:
+      credentials_file: /tmp/upsprint-metrics-token
+    dns_sd_configs:
+      - names: ["consumer"]
+        type: A
+        port: 4002

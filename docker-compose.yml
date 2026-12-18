@@ -6,6 +6,9 @@ x-api-env: &api-env
   DATABASE_URL: postgresql://${POSTGRES_USER:-upsprint}:${POSTGRES_PASSWORD:-upsprint}@postgres:5432/${POSTGRES_DB:-upsprint}
   REDIS_URL: redis://redis:6379
   LEADERBOARD_BACKEND: ${LEADERBOARD_BACKEND:-sql}
+  # Step 7.1. Turn on with EVENT_BACKBONE=on; add KAFKA_BROKERS=redpanda:9092 and run the `events` profile.
+  EVENT_BACKBONE: ${EVENT_BACKBONE:-off}
+  KAFKA_BROKERS: ${KAFKA_BROKERS:-}
   JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
   JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
@@ -112,6 +115,60 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  # Step 7.1: Kafka-compatible broker and the consumer process. Opt in with
+  #   docker compose --profile events up   (and EVENT_BACKBONE=on KAFKA_BROKERS=redpanda:9092 in .env)
+  redpanda:
+    profiles: ["events"]
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=512M
+      - --overprovisioned
+      - --kafka-addr=0.0.0.0:9092
+      - --advertise-kafka-addr=redpanda:9092
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - redpandadata:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Runs the Kafka consumer groups (leaderboard-updater and later consumers).
+  # Limit a process to some groups with CONSUMERS=name,name.
+  consumer:
+    profiles: ["events"]
+    build:
+      context: ./backend
+    command: ["node", "dist/consumer.js"]
+    environment:
+      <<: *api-env
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-redpanda:9092}
+    init: true
+    stop_grace_period: 40s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:4002/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
   web:
     build:
       context: ./frontend/my-app
@@ -170,6 +227,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  redpandadata:
   pgdata:
   redisdata:
   prometheusdata:

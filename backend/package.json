@@ -13,7 +13,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "check": "prisma generate && npm run typecheck && npm run lint && npm test",
-    "backfill:stats": "node dist/scripts/backfill-stats.js"
+    "backfill:stats": "node dist/scripts/backfill-stats.js",
+    "consumer": "node dist/consumer.js",
+    "events:replay": "node dist/scripts/replay-events.js"
   },
   "keywords": [],
   "author": "",
@@ -44,6 +46,7 @@
     "helmet": "^8.1.0",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
+    "kafkajs": "^2.2.4",
     "lru-cache": "^11.5.3",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
