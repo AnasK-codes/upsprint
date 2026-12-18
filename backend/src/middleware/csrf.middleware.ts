@@ -1,11 +1,7 @@
 import { Request, Response, NextFunction } from "express";
+import { isAllowedOrigin } from "../utils/origins.js";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-
-const normalize = (origin: string) => origin.trim().replace(/\/+$/, "").toLowerCase();
-
-const allowedOrigins = () =>
-  (process.env.FRONTEND_URL || "http://localhost:3000").split(",").map(normalize);
 
 /**
  * CSRF protection for cookie auth: Origin check on state-changing requests.
@@ -34,7 +30,7 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction) 
   }
 
   if (source) {
-    if (allowedOrigins().includes(normalize(source))) return next();
+    if (isAllowedOrigin(source)) return next();
     return res.status(403).json({ message: "Forbidden: cross-origin request blocked" });
   }
 

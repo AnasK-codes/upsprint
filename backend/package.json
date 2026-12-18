@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "dev": "nodemon --watch src --exec \"npm run build && node dist/server.js\"",
+    "dev": "nodemon --watch src --exec \"npm run build && NODE_ENV=development node dist/server.js\"",
     "build": "prisma generate && rm -rf dist && tsc",
     "start": "node dist/server.js",
     "test:watch": "vitest",
