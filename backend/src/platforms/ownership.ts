@@ -1,3 +1,4 @@
+import { fetchAtCoderPublicAffiliation } from "../services/atcoder.service.js";
 import { fetchCodeChefPublicName } from "../services/codechef.service.js";
 import { fetchCodeforcesUser } from "../services/codeforces.service.js";
 import { fetchLeetCodePublicSummary } from "../services/leetcode.service.js";
@@ -27,6 +28,11 @@ export const ownershipProviders: Record<PlatformName, OwnershipProvider> = {
     field: "Full Name",
     settingsUrl: "https://www.codechef.com/settings",
     readProfile: (handle) => fetchCodeChefPublicName(handle),
+  },
+  atcoder: {
+    field: "Affiliation",
+    settingsUrl: "https://atcoder.jp/settings",
+    readProfile: (handle) => fetchAtCoderPublicAffiliation(handle),
   },
 };
 

@@ -18,7 +18,7 @@ export async function rebuildLeaderboard() {
         await lockLeaderboard(tx);
         const [counts] = await tx.$queryRaw<{ totalUsers: number; snapshots: number }[]>`
           WITH latest AS MATERIALIZED (
-            SELECT a."userId", a.platform, ps.rating FROM "LinkedAccount" a ${currentStatsJoin} WHERE ${eligibleAccount("a")}
+            SELECT a."userId", a.platform, ps.rating FROM "LinkedAccount" a ${currentStatsJoin} WHERE ${eligibleAccount("a")} AND a.platform IN ('leetcode', 'codeforces', 'codechef')
           ), scores AS MATERIALIZED (
             SELECT "userId",
               sum(CASE platform

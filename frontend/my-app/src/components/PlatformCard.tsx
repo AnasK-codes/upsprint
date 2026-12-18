@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ConfirmAction";
 import type { LinkedAccount } from "@/services/api";
 import { platformName } from "@/utils/platforms";
-import { CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
+import { AtCoderGlyph, CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
 
-const glyphs: Record<string, typeof LeetCodeGlyph> = { leetcode: LeetCodeGlyph, codeforces: CodeforcesGlyph, codechef: CodeChefGlyph };
+const glyphs: Record<string, typeof LeetCodeGlyph> = { leetcode: LeetCodeGlyph, codeforces: CodeforcesGlyph, codechef: CodeChefGlyph, atcoder: AtCoderGlyph };
 
 export default function PlatformCard({ platform, account, onConnect, onDisconnect, onChangeHandle, onRestoreFocus, ownership }: {
   platform: string;
@@ -31,8 +31,11 @@ export default function PlatformCard({ platform, account, onConnect, onDisconnec
         <>
           <p className="mt-2 break-all text-sm text-muted">@{account.username}</p>
           {account.syncStatus === "FAILED" && account.lastError && <p className="mt-2 break-words text-xs text-danger">{account.lastError}</p>}
-          {platform === "codechef" && account.syncStatus === "OK" && account.activitySupported === false && (
+          {(platform === "codechef" || platform === "atcoder") && account.syncStatus === "OK" && account.activitySupported === false && (
             <p className="mt-2 text-xs text-muted">Daily activity is unavailable for this platform.</p>
+          )}
+          {platform === "atcoder" && account.syncStatus === "OK" && (
+            <p className="mt-2 text-xs text-muted">AtCoder shows rating and rank only. It is not part of the global leaderboard score yet.</p>
           )}
           <div className="flex-1">{ownership}</div>
           <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-line/60 pt-3">

@@ -32,7 +32,8 @@ export async function refreshLeaderboardScore(tx: Prisma.TransactionClient, user
     SELECT ps.rating, a.platform
     FROM "LinkedAccount" a
     ${currentStatsJoin}
-    WHERE a."userId" = ${userId} AND ${eligibleAccount("a")} ORDER BY a.platform, ps.rating`;
+    WHERE a."userId" = ${userId} AND ${eligibleAccount("a")} AND a.platform IN ('leetcode', 'codeforces', 'codechef')
+    ORDER BY a.platform, ps.rating`;
 
   return snapshots.length === 0
     ? (await tx.leaderboard.deleteMany({ where: { userId } })).count

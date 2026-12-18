@@ -1,7 +1,13 @@
 import type { Prisma } from "@prisma/client";
 
-export const PLATFORM_NAMES = ["leetcode", "codeforces", "codechef"] as const;
+export const PLATFORM_NAMES = ["leetcode", "codeforces", "codechef", "atcoder"] as const;
 export type PlatformName = (typeof PLATFORM_NAMES)[number];
+/**
+ * Platforms whose ratings feed the leaderboard score, and that have contests and activity to track.
+ * AtCoder is connected, synced and shown on profiles and dashboards, but is not scored yet: giving
+ * it a weight would change every existing user's rank, which is a product decision, not an adapter detail.
+ */
+export const RANKED_PLATFORMS = ["leetcode", "codeforces", "codechef"] as const;
 
 export interface ContestStats {
   platform: PlatformName;

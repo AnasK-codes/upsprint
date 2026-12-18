@@ -13,6 +13,7 @@ const platforms = [
   { id: "leetcode", label: "LeetCode" },
   { id: "codeforces", label: "Codeforces" },
   { id: "codechef", label: "CodeChef" },
+  { id: "atcoder", label: "AtCoder" },
 ];
 
 const selectClass = "h-10 w-full rounded-xl border border-control-line/70 bg-cream-high/70 px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";

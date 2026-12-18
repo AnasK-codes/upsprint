@@ -18,6 +18,8 @@ const PLATFORM_DEFAULTS: Record<PlatformName, { concurrency: number; rateMax: nu
   leetcode: { concurrency: 3, rateMax: 5 },
   codeforces: { concurrency: 1, rateMax: 2 },
   codechef: { concurrency: 2, rateMax: 3 },
+  // Its robots.txt asks crawlers to be gentle elsewhere on the site, so one request at a time.
+  atcoder: { concurrency: 1, rateMax: 1 },
 };
 
 /** Read lazily (not at import) so tests can set env per case. */

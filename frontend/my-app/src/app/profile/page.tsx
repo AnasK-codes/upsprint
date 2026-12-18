@@ -16,7 +16,7 @@ import { StandaloneBadges } from "@/components/dashboard/Badges";
 import PlatformCard from "@/components/PlatformCard";
 import AccountVerification from "@/components/AccountVerification";
 import ActivityTimeline from "@/components/ActivityTimeline";
-import { platformName, platforms } from "@/utils/platforms";
+import { connectablePlatforms, platformName } from "@/utils/platforms";
 
 type Stats = { rank: number; score: number; streak: number };
 type AccountEditor = { platform: string; account?: LinkedAccount };
@@ -193,7 +193,7 @@ export default function ProfilePage() {
           <h2 id="platforms-title" ref={platformHeading} tabIndex={-1} className="mb-2 text-xl font-bold text-ink">Connected platforms</h2>
           {user.accounts.some(({ verifiedAt }) => !verifiedAt) && <p className="mb-3 text-sm text-muted">Use Verify handle to resume ownership verification.</p>}
           <div className="grid gap-3 md:grid-cols-3">
-            {platforms.map((platform) => {
+            {connectablePlatforms.map((platform) => {
               const account = user.accounts.find((item) => item.platform.toLowerCase() === platform);
               return (
                 <PlatformCard key={platform} platform={platform} account={account}
