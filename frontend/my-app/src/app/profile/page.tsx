@@ -170,24 +170,24 @@ export default function ProfilePage() {
   );
   if (!user) return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      {error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surface p-4 text-sm text-danger">{error} <Button variant="outline" onClick={() => void fetchProfile()}>Retry</Button></div>}
+      {error && <div role="alert" className="flex flex-wrap items-center gap-3 solar-panel p-4 text-sm text-danger">{error} <Button variant="outline" onClick={() => void fetchProfile()}>Retry</Button></div>}
     </div>
   );
 
   return (
-    <div className="bg-canvas px-4 py-8 sm:px-6 sm:py-10">
+    <div className="px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto grid max-w-6xl gap-5">
         <ProfileCard user={user} stats={stats} onUpdate={updateProfile} />
         {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error} <Button variant="ghost" size="sm" onClick={() => void fetchProfile(false)}>Retry</Button></p>}
         {needsOnboarding(user) && (
-          <section aria-labelledby="resume-setup" className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface p-4">
+          <section aria-labelledby="resume-setup" className="flex flex-wrap items-center justify-between gap-3 solar-panel p-4">
             <div><h2 id="resume-setup" className="font-semibold text-ink">Finish setting up your profile</h2><p className="mt-1 text-sm text-muted">Pick up where you left off.</p></div>
             <Button asChild variant="outline"><Link href="/onboarding">Resume setup</Link></Button>
           </section>
         )}
 
         <section id="connected-platforms" aria-labelledby="platforms-title" className="scroll-mt-20">
-          <h2 id="platforms-title" ref={platformHeading} tabIndex={-1} className="mb-2 text-lg font-semibold text-ink">Connected platforms</h2>
+          <h2 id="platforms-title" ref={platformHeading} tabIndex={-1} className="mb-2 text-xl font-bold text-ink">Connected platforms</h2>
           {user.accounts.some(({ verifiedAt }) => !verifiedAt) && <p className="mb-3 text-sm text-muted">Use Verify handle to resume ownership verification.</p>}
           <div className="grid gap-3 md:grid-cols-3">
             {platforms.map((platform) => {
@@ -206,17 +206,17 @@ export default function ProfilePage() {
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.65fr)]">
           <section aria-labelledby="activity-title">
-            <h2 id="activity-title" className="mb-3 text-lg font-semibold text-ink">Recent activity</h2>
+            <h2 id="activity-title" className="mb-3 text-xl font-bold text-ink">Recent activity</h2>
             {activityError ? (
-              <p role="alert" className="rounded-panel border border-line bg-surface p-4 text-sm text-danger">
+              <p role="alert" className="solar-panel p-4 text-sm text-danger">
                 Couldn’t load your activity. <Button variant="outline" size="sm" onClick={() => void fetchProfile(false)}>Retry</Button>
               </p>
             ) : <ActivityTimeline activities={activities ?? []} />}
           </section>
 
           <section aria-labelledby="visibility-title">
-            <h2 id="visibility-title" className="mb-3 flex items-center gap-2 text-lg font-semibold text-ink"><Lock size={17} aria-hidden="true" /> Leaderboard visibility</h2>
-            <fieldset aria-labelledby="visibility-title" disabled={!!pendingVisibility} className="divide-y divide-line rounded-panel border border-line bg-surface px-4">
+            <h2 id="visibility-title" className="mb-3 flex items-center gap-2 text-xl font-bold text-ink"><Lock size={17} aria-hidden="true" /> Leaderboard visibility</h2>
+            <fieldset aria-labelledby="visibility-title" disabled={!!pendingVisibility} className="divide-y divide-line/60 solar-panel px-4">
               {visibilityOptions.map(({ id, title, description }) => (
                 <label className="flex cursor-pointer items-start gap-3 py-3.5" key={id}>
                   <input type="radio" name="visibility" checked={(pendingVisibility ?? user.leaderboardVisibility) === id}
@@ -233,7 +233,7 @@ export default function ProfilePage() {
       </div>
 
       <Dialog open={!!editor} onOpenChange={(open) => { if (!open && !connecting) setEditor(undefined); }}>
-        {editor && <DialogContent className="rounded-panel border-line bg-surface" showCloseButton={!connecting}
+        {editor && <DialogContent className="solar-panel" showCloseButton={!connecting}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const trigger = editorTrigger.current;

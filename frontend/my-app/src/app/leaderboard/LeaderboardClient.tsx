@@ -260,11 +260,11 @@ export default function LeaderboardPage() {
       : "Compare verified coding performance across platforms.";
 
   return (
-    <div className="bg-canvas px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
-      <div className="mx-auto grid max-w-6xl gap-5">
+    <div className="px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-5">
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Leaderboard</h1>
-          <p className="mt-1 text-sm text-muted">{description}</p>
+          <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl">Leaderboard</h1>
+          <p className="mt-2 text-base text-muted">{description}</p>
         </header>
 
         <Tabs value={activeTab} onValueChange={(value) => {
@@ -272,9 +272,9 @@ export default function LeaderboardPage() {
           if (value !== "groups") params.delete("invite");
           router.replace(leaderboardHref(params, { tab: value }), { scroll: false });
         }}>
-          <TabsList aria-label="Leaderboard type" className="max-w-full flex-wrap">
+          <TabsList aria-label="Leaderboard type" className="max-w-full overflow-x-auto [scrollbar-width:none]">
             {Object.entries(boards).map(([id, label]) => (
-              <TabsTrigger key={id} value={id} className="min-h-9">{label}</TabsTrigger>
+              <TabsTrigger key={id} value={id} className="min-h-9 flex-none">{label}</TabsTrigger>
             ))}
           </TabsList>
 
@@ -289,7 +289,7 @@ export default function LeaderboardPage() {
               <>
                 {authLoading || (userId && groupList.isLoading) ? <BoardSkeleton />
                   : groupList.isError ? (
-                    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surface p-4 text-sm text-danger">
+                    <div role="alert" className="flex flex-wrap items-center gap-3 solar-panel p-4 text-sm text-danger">
                       Couldn’t load your groups. <Button variant="outline" onClick={() => void groupList.refetch()}>Retry</Button>
                     </div>
                   ) : (
@@ -300,7 +300,7 @@ export default function LeaderboardPage() {
                           changePage(1);
                         }} />
                       ) : (
-                        <Empty className="w-full border border-line bg-surface">
+                        <Empty className="w-full solar-inset">
                           <EmptyHeader>
                             <EmptyTitle>{invite ? "You have a group invite" : user ? "No groups yet" : "Private group rankings"}</EmptyTitle>
                             <EmptyDescription>{invite ? "Sign in or confirm the invite to join this study group." : "Join with an invite code or create a group for your study circle."}</EmptyDescription>
@@ -337,7 +337,7 @@ export default function LeaderboardPage() {
             {hasBoard && (
               <section aria-label="Rankings" onFocusCapture={keepRankFocusVisible} aria-busy={loading || result.isPlaceholderData} className="grid min-w-0 gap-5">
                 {error ? (
-                  <div role="alert" className="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surface p-4 text-sm text-danger">
+                  <div role="alert" className="flex flex-wrap items-center gap-3 solar-panel p-4 text-sm text-danger">
                     {error} <Button variant="outline" onClick={() => void result.refetch()}>Retry</Button>
                   </div>
                 ) : loading ? <BoardSkeleton /> : (
@@ -353,7 +353,7 @@ export default function LeaderboardPage() {
                     </nav>
                   </>
                 )}
-                {userId && <div ref={rankActions} className="sticky bottom-0 z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-t-panel border border-line bg-surface px-3 py-2.5 sm:bottom-2 sm:rounded-panel sm:px-5">
+                {userId && <div ref={rankActions} className="sticky bottom-0 z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-t-panel solar-inset px-3 py-2.5 sm:bottom-2 sm:rounded-panel sm:px-5">
                   <span className="text-sm text-muted">{myRow ? <><strong className="tabular-nums text-ink">#{myRow.rank}</strong> Your rank on this board</> : "Your position"}</span>
                   <Button size="sm" variant="outline" disabled={jumping || loading} onClick={() => void jumpToMyRank()}>
                     <ArrowDownToLine /> {jumping ? "Finding your rank…" : "Jump to my rank"}

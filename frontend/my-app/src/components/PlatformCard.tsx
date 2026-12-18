@@ -1,10 +1,13 @@
-import { Link2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ConfirmAction";
 import type { LinkedAccount } from "@/services/api";
 import { platformName } from "@/utils/platforms";
+import { CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
+
+const glyphs: Record<string, typeof LeetCodeGlyph> = { leetcode: LeetCodeGlyph, codeforces: CodeforcesGlyph, codechef: CodeChefGlyph };
 
 export default function PlatformCard({ platform, account, onConnect, onDisconnect, onChangeHandle, onRestoreFocus, ownership }: {
   platform: string;
@@ -17,9 +20,9 @@ export default function PlatformCard({ platform, account, onConnect, onDisconnec
 }) {
   const label = platformName(platform);
   return (
-    <article className="flex min-w-0 flex-col rounded-panel border border-line bg-surface p-4">
+    <article className="flex min-w-0 flex-col solar-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <h3 className="flex items-center gap-1.5 font-semibold text-ink"><Link2 size={15} aria-hidden="true" className="text-muted" />{label}</h3>
+        <h3 className="flex items-center gap-2 font-display text-lg font-bold text-ink">{(() => { const Glyph = glyphs[platform]; return Glyph ? <Glyph size={20} /> : null; })()}{label}</h3>
         {account && <Badge role="status" variant={account.syncStatus === "FAILED" ? "destructive" : "secondary"}>
           {account.syncStatus === "PENDING_SYNC" ? "Syncing…" : account.syncStatus === "FAILED" ? "Sync failed" : "Connected"}
         </Badge>}
@@ -32,7 +35,7 @@ export default function PlatformCard({ platform, account, onConnect, onDisconnec
             <p className="mt-2 text-xs text-muted">Daily activity is unavailable for this platform.</p>
           )}
           <div className="flex-1">{ownership}</div>
-          <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-line pt-3">
+          <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-line/60 pt-3">
             <Button variant="outline" size="sm" aria-label={`Change handle on ${label}`} onClick={onChangeHandle}>Change handle</Button>
             <ConfirmAction trigger={<Button variant="ghost" size="sm" className="text-danger" aria-label={`Disconnect ${label}`}>Disconnect</Button>}
               title={`Disconnect ${label}?`}

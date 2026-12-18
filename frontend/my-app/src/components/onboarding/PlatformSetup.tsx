@@ -15,7 +15,7 @@ const platforms = [
   { id: "codechef", label: "CodeChef" },
 ];
 
-const selectClass = "h-10 w-full rounded-control border border-control-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const selectClass = "h-10 w-full rounded-xl border border-control-line/70 bg-cream-high/70 px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function SyncProgress({ account }: { account: LinkedAccount }) {
   const [result, setResult] = useState<LinkedAccount>();
@@ -111,7 +111,7 @@ export function PlatformSetup({ accounts, onAccount, disabled, onLinking }: {
   return (
     <div className="grid gap-4">
       {accounts.length ? (
-        <ul className="divide-y divide-line rounded-panel border border-line">
+        <ul className="divide-y divide-line/60 solar-inset">
           {accounts.map((account) => (
             <li key={account.id} className="px-4 py-3.5">
               <p className="break-all text-sm font-semibold text-ink">

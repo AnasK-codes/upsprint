@@ -41,14 +41,14 @@ export function ConfirmAction({ trigger, title, description, actionLabel, onConf
       <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-50 bg-overlay" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-4 rounded-panel border border-line bg-surface p-5 shadow-float"
+        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-4 solar-panel p-5 shadow-float"
           onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}
           onCloseAutoFocus={(event) => {
             if (!succeeded.current || !onRestoreFocus) return;
             event.preventDefault();
             requestAnimationFrame(onRestoreFocus);
           }}>
-          <AlertDialog.Title className="text-lg font-semibold text-ink">{title}</AlertDialog.Title>
+          <AlertDialog.Title className="text-xl font-bold text-ink">{title}</AlertDialog.Title>
           <AlertDialog.Description className="text-sm text-muted">{description}</AlertDialog.Description>
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">

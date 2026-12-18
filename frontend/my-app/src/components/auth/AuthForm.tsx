@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, Check, Code2, UsersRound } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, UsersRound } from "lucide-react";
+import { BoltMark, CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
 import { API_BASE, ApiError, api } from "@/services/api";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -20,36 +22,52 @@ function GoogleMark() {
   );
 }
 
+const platformRows = [
+  { name: "LeetCode", Glyph: LeetCodeGlyph, linked: true },
+  { name: "Codeforces", Glyph: CodeforcesGlyph, linked: true },
+  { name: "CodeChef", Glyph: CodeChefGlyph, linked: false },
+];
+
+function Float({ src, size, className, delay = 0 }: { src: string; size: number; className: string; delay?: number }) {
+  return (
+    <Image src={src} alt="" width={size} height={size} sizes={`${size}px`} draggable={false} aria-hidden="true"
+      style={{ animationDelay: `${delay}s` }}
+      className={`pointer-events-none absolute h-auto select-none drop-shadow-[0_12px_10px_rgb(124_45_8/0.28)] motion-safe:animate-[auth-float_6s_ease-in-out_infinite] ${className}`} />
+  );
+}
+
 function ProductPreview() {
   return (
-    <aside className="relative flex min-w-0 flex-col justify-center overflow-hidden bg-accent-soft px-6 py-12 sm:px-10 lg:px-14">
-      <div className="mx-auto grid w-full max-w-md gap-7">
+    <aside className="relative hidden min-w-0 flex-col justify-center overflow-hidden bg-gradient-to-br from-cream/30 via-transparent to-solar/25 px-6 py-12 sm:px-10 lg:flex lg:px-14">
+      <Float src="/art/streak.webp" size={96} delay={0.4} className="top-8 right-8 w-20 rotate-6 xl:w-24" />
+      <Float src="/art/leetcode.webp" size={88} delay={1.2} className="right-4 bottom-10 w-16 -rotate-6 xl:w-20" />
+      <div className="relative mx-auto grid w-full max-w-md gap-7">
         <div>
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-accent"><Code2 size={18} /> UpSprint</p>
-          <h2 className="max-w-[16ch] text-balance text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          <p className="mb-3 inline-flex items-center gap-2.5 font-display text-base font-bold text-ink"><BoltMark size={28} /> UpSprint</p>
+          <h2 className="max-w-[16ch] text-balance text-4xl leading-[1.05] font-bold tracking-tight text-ink xl:text-5xl">
             Your coding practice, in one profile.
           </h2>
-          <p className="mt-3 max-w-[34ch] text-sm leading-relaxed text-muted">
+          <p className="mt-3 max-w-[36ch] text-sm leading-relaxed text-muted">
             Link the platforms you already use and see how you rank with your study group.
           </p>
         </div>
-        <figure className="auth-preview m-0 rounded-panel border border-line bg-surface">
-          <figcaption className="flex items-baseline justify-between gap-2 px-4 py-4 text-sm font-semibold text-ink sm:px-5">
+        <figure className="auth-preview solar-inset m-0 !rounded-3xl">
+          <figcaption className="flex items-baseline justify-between gap-2 px-5 py-4 text-sm font-semibold text-ink">
             Linked platforms <span className="text-xs font-normal text-muted">Example profile</span>
           </figcaption>
-          <ul className="divide-y divide-line border-y border-line">
-            {["LeetCode", "Codeforces", "CodeChef"].map((platform, index) => (
-              <li key={platform} className="flex items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
-                <span className="text-ink">{platform}</span>
-                {index < 2 ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success"><Check size={14} /> Verified</span>
+          <ul className="divide-y divide-line/60 border-y border-line/60">
+            {platformRows.map(({ name, Glyph, linked }) => (
+              <li key={name} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                <span className="flex items-center gap-2.5 font-medium text-ink"><Glyph size={18} />{name}</span>
+                {linked ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success"><Check size={13} /> Verified</span>
                 ) : (
-                  <span className="text-xs text-muted">Ready to link</span>
+                  <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-muted">Ready to link</span>
                 )}
               </li>
             ))}
           </ul>
-          <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted sm:px-5">
+          <div className="flex items-center gap-2 px-5 py-3 text-xs text-muted">
             <UsersRound size={15} /> Verified handles count in group rankings.
           </div>
         </figure>
@@ -93,8 +111,8 @@ export function AuthForm({ mode, oauthError = false }: { mode: "login" | "signup
   }
 
   return (
-    <div className="bg-canvas px-4 py-8 sm:px-8 sm:py-12">
-      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-panel border border-line bg-surface lg:min-h-[640px] lg:grid-cols-[1fr_1.05fr]">
+    <div className="px-4 py-8 sm:px-8 sm:py-12">
+      <div className="mx-auto grid max-w-6xl overflow-hidden solar-panel lg:min-h-[640px] lg:grid-cols-[1fr_1.05fr] !rounded-[2rem]">
         <section aria-labelledby="auth-title" className="flex items-center justify-center px-5 py-9 sm:px-12 sm:py-12">
           <div className="w-full max-w-sm">
             <h1 id="auth-title" className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{signup ? "Create your account" : "Sign in to UpSprint"}</h1>

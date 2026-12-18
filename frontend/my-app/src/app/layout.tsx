@@ -1,7 +1,6 @@
 import { Baloo_2, Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
 import "../styles/globals.css";
-import Navbar from "@/components/Navbar";
-import { MarketingFooter } from "@/components/MarketingFooter";
+import { AppFrame } from "@/components/AppFrame";
 import { ToastProvider } from "@/hooks/useToast";
 import { AuthProvider } from "@/hooks/useAuth";
 import { siteUrl } from "@/utils/site";
@@ -26,9 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <ToastProvider>
           <AuthProvider>
-            <Navbar />
-            <main id="main-content" tabIndex={-1} className="w-full flex-1 scroll-mt-20">{children}</main>
-            <MarketingFooter />
+            <AppFrame>{children}</AppFrame>
           </AuthProvider>
         </ToastProvider>
       </body>

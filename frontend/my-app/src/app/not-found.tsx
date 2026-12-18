@@ -6,9 +6,9 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-xl px-gutter py-12 sm:py-16">
-      <Empty className="border border-line bg-surface">
+      <Empty className="solar-inset">
         <EmptyHeader>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Page not found</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Page not found</h1>
           <EmptyDescription>Check the address or return to UpSprint’s homepage.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>

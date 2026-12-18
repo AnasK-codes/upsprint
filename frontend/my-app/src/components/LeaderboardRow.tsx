@@ -6,6 +6,7 @@ import { CoderAvatar } from "@/components/CoderAvatar";
 import type { GroupMetric, LeaderboardEntry } from "@/services/api";
 import { platformName } from "@/utils/platforms";
 import { cn } from "@/utils/cn";
+import { RankBadge } from "@/components/RankBadge";
 
 export type BoardMetric = GroupMetric | "streak";
 export type RankChange = { before: number; after: number };
@@ -47,11 +48,12 @@ export const LeaderboardRow = memo(function LeaderboardRow({ entry, metric, high
 
   return (
     <tr role="row" aria-current={highlighted ? "true" : undefined} className={cn(
-      "grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-panel border border-line px-3 py-3 sm:table-row sm:rounded-none sm:border-x-0 sm:border-t-0 sm:p-0",
-      highlighted ? "bg-accent-soft" : "bg-surface",
+      "grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-3 sm:table-row sm:p-0",
+      "solar-row sm:rounded-none sm:border-x-0 sm:border-t-0 sm:bg-transparent",
+      highlighted && "sm:!bg-[linear-gradient(90deg,rgb(255_222_160/75%),rgb(255_238_205/55%))]",
     )}>
       <td role="cell" className="col-start-1 row-start-1 whitespace-nowrap text-sm font-semibold tabular-nums sm:px-5 sm:py-3">
-        <span>#{entry.rank}</span>
+        <RankBadge rank={entry.rank} />
         {delta !== 0 && (
           <span role="img" className={cn("flex items-center gap-0.5 text-xs", delta > 0 ? "text-success" : "text-danger")}
             aria-label={`Rank moved ${delta > 0 ? "up" : "down"} ${Math.abs(delta)}`}>

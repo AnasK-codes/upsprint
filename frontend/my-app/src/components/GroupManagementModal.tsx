@@ -43,7 +43,7 @@ export default function GroupManagementModal({ invite, onClose, onGroupJoined, o
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !loading) onClose(); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-panel border-line bg-surface" showCloseButton={!loading}
+      <DialogContent className="max-h-[90dvh] overflow-y-auto solar-panel" showCloseButton={!loading}
         onCloseAutoFocus={(event) => { event.preventDefault(); onRestoreFocus(); }}>
         <DialogHeader>
           <DialogTitle>{invite ? "Join a study group" : "Create or join a group"}</DialogTitle>

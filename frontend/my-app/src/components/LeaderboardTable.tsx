@@ -6,27 +6,28 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBoardValue, LeaderboardRow, type BoardMetric, type RankChange } from "./LeaderboardRow";
 import { cn } from "@/utils/cn";
+import { RankBadge } from "@/components/RankBadge";
 
 export function LeaderboardPodium({ rows, metric, label }: { rows: LeaderboardEntry[]; metric: BoardMetric; label: string }) {
   const leaders = rows.filter(({ position, rank }) => (position ?? rank) <= 3).slice(0, 3);
   if (!leaders.length) return null;
   return (
     <section aria-labelledby="podium-heading">
-      <h2 id="podium-heading" className="mb-3 text-lg font-semibold tracking-tight text-ink">Top ranks</h2>
-      <ol className={cn("grid grid-cols-1 items-end gap-2 sm:gap-3", leaders.length > 1 && "sm:grid-cols-3")}>
+      <h2 id="podium-heading" className="mb-3 text-xl font-bold tracking-tight text-ink">Top ranks</h2>
+      <ol className={cn("grid grid-cols-1 items-end gap-3 sm:gap-4", leaders.length > 1 && "sm:grid-cols-3", leaders.length === 1 && "mx-auto max-w-sm")}>
         {leaders.map((entry, index) => {
           const name = entry.user.name || entry.user.handle || "Anonymous";
           return (
             <li key={entry.user.id} className={cn("min-w-0", leaders.length === 3 && index === 0 && "sm:order-2", leaders.length === 3 && index === 1 && "sm:order-1", leaders.length === 3 && index === 2 && "sm:order-3")}>
-              <Link href={`/user/${entry.user.id}`} className={cn("grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-panel border border-line px-3 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:grid-cols-1 sm:justify-items-center sm:gap-2 sm:text-center", entry.rank === 1 ? "bg-accent-soft text-accent hover:border-accent sm:py-6" : "bg-surface text-muted hover:border-accent sm:py-4")}>
-                <span className="flex items-center gap-1 text-sm font-semibold tabular-nums">
-                  {entry.rank === 1 && <Crown size={15} aria-hidden="true" />}<span>#{entry.rank}</span>
+              <Link href={`/user/${entry.user.id}`} className={cn("grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 solar-panel px-4 py-3 transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:grid-cols-1 sm:justify-items-center sm:gap-2.5 sm:text-center", entry.rank === 1 ? "bg-[linear-gradient(145deg,#ffe9b8,#ffd08a)] sm:py-8" : "sm:py-5")}>
+                <span className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
+                  <RankBadge rank={entry.rank} />{entry.rank === 1 && <Crown size={17} aria-label="Top coder" className="fill-[#f5a524] text-[#f5a524]" />}
                 </span>
                 <span className="flex min-w-0 items-center gap-2 sm:flex-col">
-                  <CoderAvatar name={name} url={entry.user.avatarUrl} size={44} className="size-8 sm:size-11" />
+                  <CoderAvatar name={name} url={entry.user.avatarUrl} size={56} className="size-8 ring-2 ring-white/80 sm:size-14" />
                   <span className="truncate font-semibold text-ink sm:max-w-full">{name}</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium tabular-nums text-ink" title={label}>
+                <span className="inline-flex items-center gap-1.5 font-display text-lg font-bold tabular-nums text-ink sm:text-2xl" title={label}>
                   {(metric === "streak" || metric === "leetcode_streak") && <Flame size={14} aria-hidden="true" className="text-warning" />}
                   {formatBoardValue(entry, metric)}<span className="sr-only"> {label}</span>
                 </span>
@@ -59,7 +60,7 @@ export default function LeaderboardTable({ rows, metric, label, viewerId, change
   platform?: string;
 }) {
   if (!rows.length) return (
-    <Empty className="border border-line bg-surface">
+    <Empty className="solar-inset">
       <EmptyHeader>
         <EmptyTitle>No ranked coders yet</EmptyTitle>
         <EmptyDescription>Try a different filter or ranking metric.</EmptyDescription>
@@ -69,14 +70,14 @@ export default function LeaderboardTable({ rows, metric, label, viewerId, change
   const showPlatforms = !!platform || rows.some(({ user, scoreType }) =>
     !!user.accounts?.length || (!!scoreType && scoreType !== "normalized"));
   return (
-    <table role="table" className="block w-full text-left sm:table sm:border-separate sm:border-spacing-0 sm:rounded-panel sm:border sm:border-line sm:bg-surface">
+    <table role="table" className="block w-full text-left sm:table sm:border-separate sm:border-spacing-0 sm:solar-panel">
       <caption className="sr-only">Ranked coders by {label.toLowerCase()}</caption>
-      <thead role="rowgroup" className="sr-only sm:not-sr-only sm:sticky sm:top-16 sm:z-10 sm:table-header-group">
-        <tr role="row" className="bg-canvas text-sm font-medium text-muted">
-          <th role="columnheader" scope="col" className="w-24 rounded-tl-panel border-b border-line px-5 py-3 font-medium">Rank</th>
-          <th role="columnheader" scope="col" className="border-b border-line px-5 py-3 font-medium">Coder</th>
+      <thead role="rowgroup" className="sr-only sm:not-sr-only sm:sticky sm:top-[4.75rem] sm:z-10 sm:table-header-group [&_th]:bg-[#fff1d8] [&_th:first-child]:rounded-tl-[1.7rem] [&_th:last-child]:rounded-tr-[1.7rem]">
+        <tr role="row" className="text-sm font-medium text-muted">
+          <th role="columnheader" scope="col" className="w-24 border-b border-line/60 px-5 py-3 font-medium">Rank</th>
+          <th role="columnheader" scope="col" className="border-b border-line/60 px-5 py-3 font-medium">Coder</th>
           {showPlatforms && <th role="columnheader" scope="col" className="hidden border-b border-line px-5 py-3 font-medium sm:table-cell">Platforms</th>}
-          <th role="columnheader" scope="col" className="rounded-tr-panel border-b border-line px-5 py-3 text-right font-medium">{label}</th>
+          <th role="columnheader" scope="col" className="border-b border-line/60 px-5 py-3 text-right font-medium">{label}</th>
         </tr>
       </thead>
       <tbody role="rowgroup" className="grid gap-2 sm:table-row-group sm:[&_tr:not(:last-child)>td]:border-b sm:[&_tr>td]:border-line">
