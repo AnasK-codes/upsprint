@@ -7,7 +7,7 @@
   "scripts": {
     "test": "vitest run",
     "dev": "nodemon --watch src --exec \"npm run build && node dist/server.js\"",
-    "build": "rm -rf dist && tsc",
+    "build": "prisma generate && rm -rf dist && tsc",
     "start": "node dist/server.js",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -44,7 +44,7 @@
     "@types/passport": "^1.0.17",
     "@types/passport-google-oauth20": "^2.0.17",
     "@types/pg": "^8.16.0",
-    "axios": "1.13.2",
+    "axios": "1.22.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.7.5",
     "cookie-parser": "^1.4.7",
