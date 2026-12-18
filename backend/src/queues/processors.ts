@@ -29,6 +29,7 @@ export interface ProcessResult {
 export async function processSyncJob(job: Job<SyncJobData>): Promise<ProcessResult> {
   const acc = await prisma.linkedAccount.findUnique({ where: { id: job.data.accountId, archivedAt: null } });
   if (!acc) return { skipped: "account no longer exists", neutral: true };
+  if (!acc.verifiedAt) return { skipped: "ownership not verified", neutral: true };
   await processAccountSnapshot(acc, true);
   return { synced: acc.id };
 }

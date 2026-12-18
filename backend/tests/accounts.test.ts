@@ -65,7 +65,14 @@ describe("POST /users/accounts/connect", () => {
     const pending = await request(app).get(res.body.statusUrl).set("Cookie", cookie);
     expect(pending.body.syncStatus).toBe("PENDING_SYNC");
 
-    // The API accepted the account before Redis was available. Recovery publishes the task.
+    // Connecting never schedules a sync: the account is unverified.
+    expect(await prisma.accountQueueTask.count()).toBe(0);
+
+    // Verification (simulated here) is what schedules the first sync.
+    await prisma.linkedAccount.update({ where: { id: res.body.id }, data: { verifiedAt: new Date() } });
+    await prisma.accountQueueTask.create({
+      data: { userId, accountId: res.body.id, platform: "leetcode", requestId: res.headers["x-request-id"] },
+    });
     vi.stubEnv("REDIS_URL", redisUrl());
     await resetQueues();
     const task = await prisma.accountQueueTask.findFirstOrThrow();
@@ -83,8 +90,8 @@ describe("POST /users/accounts/connect", () => {
       });
       expect(await prisma.platformSnapshot.count()).toBe(1);
       const status = await request(app).get(res.body.statusUrl).set("Cookie", cookie);
-      expect(status.body.verifiedAt).toBeNull();
-      expect(await prisma.leaderboard.findUnique({ where: { userId } })).toBeNull();
+      expect(status.body.verifiedAt).not.toBeNull();
+      expect(await prisma.leaderboard.findUnique({ where: { userId } })).not.toBeNull();
       expect((await request(app).get("/users/activity").set("Cookie", cookie)).body)
         .toEqual(expect.arrayContaining([expect.objectContaining({ type: "solve" })]));
 
@@ -138,6 +145,11 @@ it("exposes a terminal worker failure without removing the accepted account", as
   const response = await request(app).post("/users/accounts/connect").set("Cookie", cookie)
     .set("Origin", ORIGIN).send({ platform: "leetcode", username: "alice" });
   expect(response.status).toBe(202);
+  expect(await prisma.accountQueueTask.count()).toBe(0);
+  await prisma.linkedAccount.update({ where: { id: response.body.id }, data: { verifiedAt: new Date() } });
+  await prisma.accountQueueTask.create({
+    data: { userId: (await prisma.linkedAccount.findUniqueOrThrow({ where: { id: response.body.id } })).userId, accountId: response.body.id, platform: "leetcode" },
+  });
   vi.stubEnv("REDIS_URL", redisUrl());
   await resetQueues();
   await publishAccountTask(await prisma.accountQueueTask.findFirstOrThrow());

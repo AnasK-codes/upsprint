@@ -144,14 +144,11 @@ export const connectAccount = async (req: AuthRequest, res: Response) => {
         data: { userId, platform, username },
         select: accountStatusSelect,
       });
-      const task = await tx.accountQueueTask.create({
-        data: { userId, accountId: account.id, platform, requestId: getContext()?.requestId },
-      });
-      return { account, task };
+      // No sync task here: syncing starts only after ownership is verified.
+      return { account };
     });
     if (!result) return res.status(400).json({ message: "Account already connected for this platform" });
 
-    await publishSoon(result.task);
     const statusUrl = `/users/accounts/${result.account.id}/status`;
     res.location(statusUrl).status(202).json({ ...result.account, statusUrl });
   } catch (error) {
@@ -195,13 +192,11 @@ export const changeAccountHandle = async (req: AuthRequest, res: Response) => {
         data: { userId, platform: previous.platform, username }, select: accountStatusSelect,
       });
       const projection = previous.verifiedAt ? await refreshOwnershipRanks(tx, userId) : undefined;
-      const sync = await tx.accountQueueTask.create({
-        data: { userId, accountId: replacement.id, platform: replacement.platform, requestId: getContext()?.requestId },
-      });
-      return { replacement, projection, sync };
+      // The replacement is unverified, so it is not synced until ownership is verified.
+      return { replacement, projection };
     });
     if (!result) return res.status(409).json({ message: "This account changed. Refresh your profile and try again." });
-    await Promise.all([publishSoon(result.sync), result.projection && publishSoon(result.projection)]);
+    if (result.projection) await publishSoon(result.projection);
     const statusUrl = `/users/accounts/${result.replacement.id}/status`;
     return res.location(statusUrl).status(202).json({ ...result.replacement, statusUrl });
   } catch (error) {

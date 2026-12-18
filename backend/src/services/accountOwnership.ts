@@ -6,6 +6,7 @@ import { refreshUserActivity } from "../jobs/activityProjection.js";
 import { lockLeaderboard, refreshLeaderboardScore } from "../jobs/refreshLeaderboard.js";
 import { isPlatform } from "../platforms/index.js";
 import { normalizeHandle, ownershipProviders } from "../platforms/ownership.js";
+import { getContext } from "../utils/requestContext.js";
 import { publishSoon, queueLeaderboardProjection } from "../queues/accountTasks.js";
 import { isPermanentError } from "../queues/errors.js";
 
@@ -101,9 +102,14 @@ export async function verifyOwnershipChallenge(userId: number, id: number) {
       return {
         account: await tx.linkedAccount.findUniqueOrThrow({ where: { id }, select: accountStatusSelect }),
         task: await refreshOwnershipRanks(tx, userId),
+        // Syncing starts only once ownership is verified.
+        sync: await tx.accountQueueTask.create({
+          data: { userId, accountId: id, platform: account.platform, requestId: getContext()?.requestId },
+        }),
       };
     });
     if (result.task) await publishSoon(result.task);
+    if (result.sync) await publishSoon(result.sync);
     return result.account;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
