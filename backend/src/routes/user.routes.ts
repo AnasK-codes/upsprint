@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
 import { handleCheckLimiter, ownershipLimiter } from "../middleware/rateLimit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { getProfile, updateProfile, advanceOnboarding, checkPlatformHandle, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, getUserProgress, getGoals, addGoal, editGoal, removeGoal, freezeStreak, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
+import { getProfile, updateProfile, advanceOnboarding, checkPlatformHandle, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, getUserProgress, getUserBadges, getGoals, addGoal, editGoal, removeGoal, freezeStreak, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
 import { updateProfileBody, onboardingBody, visibilityBody, connectAccountBody, idParams, changeAccountHandleBody, progressQuery, goalBody, goalTargetBody, streakFreezeBody } from "../validation/schemas.js";
 
 const router = Router();
@@ -40,6 +40,8 @@ router.get("/accounts", authenticate, getAccounts);
 
 /* GET user activity feed */
 router.get("/activity", authenticate, getUserActivity);
+
+router.get("/:id/badges", optionalAuthenticate, validate({ params: idParams }), getUserBadges);
 
 /* Goals and streak freezes (own account only) */
 router.get("/me/goals", authenticate, getGoals);

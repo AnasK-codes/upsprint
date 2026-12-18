@@ -1,4 +1,5 @@
 import { refreshUserLeaderboard } from "../jobs/refreshLeaderboard.js";
+import { awardBadges, syncBadgeCatalog } from "../badges/engine.js";
 import { registerConsumer } from "./consumers.js";
 
 /**
@@ -9,4 +10,17 @@ export const leaderboardUpdater = registerConsumer({
   name: "leaderboard-updater",
   types: ["stats.changed"],
   handle: async (event) => { await refreshUserLeaderboard(event.userId, true); },
+});
+
+let catalogReady: Promise<void> | undefined;
+
+/** Re-evaluates every badge rule for the user. Awards are insert-if-absent, so redelivery is harmless. */
+export const badgeEngine = registerConsumer({
+  name: "badge-engine",
+  types: ["stats.changed", "contest.finished", "rank.changed", "user.activity", "account.linked"],
+  handle: async (event) => {
+    catalogReady ??= syncBadgeCatalog().catch((error) => { catalogReady = undefined; throw error; });
+    await catalogReady;
+    await awardBadges(event.userId);
+  },
 });

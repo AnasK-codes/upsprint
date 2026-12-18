@@ -28,6 +28,7 @@ model User {
   oauthCodes  OAuthCode[]
   leaderboardVisibility LeaderboardVisibility @default(GLOBAL_AND_GROUPS)
   goals       Goal[]
+  badges      UserBadge[]
   streakFreezes StreakFreeze[]
 
   @@index([batch])
@@ -326,4 +327,27 @@ model ProcessedEvent {
   processedAt DateTime @default(now())
 
   @@id([consumer, eventId])
+}
+
+/// The catalog is defined in code (src/badges/rules.ts) and synced into this table.
+model Badge {
+  id          Int         @id @default(autoincrement())
+  code        String      @unique
+  name        String
+  description String
+  icon        String
+  category    String
+  sortOrder   Int         @default(0)
+  users       UserBadge[]
+}
+
+model UserBadge {
+  userId    Int
+  badgeId   Int
+  awardedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, badgeId])
+  @@index([userId])
 }
