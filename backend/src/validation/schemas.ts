@@ -70,6 +70,14 @@ export const connectAccountBody = z.object({
 });
 
 export const idParams = z.object({ id: positiveInt });
+export const goalBody = z.object({
+  period: z.enum(["DAILY", "WEEKLY"]),
+  target: z.number({ error: "Set a target between 1 and 500" }).int("Set a whole-number target").min(1, "Set a target between 1 and 500").max(500, "Set a target between 1 and 500"),
+  platform: z.enum(VALID_PLATFORMS as [string, ...string[]]).nullish(),
+  difficulty: z.enum(["EASY", "MEDIUM", "HARD"]).nullish(),
+});
+export const goalTargetBody = goalBody.pick({ target: true });
+export const streakFreezeBody = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-03-02").optional() });
 export const progressQuery = z.object({ range: z.enum(["30d", "90d", "1y", "all"]).default("90d") });
 export const accountIdParams = z.object({ accountId: positiveInt });
 export const groupIdParams = z.object({ groupId: positiveInt });

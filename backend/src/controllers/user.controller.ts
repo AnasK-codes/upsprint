@@ -8,6 +8,7 @@ import { isPermanentError } from "../queues/errors.js";
 import { getContext } from "../utils/requestContext.js";
 import { invalidateLeaderboard } from "../leaderboard/cache.js";
 import { getProgress } from "../services/progress.js";
+import { GoalError, applyStreakFreeze, archiveGoal, createGoal, listGoals, updateGoalTarget } from "../services/goals.js";
 import { invalidateProgress } from "../services/progressCache.js";
 import type { ProgressRange } from "../utils/progressMath.js";
 import logger from "../utils/logger.js";
@@ -389,5 +390,56 @@ export const getUserProgress = async (req: AuthRequest, res: Response) => {
   } catch (error) {
     logger.error("Get user progress error:", { error });
     res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+function goalFailure(res: Response, error: unknown, label: string) {
+  if (error instanceof GoalError) return res.status(error.status).json({ message: error.message });
+  logger.error(label, { error });
+  return res.status(500).json({ message: "Internal server error" });
+}
+
+export const getGoals = async (req: AuthRequest, res: Response) => {
+  try {
+    res.set("Cache-Control", "private, no-store");
+    res.json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Get goals error:");
+  }
+};
+
+export const addGoal = async (req: AuthRequest, res: Response) => {
+  try {
+    await createGoal(req.userId!, req.body);
+    res.status(201).json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Create goal error:");
+  }
+};
+
+export const editGoal = async (req: AuthRequest, res: Response) => {
+  try {
+    await updateGoalTarget(req.userId!, Number(req.params.id), req.body.target);
+    res.json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Update goal error:");
+  }
+};
+
+export const removeGoal = async (req: AuthRequest, res: Response) => {
+  try {
+    await archiveGoal(req.userId!, Number(req.params.id));
+    res.json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Delete goal error:");
+  }
+};
+
+export const freezeStreak = async (req: AuthRequest, res: Response) => {
+  try {
+    await applyStreakFreeze(req.userId!, req.body?.date);
+    res.status(201).json(await listGoals(req.userId!));
+  } catch (error) {
+    goalFailure(res, error, "Streak freeze error:");
   }
 };

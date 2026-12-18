@@ -4,7 +4,7 @@ import { summarizeActivity } from "../utils/activityDays.js";
 import type { SnapshotStats } from "../platforms/types.js";
 import type { fetchCodeforcesActivity } from "../services/codeforcesActivity.js";
 
-export async function refreshUserActivity(tx: Prisma.TransactionClient, userId: number) {
+export async function refreshUserActivity(tx: Prisma.TransactionClient, userId: number, now = new Date()) {
   const user = await tx.user.findUnique({ where: { id: userId }, select: { timezone: true } });
   if (!user) return;
   const rows = await tx.$queryRaw<Array<{ date: Date }>>`
@@ -12,7 +12,8 @@ export async function refreshUserActivity(tx: Prisma.TransactionClient, userId: 
     FROM "DailyActivity" d JOIN "LinkedAccount" a ON a.id = d."linkedAccountId"
     WHERE a."userId" = ${userId} AND ${eligibleAccount("a")} AND d.count > 0
   `;
-  const summary = summarizeActivity(rows.map((row) => row.date), user.timezone);
+  const frozen = await tx.streakFreeze.findMany({ where: { userId }, select: { date: true } });
+  const summary = summarizeActivity(rows.map((row) => row.date), user.timezone, now, frozen.map((row) => row.date));
   await tx.user.update({
     where: { id: userId },
     data: {

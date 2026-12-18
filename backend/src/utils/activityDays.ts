@@ -19,9 +19,10 @@ export function calendarDay(instant: Date, timezone: string): Date {
   return new Date(Date.UTC(number("year"), number("month") - 1, number("day")));
 }
 
-/** Days are UTC-midnight labels of local dates, not submission timestamps. */
-export function summarizeActivity(dayLabels: Date[], timezone: string, now = new Date()) {
+/** Days are UTC-midnight labels of local dates, not submission timestamps. Frozen days keep a streak alive. */
+export function summarizeActivity(dayLabels: Date[], timezone: string, now = new Date(), frozenLabels: Date[] = []) {
   const today = calendarDay(now, timezone).getTime();
+  const frozen = new Set(frozenLabels.map((date) => date.getTime()).filter((day) => day <= today));
   const days = new Set<number>();
   let latest = -Infinity;
   for (const date of dayLabels) {
@@ -33,8 +34,9 @@ export function summarizeActivity(dayLabels: Date[], timezone: string, now = new
   }
   let currentStreak = 0;
   let day = days.has(today) ? today : today - DAY_MS;
-  while (days.has(day)) {
-    currentStreak++;
+  // A frozen day bridges a missed day without adding to the streak length.
+  while (days.has(day) || frozen.has(day)) {
+    if (days.has(day)) currentStreak++;
     day -= DAY_MS;
   }
   return {

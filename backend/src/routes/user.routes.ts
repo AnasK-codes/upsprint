@@ -2,8 +2,8 @@ import { Router } from "express";
 import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
 import { handleCheckLimiter, ownershipLimiter } from "../middleware/rateLimit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { getProfile, updateProfile, advanceOnboarding, checkPlatformHandle, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, getUserProgress, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
-import { updateProfileBody, onboardingBody, visibilityBody, connectAccountBody, idParams, changeAccountHandleBody, progressQuery } from "../validation/schemas.js";
+import { getProfile, updateProfile, advanceOnboarding, checkPlatformHandle, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, getUserProgress, getGoals, addGoal, editGoal, removeGoal, freezeStreak, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
+import { updateProfileBody, onboardingBody, visibilityBody, connectAccountBody, idParams, changeAccountHandleBody, progressQuery, goalBody, goalTargetBody, streakFreezeBody } from "../validation/schemas.js";
 
 const router = Router();
 
@@ -40,6 +40,13 @@ router.get("/accounts", authenticate, getAccounts);
 
 /* GET user activity feed */
 router.get("/activity", authenticate, getUserActivity);
+
+/* Goals and streak freezes (own account only) */
+router.get("/me/goals", authenticate, getGoals);
+router.post("/me/goals", authenticate, validate({ body: goalBody }), addGoal);
+router.patch("/me/goals/:id", authenticate, validate({ params: idParams, body: goalTargetBody }), editGoal);
+router.delete("/me/goals/:id", authenticate, validate({ params: idParams }), removeGoal);
+router.post("/me/streak-freeze", authenticate, validate({ body: streakFreezeBody }), freezeStreak);
 
 /* GET progress dashboard data: yourself in full, other users only when public */
 router.get("/:id/progress", optionalAuthenticate, validate({ params: idParams, query: progressQuery }), getUserProgress);

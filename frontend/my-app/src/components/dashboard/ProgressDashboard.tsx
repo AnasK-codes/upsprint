@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
 import { platformName } from "@/utils/platforms";
+import Goals from "./Goals";
 import { DifficultyChart, Heatmap, RatingChart, TopicRadar, difficultyColors, platformColor } from "./charts";
 import { activityCoverage, combineDifficulty, percentChange, sumWindow } from "./derive";
 
@@ -218,6 +219,8 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
             ? `Rank ${number(rankings.global.rank)} of ${number(rankings.global.of)}${rankings.batch ? ` · batch ${rankings.batch.label}: ${number(rankings.batch.rank)} of ${number(rankings.batch.of)}` : ""}`
             : rankings.status === "hidden" ? "Hidden from public leaderboards" : "Verify a handle to be ranked"} />
       </div>
+
+      {owner && <Goals />}
 
       <Panel title="Daily activity" description={`Problems solved per day across ${selected.map(platformName).join(", ")}`}>
         {coverage.supported

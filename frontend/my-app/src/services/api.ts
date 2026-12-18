@@ -157,6 +157,23 @@ export interface Activity {
   timestamp: number;
 }
 
+export type GoalPeriod = "DAILY" | "WEEKLY";
+export type GoalDifficulty = "EASY" | "MEDIUM" | "HARD";
+export type GoalInput = { period: GoalPeriod; target: number; platform?: string | null; difficulty?: GoalDifficulty | null };
+export type GoalProgress = {
+  start: string; end: string; target: number; done: boolean; reason?: string;
+} & ({ status: "ok"; current: number } | { status: "unavailable"; current: null });
+export type Goal = {
+  id: number; period: GoalPeriod; target: number; platform: string | null; difficulty: GoalDifficulty | null; progress: GoalProgress;
+};
+export type GoalsData = {
+  timezone: string; today: string; goals: Goal[];
+  freeze: {
+    perWeek: number; usedThisWeek: number; weekStart: string; weekEnd: string;
+    eligibleDate: string | null; reason: string | null; frozenDays: string[];
+  };
+};
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -216,6 +233,14 @@ export const api = {
 
   getProgress: (userId: number, range: ProgressRange, signal?: AbortSignal) =>
     request<ProgressData>(`/users/${userId}/progress?range=${range}`, { signal }),
+
+  getGoals: (signal?: AbortSignal) => request<GoalsData>("/users/me/goals", { signal }),
+  createGoal: (data: GoalInput) => request<GoalsData>("/users/me/goals", { method: "POST", body: JSON.stringify(data) }),
+  updateGoal: (id: number, target: number) =>
+    request<GoalsData>(`/users/me/goals/${id}`, { method: "PATCH", body: JSON.stringify({ target }) }),
+  deleteGoal: (id: number) => request<GoalsData>(`/users/me/goals/${id}`, { method: "DELETE" }),
+  useStreakFreeze: (date?: string) =>
+    request<GoalsData>("/users/me/streak-freeze", { method: "POST", body: JSON.stringify(date ? { date } : {}) }),
 
   searchPublicCoders: (query: string, signal?: AbortSignal) =>
     request<PublicCoder[]>(`/leaderboard/search?${new URLSearchParams({ q: query })}`, { signal }),

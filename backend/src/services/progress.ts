@@ -102,12 +102,15 @@ async function buildProgress(userId: number, range: ProgressRange, isOwner: bool
         WHERE a.id = ANY(${ids}::int[]) AND d.count > 0
         GROUP BY 1, 2
       ), scoped AS (
-        SELECT platform AS scope, day FROM days
-        UNION ALL SELECT 'all', day FROM days GROUP BY day
+        SELECT platform AS scope, day, false AS frozen FROM days
+        UNION ALL SELECT 'all', day, false FROM days GROUP BY day
+        -- A streak freeze bridges the combined streak only, and adds nothing to its length.
+        UNION ALL SELECT 'all', f.date, true FROM "StreakFreeze" f
+          WHERE f."userId" = ${userId} AND NOT EXISTS (SELECT 1 FROM days WHERE days.day = f.date)
       ), grouped AS (
-        SELECT scope, day, day - (row_number() OVER (PARTITION BY scope ORDER BY day))::int AS g FROM scoped
+        SELECT scope, day, frozen, day - (row_number() OVER (PARTITION BY scope ORDER BY day))::int AS g FROM scoped
       ), islands AS (
-        SELECT scope, max(day) AS "end", count(*)::int AS len FROM grouped GROUP BY scope, g
+        SELECT scope, max(day) AS "end", count(*) FILTER (WHERE NOT frozen)::int AS len FROM grouped GROUP BY scope, g
       )
       SELECT scope, max(len)::int AS longest,
         (array_agg("end" ORDER BY "end" DESC))[1] AS "lastEnd", (array_agg(len ORDER BY "end" DESC))[1]::int AS "lastLen"
