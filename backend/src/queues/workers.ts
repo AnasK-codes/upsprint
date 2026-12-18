@@ -1,5 +1,6 @@
 import { runContestSync } from "../contests/sync.js";
 import { runNotifyTick } from "../notifications/tick.js";
+import { enqueueDigests, processDigestJob } from "../digest/service.js";
 import { publishAccountStatus } from "../leaderboard/events.js";
 import { UnrecoverableError, Worker, type Job } from "bullmq";
 import prisma from "../config/db.js";
@@ -11,6 +12,7 @@ import { PLATFORM_NAMES, type PlatformName } from "../platforms/index.js";
 import { BACKOFF_TYPE, computeBackoff } from "./backoff.js";
 import { CircuitBreaker } from "./circuitBreaker.js";
 import {
+  DIGEST_QUEUE,
   LEADERBOARD_QUEUE,
   SCHEDULER_QUEUE,
   getQueueConfig,
@@ -171,15 +173,25 @@ export function startWorkers(): WorkerHandle {
       if (job.name === "maintain-stats-partitions") return runPartitionMaintenance();
       if (job.name === "contest-sync") return runContestSync();
       if (job.name === "notify-tick") return runNotifyTick();
+      if (job.name === "digest-fanout") return enqueueDigests();
       return runSchedulerTick();
     }), {
     connection: bullConnection(),
     concurrency: 1,
   });
+  const digest = new Worker(DIGEST_QUEUE, (job) => observedJob(job, "none", () => processDigestJob(job.data)), {
+    connection: bullConnection(),
+    concurrency: 2,
+    settings: {
+      backoffStrategy: (attemptsMade, type) =>
+        type === BACKOFF_TYPE ? computeBackoff(attemptsMade, cfg.backoffBaseMs, cfg.backoffMaxMs) : 0,
+    },
+  });
   attachLogging(leaderboard);
   attachLogging(scheduler);
+  attachLogging(digest);
 
-  const workers = [...syncs.map((s) => s.worker), leaderboard, scheduler];
+  const workers = [...syncs.map((s) => s.worker), leaderboard, scheduler, digest];
   return {
     async close() {
       syncs.forEach((s) => s.breaker.dispose());

@@ -2,7 +2,11 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { createBullBoard } from "@bull-board/api";
 import { BullMQAdapter } from "@bull-board/api/bullMQAdapter";
 import { ExpressAdapter } from "@bull-board/express";
+import { z } from "zod";
 import prisma from "../config/db.js";
+import { buildDigest } from "../digest/build.js";
+import { renderDigest } from "../digest/render.js";
+import { weekStartOf } from "../digest/service.js";
 
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requireAdmin } from "../middleware/admin.middleware.js";
@@ -45,6 +49,18 @@ router.get("/jobs/summary", authenticate, requireAdmin, async (_req, res) => {
     lastRun,
     queues,
   });
+});
+
+// Renders a user's digest as it would be sent, without sending or storing anything.
+router.get("/digest/preview", authenticate, requireAdmin, async (req, res) => {
+  const parsed = z.object({ userId: z.coerce.number().int().positive(), format: z.enum(["json", "html", "text"]).default("json") }).safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ message: "userId is required" });
+  const data = await buildDigest(parsed.data.userId, weekStartOf(new Date()));
+  if (!data) return res.status(404).json({ message: "No digest for this user: unknown, or no linked accounts." });
+  const mail = renderDigest(data);
+  if (parsed.data.format === "html") return res.type("html").send(mail.html);
+  if (parsed.data.format === "text") return res.type("text").send(mail.text);
+  res.json({ data, subject: mail.subject, text: mail.text });
 });
 
 // Bull Board, admin only. Read-only on purpose: its retry/clean buttons would be

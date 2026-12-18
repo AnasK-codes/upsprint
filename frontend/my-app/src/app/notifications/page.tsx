@@ -52,6 +52,10 @@ function SettingsForm({ initial }: { initial: NotificationPreferences }) {
         <Check label="By email" checked={draft.email} onChange={(email) => set({ email })} />
         <p className="text-xs text-muted">Email is held during quiet hours and sent afterwards. Bursts of updates are rolled into one.</p>
       </fieldset>
+      <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-semibold text-ink">Weekly digest</legend>
+        <Check label="Email me a summary every Monday" checked={draft.weeklyDigest} onChange={(weeklyDigest) => set({ weeklyDigest })} />
+        <p className="text-xs text-muted">Problems solved compared with last week, your streak, rank movement, rating changes, upcoming contests and a topic to practise. Off by default. It is sent even if email notifications above are off, and waits for quiet hours to end.</p>
+      </fieldset>
       <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-semibold text-ink">What to tell me</legend>
         {typeLabels.map(({ type, label }) => <Check key={type} label={label} checked={draft.types[type] !== false} onChange={(on) => set({ types: { ...draft.types, [type]: on } })} />)}
       </fieldset>

@@ -57,9 +57,11 @@ export const syncQueueName = (p: PlatformName) => `sync-${p}`;
 export const SCHEDULED_PRIORITY = 10;
 export const LEADERBOARD_QUEUE = "leaderboard";
 export const SCHEDULER_QUEUE = "scheduler";
+export const DIGEST_QUEUE = "digest";
 
 export const ALL_QUEUE_NAMES = [
   ...PLATFORM_NAMES.map(syncQueueName),
   LEADERBOARD_QUEUE,
   SCHEDULER_QUEUE,
+  DIGEST_QUEUE,
 ];
