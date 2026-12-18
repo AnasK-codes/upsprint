@@ -9,7 +9,38 @@ import { HoverComet } from "@/components/HoverComet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { UserProfile } from "@/services/api";
+
+const BRANCHES = ["CSE", "IT", "ECE", "ME", "EE", "CE", "CHE"];
+const NONE = "none";
+
+const thisYear = new Date().getFullYear();
+const BATCH_YEARS = Array.from({ length: 12 }, (_, index) => String(thisYear - 4 + index));
+
+const TIMEZONES = (() => {
+  const zones = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+  return zones.includes("UTC") ? zones : ["UTC", ...zones];
+})();
+
+/** Styled dropdown that submits through the surrounding form. `optional` adds a "Not set" entry. */
+function Dropdown({ id, name, label, options, defaultValue, optional, placeholder }: {
+  id: string; name: string; label: string; options: string[]; defaultValue?: string | null; optional?: boolean; placeholder: string;
+}) {
+  const initial = defaultValue && options.includes(defaultValue) ? defaultValue : optional ? NONE : undefined;
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Select name={name} defaultValue={initial}>
+        <SelectTrigger id={id} className="h-10 w-full"><SelectValue placeholder={placeholder} /></SelectTrigger>
+        <SelectContent className="max-h-[min(20rem,60dvh)]">
+          {optional && <SelectItem value={NONE}>Not set</SelectItem>}
+          {options.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
 
 export default function ProfileCard({ user, stats, onUpdate }: {
   user: UserProfile;
@@ -25,8 +56,8 @@ export default function ProfileCard({ user, stats, onUpdate }: {
     if (saving) return;
     const fields = new FormData(event.currentTarget);
     const name = String(fields.get("name")).trim();
-    const batch = String(fields.get("batch")).trim();
-    const branch = String(fields.get("branch")).trim();
+    const batch = String(fields.get("batch") ?? "").trim().replace(NONE, "");
+    const branch = String(fields.get("branch") ?? "").trim().replace(NONE, "");
     const avatarUrl = String(fields.get("avatarUrl")).trim();
     const timezone = String(fields.get("timezone")).trim();
     if (!timezone) {
@@ -59,9 +90,9 @@ export default function ProfileCard({ user, stats, onUpdate }: {
           <form onSubmit={save} onChange={() => setError("")}>
             <fieldset disabled={saving} className="grid min-w-0 gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="profile-name">Full name</Label><Input id="profile-name" name="name" autoComplete="name" maxLength={100} defaultValue={user.name ?? ""} /></div>
-              <div className="grid gap-1.5"><Label htmlFor="profile-batch">Batch</Label><Input id="profile-batch" name="batch" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} defaultValue={user.batch ?? ""} /></div>
-              <div className="grid gap-1.5"><Label htmlFor="profile-branch">Branch</Label><Input id="profile-branch" name="branch" placeholder="CSE" defaultValue={user.branch ?? ""} /></div>
-              <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="profile-zone">Time zone</Label><Input id="profile-zone" name="timezone" maxLength={80} placeholder="Asia/Kolkata" defaultValue={user.timezone ?? "UTC"} required /></div>
+              <Dropdown id="profile-batch" name="batch" label="Batch" placeholder="Select a year" optional options={user.batch && !BATCH_YEARS.includes(user.batch) ? [user.batch, ...BATCH_YEARS] : BATCH_YEARS} defaultValue={user.batch} />
+              <Dropdown id="profile-branch" name="branch" label="Branch" placeholder="Select a branch" optional options={BRANCHES} defaultValue={user.branch} />
+              <div className="sm:col-span-2"><Dropdown id="profile-zone" name="timezone" label="Time zone" placeholder="Select a time zone" options={user.timezone && !TIMEZONES.includes(user.timezone) ? [user.timezone, ...TIMEZONES] : TIMEZONES} defaultValue={user.timezone ?? "UTC"} /></div>
               <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="profile-avatar">Avatar URL</Label><Input id="profile-avatar" name="avatarUrl" type="url" maxLength={2048} defaultValue={user.avatarUrl ?? ""} /></div>
             </fieldset>
             {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
