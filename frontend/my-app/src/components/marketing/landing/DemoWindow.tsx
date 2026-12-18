@@ -200,8 +200,8 @@ export function DemoWindow({ live }: { live?: LeaderboardEntry[] }) {
           <span aria-hidden className={cn("size-2.5 rounded-full", live ? "bg-verified" : "bg-[#f9a825]")} />{live ? "Live \u2022 Top 5" : "Sample data \u2022 This Month"}<ChevronDown className="size-4 text-ink" aria-hidden />
         </span>
       </div>
-      <div className="grid md:grid-cols-[21%_minmax(0,1fr)]">
-        <aside className="flex gap-1.5 overflow-x-auto px-4 pb-3 md:flex-col md:pt-0" aria-label="Preview sections">
+      <div className="grid lg:grid-cols-[21%_minmax(0,1fr)]">
+        <aside className="flex gap-1.5 overflow-x-auto px-4 pb-3 lg:flex-col lg:pt-0" aria-label="Preview sections">
           {sidebar.map(({ view: target, label, icon: Icon }) => (
             <button key={target} type="button" aria-pressed={view === target} onClick={() => setView(target)}
               className={cn("flex shrink-0 items-center gap-3 rounded-2xl whitespace-nowrap px-4 py-2.5 text-left text-[0.9375rem] font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-accent",
@@ -210,7 +210,7 @@ export function DemoWindow({ live }: { live?: LeaderboardEntry[] }) {
             </button>
           ))}
         </aside>
-        <div className="overflow-x-auto px-3 pb-3 md:pr-4">
+        <div className="overflow-x-auto px-3 pb-3 lg:pr-4">
           <div className="min-h-full rounded-3xl bg-white/30 p-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/60%)] sm:p-3">
             <Fragment key={view}>
               {view === "leaderboard" && <LeaderboardPanel live={live} />}

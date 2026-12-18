@@ -175,7 +175,7 @@ body {
   /* Supplied hero artwork: painted once over the first screen; the gradient carries its colours down the long page. */
   background:
     linear-gradient(180deg, transparent calc(max(100vh, 52rem) - 7rem), #fb8527 max(100vh, 52rem), transparent calc(max(100vh, 52rem) + 1px)),
-    url("/hero-bg.png") top center / 100% max(100vh, 52rem) no-repeat,
+    url("/hero-bg.webp") top center / 100% max(100vh, 52rem) no-repeat,
     linear-gradient(180deg, #fb8527 max(100vh, 52rem), #f5822d 100%);
 }
 .solar-canvas::after {

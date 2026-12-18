@@ -33,7 +33,7 @@ export function Hero({ live }: { live?: LeaderboardEntry[] }) {
             onValueChange={(next) => setView(next)} className="mt-0.5 max-w-full flex-wrap justify-center p-1.5" />
         </BlurFade>
       </section>
-      <section className="mx-auto w-full px-4 sm:px-6 lg:w-[min(63vw,86rem)]" aria-label="Product preview">
+      <section className="mx-auto w-full px-4 sm:px-6 lg:w-[min(92vw,max(63vw,58rem),86rem)]" aria-label="Product preview">
         <BlurFade delay={0.8} duration={0.7} offset={12}><DemoWindow live={live} /></BlurFade>
       </section>
     </Fragment>
