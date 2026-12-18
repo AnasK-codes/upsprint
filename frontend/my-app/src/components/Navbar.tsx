@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartNoAxesColumn, ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
+import { ChartNoAxesColumn, ChevronDown, LogOut, Menu, UserRound, UsersRound } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import type { UserProfile } from "@/services/api";
 import { cn } from "@/utils/cn";
@@ -33,7 +33,7 @@ function AccountMenu({ user, logout }: { user: UserProfile; logout: () => Promis
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild><Link href="/dashboard"><ChartNoAxesColumn />Dashboard</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/profile"><UserRound />My profile</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href="/leaderboard?tab=groups">My groups</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href="/leaderboard?tab=groups"><UsersRound />My groups</Link></DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void logout()}><LogOut />Sign out</DropdownMenuItem>
       </DropdownMenuContent>

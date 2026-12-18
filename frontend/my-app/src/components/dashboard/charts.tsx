@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ProgressData } from "@/services/api";
+import { cn } from "@/utils/cn";
 import { platformName } from "@/utils/platforms";
 import { daysBetween, heatLevel, type DifficultyPoint } from "./derive";
 
@@ -124,8 +125,9 @@ export function Heatmap({ data, platforms, coverage }: {
             })}
           </svg>
           {hover && (
-            <div className="solar-inset pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap px-2.5 py-1.5 text-xs text-ink shadow-lg"
-              style={{ left: hover.x + CELL / 2, top: hover.y - 6 }}>
+            // The scroller clips overflow, so cells in the top rows show the tooltip below instead of above.
+            <div className={cn("solar-inset pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap px-2.5 py-1.5 text-xs text-ink shadow-lg", hover.y < TOP + 2 * (CELL + GAP) ? "" : "-translate-y-full")}
+              style={{ left: Math.min(Math.max(hover.x + CELL / 2, 90), width - 90), top: hover.y < TOP + 2 * (CELL + GAP) ? hover.y + CELL + 6 : hover.y - 6 }}>
               <strong>{unavailable(hover.date) ? "No data available" : `${counts.get(hover.date) ?? 0} problem${(counts.get(hover.date) ?? 0) === 1 ? "" : "s"}`}</strong>
               <span className="ml-1.5 text-muted">{longDate(hover.date)}</span>
             </div>
