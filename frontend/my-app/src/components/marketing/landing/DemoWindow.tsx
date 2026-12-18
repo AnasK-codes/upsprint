@@ -20,7 +20,7 @@ const sidebar: { view: DemoView; label: string; icon: typeof Trophy }[] = [
   { view: "settings", label: "Settings", icon: Settings },
 ];
 
-const grid = "grid grid-cols-[2.25rem_minmax(0,1fr)_3.75rem_3.75rem_3.75rem_3.5rem] items-center gap-x-2 sm:grid-cols-[2.75rem_minmax(0,1fr)_6rem_6rem_6rem_4.5rem]";
+const grid = "grid grid-cols-[1.75rem_minmax(0,1fr)_2.6rem_2.6rem_2.6rem_2.8rem] items-center gap-x-1.5 sm:grid-cols-[2.75rem_minmax(0,1fr)_6rem_6rem_6rem_4.5rem] sm:gap-x-2";
 const rankStyle = [
   "bg-[#f9a825] text-white shadow-[0_2px_6px_rgb(249_168_37/45%)]",
   "bg-[#c9cdd6] text-white",
@@ -32,8 +32,8 @@ const avatarTone = "border border-cream-high [&>span]:bg-solar/30 [&>span]:font-
 
 function Score({ glyph, value, strong }: { glyph: React.ReactNode; value: number; strong: boolean }) {
   return (
-    <span className={cn("inline-flex items-center justify-center gap-2 text-[0.9375rem] tabular-nums text-ink/85", strong && "font-medium text-ink")}>
-      {glyph}<CountUp value={value} suffix="k" decimals={1} />
+    <span className={cn("inline-flex items-center justify-center gap-2 text-[0.8125rem] tabular-nums text-ink/85 sm:text-[0.9375rem]", strong && "font-medium text-ink")}>
+      <span className="hidden sm:inline-flex">{glyph}</span><CountUp value={value} suffix="k" decimals={1} />
     </span>
   );
 }
@@ -45,17 +45,17 @@ function RankBadge({ rank }: { rank: number }) {
 function Row({ coder }: { coder: SampleCoder }) {
   const first = coder.rank === 1;
   return (
-    <div className={cn(grid, "rounded-2xl py-1.5 pl-3 pr-4", first ? "bg-[#fbe3b4]" : "border-b border-ink/[0.06]")}>
+    <div className={cn(grid, "rounded-2xl py-1.5 pl-2 pr-2 sm:pl-3 sm:pr-4", first ? "bg-[#fbe3b4]" : "border-b border-ink/[0.06]")}>
       <RankBadge rank={coder.rank} />
-      <span className="flex min-w-0 items-center gap-2.5">
-        <CoderAvatar name={coder.name.replace(" (You)", "")} size={32} className={cn("size-8 shrink-0 [&>span]:text-xs", avatarTone)} />
-        <span className={cn("truncate text-[0.9375rem] text-ink", first ? "font-bold" : "font-medium")}>{coder.name}</span>
+      <span className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+        <span className="hidden sm:contents"><CoderAvatar name={coder.name.replace(" (You)", "")} size={32} className={cn("size-8 shrink-0 [&>span]:text-xs", avatarTone)} /></span>
+        <span className={cn("truncate text-sm text-ink sm:text-[0.9375rem]", first ? "font-bold" : "font-medium")}>{coder.name}</span>
         {first && <Crown className="size-4 shrink-0 fill-[#f5a524] text-[#f5a524]" aria-label="Top coder" />}
       </span>
       <Score glyph={<LeetCodeGlyph size={18} />} value={coder.leetcode} strong={first} />
       <Score glyph={<CodeforcesGlyph size={16} />} value={coder.codeforces} strong={first} />
       <Score glyph={<CodeChefGlyph size={20} />} value={coder.codechef} strong={first} />
-      <span className="text-right text-[1.0625rem] font-extrabold tabular-nums text-ink"><CountUp value={total(coder)} suffix="k" decimals={1} /></span>
+      <span className="text-right text-base font-extrabold tabular-nums text-ink sm:text-[1.0625rem]"><CountUp value={total(coder)} suffix="k" decimals={1} /></span>
     </div>
   );
 }
@@ -69,11 +69,11 @@ function LiveRow({ entry, index }: { entry: LeaderboardEntry; index: number }) {
     <span className="inline-flex items-center justify-center text-muted">{linked.has(platform) ? glyph : <span aria-label="Not linked">–</span>}</span>
   );
   return (
-    <div className={cn(grid, "rounded-2xl py-1.5 pl-3 pr-4", rank === 1 ? "bg-[#fbe3b4]" : "border-b border-ink/[0.06]")}>
+    <div className={cn(grid, "rounded-2xl py-1.5 pl-2 pr-2 sm:pl-3 sm:pr-4", rank === 1 ? "bg-[#fbe3b4]" : "border-b border-ink/[0.06]")}>
       <RankBadge rank={rank} />
-      <span className="flex min-w-0 items-center gap-2.5">
-        <CoderAvatar name={name} url={entry.user.avatarUrl} size={32} className={cn("size-8 shrink-0 [&>span]:text-xs", avatarTone)} />
-        <span className={cn("truncate text-[0.9375rem] text-ink", rank === 1 ? "font-bold" : "font-medium")}>{name}</span>
+      <span className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+        <span className="hidden sm:contents"><CoderAvatar name={name} url={entry.user.avatarUrl} size={32} className={cn("size-8 shrink-0 [&>span]:text-xs", avatarTone)} /></span>
+        <span className={cn("truncate text-sm text-ink sm:text-[0.9375rem]", rank === 1 ? "font-bold" : "font-medium")}>{name}</span>
         {rank === 1 && <Crown className="size-4 shrink-0 fill-[#f5a524] text-[#f5a524]" aria-label="Top coder" />}
       </span>
       {mark("leetcode", <LeetCodeGlyph size={18} />)}
@@ -88,8 +88,8 @@ function LeaderboardPanel({ live }: { live?: LeaderboardEntry[] }) {
   const reduce = useReducedMotion();
   const rows = [...sampleCoders].reverse(); // AnimatedList prepends, so the leader lands on top
   return (
-    <div role="table" aria-label={live ? "Top coders on UpSprint" : "Sample leaderboard"} className="min-w-[30rem]">
-      <div role="row" className={cn(grid, "pb-2 pl-3 pr-4 text-sm font-medium text-muted")}>
+    <div role="table" aria-label={live ? "Top coders on UpSprint" : "Sample leaderboard"} className="sm:min-w-[30rem]">
+      <div role="row" className={cn(grid, "pb-2 pl-2 pr-2 text-sm font-medium text-muted sm:pl-3 sm:pr-4")}>
         <span role="columnheader">#</span>
         <span role="columnheader">Coder</span>
         <span role="columnheader" className="flex justify-center"><LeetCodeGlyph size={30} /><span className="sr-only">LeetCode</span></span>
@@ -190,23 +190,23 @@ export function DemoWindow({ live }: { live?: LeaderboardEntry[] }) {
   const { view, setView } = useDemoView();
   return (
     <div id="app-preview" className="glass-window overflow-hidden" aria-label={live ? "Live leaderboard preview" : "Sample leaderboard preview"}>
-      <div className="flex items-center justify-between gap-4 px-6 pt-3 pb-2">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2 sm:gap-4 sm:px-6">
         <div className="flex items-center gap-4">
           <span aria-hidden className="hidden items-center gap-2 sm:flex"><i className="size-3.5 rounded-full bg-[#ff5f57]" /><i className="size-3.5 rounded-full bg-[#febc2e]" /><i className="size-3.5 rounded-full bg-[#28c840]" /></span>
           <span aria-hidden className="hidden h-6 w-px bg-ink/10 sm:block" />
           <span className="flex items-center gap-2.5"><BoltMark size={34} /><span className="font-display text-lg font-bold text-ink">UpSprint</span></span>
         </div>
-        <span className="inline-flex items-center gap-2 text-sm font-medium text-ink">
-          <span aria-hidden className={cn("size-2.5 rounded-full", live ? "bg-verified" : "bg-[#f9a825]")} />{live ? "Live \u2022 Top 5" : "Sample data \u2022 This Month"}<ChevronDown className="size-4 text-ink" aria-hidden />
+        <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-ink">
+          <span aria-hidden className={cn("size-2.5 rounded-full", live ? "bg-verified" : "bg-[#f9a825]")} />{live ? <span>{"Live \u2022 Top 5"}</span> : <span>Sample data<span className="hidden sm:inline">{" \u2022 This Month"}</span></span>}<ChevronDown className="size-4 text-ink" aria-hidden />
         </span>
       </div>
       <div className="grid lg:grid-cols-[21%_minmax(0,1fr)]">
         <aside className="flex gap-1.5 overflow-x-auto px-4 pb-3 lg:flex-col lg:pt-0" aria-label="Preview sections">
           {sidebar.map(({ view: target, label, icon: Icon }) => (
             <button key={target} type="button" aria-pressed={view === target} onClick={() => setView(target)}
-              className={cn("flex shrink-0 items-center gap-3 rounded-2xl whitespace-nowrap px-4 py-2.5 text-left text-[0.9375rem] font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-accent",
+              className={cn("flex shrink-0 items-center gap-2.5 rounded-2xl whitespace-nowrap px-3.5 py-2.5 sm:gap-3 sm:px-4 text-left text-[0.9375rem] font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:outline-accent",
                 view === target ? "bg-cream-high/80 text-ink shadow-[0_1px_4px_rgb(120_53_15/8%)]" : "text-ink/75 hover:bg-cream-high/45 hover:text-ink")}>
-              <Icon className="size-5 shrink-0" strokeWidth={1.9} aria-hidden />{label}
+              <Icon className="size-5 shrink-0" strokeWidth={1.9} aria-hidden /><span className={view === target ? undefined : "sr-only sm:not-sr-only"}>{label}</span>
             </button>
           ))}
         </aside>

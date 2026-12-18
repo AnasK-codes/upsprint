@@ -39,7 +39,7 @@ function Stat({ value, label, suffix, children }: { value?: number; label: strin
       <span className="font-display text-[clamp(1.625rem,13.5cqw,2.5rem)] leading-none font-extrabold tracking-tight text-ink tabular-nums">
         {value !== undefined ? <CountUp value={value} suffix={suffix} /> : children}
       </span>
-      <span className="-mt-0.5 mb-2 text-[0.8125rem] font-medium text-ink/65">{label}</span>
+      <span className="-mt-0.5 mb-2 max-w-[56cqw] text-[0.8125rem] leading-snug font-medium text-ink/65">{label}</span>
     </div>
   );
 }
@@ -56,7 +56,7 @@ function Head({ icon, name }: { icon: React.ReactNode; name: string }) {
 export function PlatformTiles() {
   return (
     <section aria-label="Platform and streak highlights" className="mx-auto w-full max-w-[min(94vw,96rem)] px-4 pt-2 sm:px-6 lg:px-0">
-      <ul className="grid list-none items-stretch gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-6 lg:gap-x-9 lg:gap-y-8 xl:grid-cols-5 xl:gap-y-4">
+      <ul className="mx-auto grid max-w-[22rem] list-none items-stretch gap-x-6 gap-y-9 min-[30rem]:max-w-none min-[30rem]:grid-cols-2 lg:grid-cols-6 lg:gap-x-9 lg:gap-y-8 xl:grid-cols-5 xl:gap-y-4">
         <li className="@container lg:col-span-2 xl:col-span-1">
           <div className={cn(base, "tile-lc h-full")}>
             <Head icon={<LeetCodeGlyph size={30} />} name="LeetCode" />
@@ -85,7 +85,7 @@ export function PlatformTiles() {
             <Art name="streak" className="right-[5cqw] bottom-2 w-[33cqw] max-w-[6.25rem]" />
           </div>
         </li>
-        <li className="@container sm:col-span-2 sm:mx-auto sm:w-[calc(50%-0.5rem)] lg:col-span-2 lg:mx-0 lg:w-auto xl:col-span-1">
+        <li className="@container min-[30rem]:col-span-2 min-[30rem]:mx-auto min-[30rem]:w-[calc(50%-0.75rem)] lg:col-span-2 lg:mx-0 lg:w-auto xl:col-span-1">
           <div className={cn(base, "tile-gr h-full")}>
             <Head icon={<UsersRound className="size-6 fill-verified/80 text-verified" aria-hidden />} name="Groups" />
             <Stat label="Compete with friends">Join</Stat>

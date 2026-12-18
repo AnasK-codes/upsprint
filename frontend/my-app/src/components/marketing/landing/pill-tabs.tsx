@@ -30,7 +30,7 @@ export function PillTabs<T extends string>({ value, onValueChange, items, label,
           return (
             <TabsPrimitive.Trigger key={item.value} value={item.value}
               className={cn(
-                "relative inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "relative inline-flex min-h-9 items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 active ? (tone === "dark" ? "text-cream-high" : "text-ink") : "text-muted hover:text-ink",
               )}>
               {active && (

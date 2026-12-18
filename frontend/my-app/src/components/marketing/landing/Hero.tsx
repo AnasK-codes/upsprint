@@ -30,7 +30,7 @@ export function Hero({ live }: { live?: LeaderboardEntry[] }) {
         </BlurFade>
         <BlurFade delay={0.65} duration={0.6} className="flex w-full justify-center">
           <PillTabs tone="dark" label="Preview views" value={view === "settings" ? null : view} items={views}
-            onValueChange={(next) => setView(next)} className="mt-0.5 max-w-full flex-wrap justify-center p-1.5" />
+            onValueChange={(next) => setView(next)} className="mt-0.5 grid w-full max-w-sm grid-cols-2 gap-1 rounded-3xl p-1.5 sm:inline-flex sm:w-auto sm:max-w-full sm:flex-wrap sm:justify-center sm:rounded-full" />
         </BlurFade>
       </section>
       <section className="mx-auto w-full px-4 sm:px-6 lg:w-[min(92vw,max(63vw,58rem),86rem)]" aria-label="Product preview">
