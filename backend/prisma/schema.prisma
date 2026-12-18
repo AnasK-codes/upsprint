@@ -29,6 +29,9 @@ model User {
   leaderboardVisibility LeaderboardVisibility @default(GLOBAL_AND_GROUPS)
   goals       Goal[]
   badges      UserBadge[]
+  notifications Notification[]
+  notificationPreference NotificationPreference?
+  contestReminders ContestReminder[]
   streakFreezes StreakFreeze[]
 
   @@index([batch])
@@ -350,4 +353,75 @@ model UserBadge {
 
   @@id([userId, badgeId])
   @@index([userId])
+}
+
+/// Upcoming and recent contests pulled from the platforms by the contest-sync job.
+model Contest {
+  id              Int               @id @default(autoincrement())
+  platform        String
+  externalId      String
+  name            String
+  startsAt        DateTime
+  durationSeconds Int
+  url             String
+  /// UPCOMING, or CANCELLED when a platform stops listing a contest we had scheduled.
+  status          String            @default("UPCOMING")
+  syncedAt        DateTime          @default(now())
+  reminders       ContestReminder[]
+
+  @@unique([platform, externalId])
+  @@index([startsAt])
+}
+
+/// One pending reminder per user, contest and lead time. Moved contests update remindAt in place.
+model ContestReminder {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  contestId   Int
+  minutes     Int
+  remindAt    DateTime
+  sentAt      DateTime?
+  cancelledAt DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contest     Contest   @relation(fields: [contestId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contestId, minutes])
+  @@index([remindAt])
+}
+
+model NotificationPreference {
+  userId            Int      @id
+  inApp             Boolean  @default(true)
+  email             Boolean  @default(false)
+  /// Minutes after local midnight. Emails are held while the local time is inside the window.
+  quietStart        Int?
+  quietEnd          Int?
+  /// Platforms to get contest reminders for, in addition to the ones the user has verified.
+  followedPlatforms String[] @default([])
+  reminderMinutes   Int[]    @default([60])
+  /// Per type switches, e.g. {"badge.awarded": false}. A missing type is on.
+  types             Json     @default("{}")
+  weeklyDigest      Boolean  @default(false)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  type         String
+  title        String
+  body         String
+  url          String?
+  data         Json      @default("{}")
+  /// Makes creation idempotent: the same event or reminder never notifies twice.
+  dedupeKey    String
+  createdAt    DateTime  @default(now())
+  readAt       DateTime?
+  emailPending Boolean   @default(false)
+  emailSentAt  DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }

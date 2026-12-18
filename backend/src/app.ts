@@ -7,6 +7,8 @@ import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes.js";
 import snapshotRoutes from "./routes/snapshot.routes.js";
 import leaderboardRoutes from "./routes/leaderboard.routes.js";
+import contestRoutes from "./routes/contest.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
 import groupRoutes from "./routes/group.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import errorHandler from "./middleware/error.middleware.js";
@@ -71,6 +73,8 @@ app.use("/users", userRoutes);
 app.use("/snapshots", snapshotRoutes);
 app.use("/leaderboard", leaderboardRoutes);
 app.use("/groups", groupRoutes);
+app.use("/contests", contestRoutes);
+app.use("/notifications", notificationRoutes);
 app.use("/admin", adminRoutes);
 
 // Error handling (must stay after all routes)

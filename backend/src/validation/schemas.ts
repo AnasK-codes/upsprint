@@ -156,3 +156,32 @@ export const collegeInterestBody = z.object({
   college: z.string().trim().min(2).max(160),
   message: z.string().trim().max(1000).optional(),
 });
+
+const csv = (value: unknown) => (typeof value === "string" ? value.split(",").map((part) => part.trim().toLowerCase()).filter(Boolean) : value);
+const platformEnum = z.enum(VALID_PLATFORMS as [string, ...string[]]);
+export const contestsQuery = z.object({
+  platform: z.preprocess(csv, z.array(platformEnum).max(5).optional()),
+  from: z.iso.datetime({ offset: true }).optional(),
+  to: z.iso.datetime({ offset: true }).optional(),
+  status: z.enum(["upcoming", "all"]).default("upcoming"),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+});
+export const notificationsQuery = z.object({
+  unread: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  cursor: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export const markReadBody = z.union([
+  z.object({ all: z.literal(true) }),
+  z.object({ ids: z.array(z.number().int().positive()).min(1).max(100) }),
+]);
+const minuteOfDay = z.number().int().min(0).max(1439);
+export const preferencesBody = z.object({
+  inApp: z.boolean(), email: z.boolean(),
+  quietStart: minuteOfDay.nullable(), quietEnd: minuteOfDay.nullable(),
+  followedPlatforms: z.array(platformEnum).max(5).refine((list) => new Set(list).size === list.length, "Each platform once"),
+  reminderMinutes: z.array(z.union([z.literal(10), z.literal(30), z.literal(60), z.literal(180), z.literal(1440)])).min(1, "Pick at least one reminder time").max(5)
+    .refine((list) => new Set(list).size === list.length, "Each reminder time once"),
+  types: z.partialRecord(z.enum(["badge.awarded", "rank.changed", "contest.reminder", "contest.finished", "digest"]), z.boolean()),
+  weeklyDigest: z.boolean(),
+}).refine((value) => (value.quietStart === null) === (value.quietEnd === null), { message: "Set both quiet hours or neither", path: ["quietStart"] });

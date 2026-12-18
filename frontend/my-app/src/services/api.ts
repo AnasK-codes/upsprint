@@ -177,6 +177,15 @@ export type GoalsData = {
 export type BadgeInfo = { code: string; name: string; description: string; icon: string; category: string };
 export type BadgesData = { earned: Array<BadgeInfo & { awardedAt: string }>; locked: BadgeInfo[] };
 
+export type ContestItem = { id: number; platform: string; name: string; startsAt: string; endsAt: string; durationSeconds: number; url: string; status: string };
+export type NotificationItem = { id: number; type: string; title: string; body: string; url: string | null; createdAt: string; readAt: string | null };
+export type NotificationList = { notifications: NotificationItem[]; nextCursor: number | null; unread: number };
+export type NotificationType = "badge.awarded" | "rank.changed" | "contest.reminder" | "contest.finished" | "digest";
+export type NotificationPreferences = {
+  inApp: boolean; email: boolean; quietStart: number | null; quietEnd: number | null; followedPlatforms: string[];
+  reminderMinutes: number[]; types: Partial<Record<NotificationType, boolean>>; weeklyDigest: boolean;
+};
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -236,6 +245,16 @@ export const api = {
 
   getProgress: (userId: number, range: ProgressRange, signal?: AbortSignal) =>
     request<ProgressData>(`/users/${userId}/progress?range=${range}`, { signal }),
+
+  getContests: (platforms: string[], signal?: AbortSignal) =>
+    request<{ contests: ContestItem[] }>(`/contests?limit=200${platforms.length ? `&platform=${platforms.join(",")}` : ""}`, { signal }),
+  getNotifications: (params: { cursor?: number; limit?: number } = {}, signal?: AbortSignal) =>
+    request<NotificationList>(`/notifications?limit=${params.limit ?? 20}${params.cursor ? `&cursor=${params.cursor}` : ""}`, { signal }),
+  markNotificationsRead: (body: { all: true } | { ids: number[] }) =>
+    request<{ unread: number }>("/notifications/read", { method: "POST", body: JSON.stringify(body) }),
+  getNotificationPreferences: (signal?: AbortSignal) => request<NotificationPreferences>("/notifications/preferences", { signal }),
+  saveNotificationPreferences: (data: NotificationPreferences) =>
+    request<NotificationPreferences>("/notifications/preferences", { method: "PUT", body: JSON.stringify(data) }),
 
   getBadges: (userId: number, signal?: AbortSignal) => request<BadgesData>(`/users/${userId}/badges`, { signal }),
 

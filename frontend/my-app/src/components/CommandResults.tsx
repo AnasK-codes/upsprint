@@ -41,6 +41,7 @@ export function CommandResults({ signedIn, close }: { signedIn: boolean; close: 
   const pages = [
     { title: "Home", href: "/" },
     { title: "Leaderboard", href: "/leaderboard" },
+    { title: "Contest calendar", href: "/contests" },
     { title: "Activity leaderboard", href: "/leaderboard?tab=daily" },
     ...(signedIn ? [
       { title: "Dashboard", href: "/dashboard" }, { title: "My profile", href: "/profile" }, { title: "My groups", href: "/leaderboard?tab=groups" },

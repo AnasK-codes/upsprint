@@ -8,6 +8,7 @@ import type { UserProfile } from "@/services/api";
 import { cn } from "@/utils/cn";
 import { CommandPalette } from "./CommandPalette";
 import { CoderAvatar } from "./CoderAvatar";
+import { NotificationBell } from "./NotificationBell";
 import { BoltMark } from "./marketing/landing/icons";
 import { Button, buttonVariants } from "./ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
@@ -16,7 +17,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
-const marketingLinks = [{ href: "/", text: "Home" }, { href: "/leaderboard", text: "Leaderboard" }];
+const marketingLinks = [{ href: "/", text: "Home" }, { href: "/leaderboard", text: "Leaderboard" }, { href: "/contests", text: "Contests" }];
 const appLinks = [...marketingLinks, { href: "/dashboard", text: "Dashboard" }, { href: "/profile", text: "Profile" }];
 function AccountMenu({ user, logout }: { user: UserProfile; logout: () => Promise<void> }) {
   return (
@@ -69,6 +70,7 @@ export default function Navbar() {
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
           <CommandPalette signedIn={Boolean(user)} />
+          {user && <NotificationBell />}
           <div className="hidden min-w-14 items-center justify-end gap-2 sm:flex" aria-busy={loading}>
             {user ? <AccountMenu user={user} logout={logout} /> : !loading && (
               <>

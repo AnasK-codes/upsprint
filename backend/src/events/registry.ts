@@ -1,5 +1,6 @@
 import { refreshUserLeaderboard } from "../jobs/refreshLeaderboard.js";
 import { awardBadges, syncBadgeCatalog } from "../badges/engine.js";
+import { handleNotification } from "../notifications/consumer.js";
 import { registerConsumer } from "./consumers.js";
 
 /**
@@ -23,4 +24,11 @@ export const badgeEngine = registerConsumer({
     await catalogReady;
     await awardBadges(event.userId);
   },
+});
+
+/** Turns badge, rank, contest and account events into notifications and contest reminders. */
+export const notificationService = registerConsumer({
+  name: "notification-service",
+  types: ["badge.awarded", "rank.changed", "contest.finished", "account.linked"],
+  handle: handleNotification,
 });

@@ -50,6 +50,7 @@
   --color-brand: var(--primary);
   --color-brand-deep: var(--primary-dark);
   --color-brand-cyan: var(--secondary);
+  --color-solar-heat: var(--solar-heat);
   --color-accent: var(--action);
   --color-accent-hover: var(--action-hover);
   --color-on-accent: var(--action-text);
