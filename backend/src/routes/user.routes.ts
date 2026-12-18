@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
 import { handleCheckLimiter, ownershipLimiter } from "../middleware/rateLimit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { getProfile, updateProfile, advanceOnboarding, checkPlatformHandle, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
-import { updateProfileBody, onboardingBody, visibilityBody, connectAccountBody, idParams, changeAccountHandleBody } from "../validation/schemas.js";
+import { getProfile, updateProfile, advanceOnboarding, checkPlatformHandle, connectAccount, getAccountStatus, disconnectAccount, getAccounts, getUserActivity, getUserProgress, updateLeaderboardVisibility, changeAccountHandle, startAccountVerification, verifyAccount } from "../controllers/user.controller.js";
+import { updateProfileBody, onboardingBody, visibilityBody, connectAccountBody, idParams, changeAccountHandleBody, progressQuery } from "../validation/schemas.js";
 
 const router = Router();
 
@@ -40,5 +40,8 @@ router.get("/accounts", authenticate, getAccounts);
 
 /* GET user activity feed */
 router.get("/activity", authenticate, getUserActivity);
+
+/* GET progress dashboard data: yourself in full, other users only when public */
+router.get("/:id/progress", optionalAuthenticate, validate({ params: idParams, query: progressQuery }), getUserProgress);
 
 export default router;

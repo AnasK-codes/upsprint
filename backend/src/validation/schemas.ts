@@ -70,6 +70,7 @@ export const connectAccountBody = z.object({
 });
 
 export const idParams = z.object({ id: positiveInt });
+export const progressQuery = z.object({ range: z.enum(["30d", "90d", "1y", "all"]).default("90d") });
 export const accountIdParams = z.object({ accountId: positiveInt });
 export const groupIdParams = z.object({ groupId: positiveInt });
 export const userIdParams = z.object({ userId: positiveInt });

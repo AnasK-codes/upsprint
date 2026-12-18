@@ -9,6 +9,7 @@ import { usesRedisLeaderboard } from "../leaderboard/boards.js";
 import { projectLeaderboardUser } from "../leaderboard/projection.js";
 import { publishBoardEvent } from "../leaderboard/events.js";
 import { getConnectedRedis } from "../config/redis.js";
+import { invalidateProgress } from "../services/progressCache.js";
 
 export const PLATFORM_WEIGHTS: Record<string, number> = {
   codeforces: 0.6,
@@ -67,6 +68,7 @@ export async function refreshUserLeaderboard(userId: number, projectionOnly = fa
     await refreshActivityAfterAccountChange(tx, userId);
     await refreshLeaderboardEntry(tx, userId, true);
   }, { timeout: 120_000, maxWait: 10_000 });
+  await invalidateProgress(userId);
   if (!process.env.REDIS_URL) return;
   // A concurrent eligibility change replaces this marker and gets its own projection.
   const pending = await prisma.user.findUnique({ where: { id: userId }, select: { ownershipProjection: true } });
