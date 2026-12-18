@@ -125,9 +125,12 @@ body {
 .app-background[data-variant="app"] { background: var(--background); }
 .app-background[data-variant="minimal"] { background: transparent; }
 
-:where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
-  outline: 2px solid var(--action);
-  outline-offset: 3px;
+/* In the base layer so component utilities (e.g. outline-none on the search field) can override it. */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

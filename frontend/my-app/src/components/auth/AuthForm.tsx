@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import Image from "next/image";
+import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, Check, UsersRound } from "lucide-react";
-import { BoltMark, CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail, UserRound, type LucideIcon } from "lucide-react";
+import { BoltMark } from "@/components/marketing/landing/icons";
 import { API_BASE, ApiError, api } from "@/services/api";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/utils/cn";
 
 function GoogleMark() {
   return (
@@ -22,57 +22,31 @@ function GoogleMark() {
   );
 }
 
-const platformRows = [
-  { name: "LeetCode", Glyph: LeetCodeGlyph, linked: true },
-  { name: "Codeforces", Glyph: CodeforcesGlyph, linked: true },
-  { name: "CodeChef", Glyph: CodeChefGlyph, linked: false },
-];
-
-function Float({ src, size, className, delay = 0 }: { src: string; size: number; className: string; delay?: number }) {
+/** Icon-led input; the visible label is the placeholder, the real label is for screen readers. */
+function Field({ id, label, icon: Icon, className, children }: {
+  id: string; label: string; icon: LucideIcon; className?: string; children: ReactNode;
+}) {
   return (
-    <Image src={src} alt="" width={size} height={size} sizes={`${size}px`} draggable={false} aria-hidden="true"
-      style={{ animationDelay: `${delay}s` }}
-      className={`pointer-events-none absolute h-auto select-none drop-shadow-[0_12px_10px_rgb(124_45_8/0.28)] motion-safe:animate-[auth-float_6s_ease-in-out_infinite] ${className}`} />
+    <div className={cn("relative", className)}>
+      <Label htmlFor={id} className="sr-only">{label}</Label>
+      <Icon aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-[1.15rem] -translate-y-1/2 text-ink/80" />
+      {children}
+    </div>
   );
 }
 
-function ProductPreview() {
+const inputClass = "h-14 rounded-2xl border-white/70 bg-white/55 pl-12 text-[0.9375rem] shadow-[inset_0_1px_2px_rgb(120_53_15/6%),0_4px_12px_rgb(120_53_15/5%)] placeholder:text-ink/55";
+
+function PasswordInput({ id, name, placeholder, ...props }: React.ComponentProps<"input"> & { id: string; name: string }) {
+  const [shown, setShown] = useState(false);
   return (
-    <aside className="relative hidden min-w-0 flex-col justify-center overflow-hidden bg-gradient-to-br from-cream/30 via-transparent to-solar/25 px-6 py-12 sm:px-10 lg:flex lg:px-14">
-      <Float src="/art/streak.webp" size={96} delay={0.4} className="top-8 right-8 w-20 rotate-6 xl:w-24" />
-      <Float src="/art/leetcode.webp" size={88} delay={1.2} className="right-4 bottom-10 w-16 -rotate-6 xl:w-20" />
-      <div className="relative mx-auto grid w-full max-w-md gap-7">
-        <div>
-          <p className="mb-3 inline-flex items-center gap-2.5 font-display text-base font-bold text-ink"><BoltMark size={28} /> UpSprint</p>
-          <h2 className="max-w-[16ch] text-balance text-4xl leading-[1.05] font-bold tracking-tight text-ink xl:text-5xl">
-            Your coding practice, in one profile.
-          </h2>
-          <p className="mt-3 max-w-[36ch] text-sm leading-relaxed text-muted">
-            Link the platforms you already use and see how you rank with your study group.
-          </p>
-        </div>
-        <figure className="auth-preview solar-inset m-0 !rounded-3xl">
-          <figcaption className="flex items-baseline justify-between gap-2 px-5 py-4 text-sm font-semibold text-ink">
-            Linked platforms <span className="text-xs font-normal text-muted">Example profile</span>
-          </figcaption>
-          <ul className="divide-y divide-line/60 border-y border-line/60">
-            {platformRows.map(({ name, Glyph, linked }) => (
-              <li key={name} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                <span className="flex items-center gap-2.5 font-medium text-ink"><Glyph size={18} />{name}</span>
-                {linked ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success"><Check size={13} /> Verified</span>
-                ) : (
-                  <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-muted">Ready to link</span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="flex items-center gap-2 px-5 py-3 text-xs text-muted">
-            <UsersRound size={15} /> Verified handles count in group rankings.
-          </div>
-        </figure>
-      </div>
-    </aside>
+    <>
+      <Input id={id} name={name} type={shown ? "text" : "password"} placeholder={placeholder} className={cn(inputClass, "pr-12")} {...props} />
+      <button type="button" onClick={() => setShown((value) => !value)} aria-label={shown ? "Hide password" : "Show password"} aria-pressed={shown}
+        className="absolute top-1/2 right-3 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-ink/70 hover:bg-cream/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+        {shown ? <EyeOff className="size-[1.15rem]" aria-hidden /> : <Eye className="size-[1.15rem]" aria-hidden />}
+      </button>
+    </>
   );
 }
 
@@ -110,47 +84,49 @@ export function AuthForm({ mode, oauthError = false }: { mode: "login" | "signup
     }
   }
 
+  const social = "h-12 w-full justify-center rounded-2xl";
   return (
-    <div className="px-4 py-8 sm:px-8 sm:py-12">
-      <div className="mx-auto grid max-w-6xl overflow-hidden solar-panel lg:min-h-[640px] lg:grid-cols-[1fr_1.05fr] !rounded-[2rem]">
-        <section aria-labelledby="auth-title" className="flex items-center justify-center px-5 py-9 sm:px-12 sm:py-12">
-          <div className="w-full max-w-sm">
-            <h1 id="auth-title" className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{signup ? "Create your account" : "Sign in to UpSprint"}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              {signup ? "Set up your coding profile and join the people you practise with." : "Pick up with your coding profile and private groups."}
-            </p>
-            {error && <p role="alert" className="mt-5 flex items-start gap-2 rounded-control bg-danger-soft px-3 py-2.5 text-sm text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" />{error}</p>}
-            <Button asChild variant="outline" className="mt-6 h-11 w-full">
-              <a href={`${API_BASE}/auth/google`}><GoogleMark /> Continue with Google</a>
-            </Button>
-            <div className="my-5 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-              Or use email
-            </div>
-            <form className="grid gap-3.5" onSubmit={submit} onChange={() => setError("")} aria-busy={busy}>
-              {signup && <div className="grid gap-1.5"><Label htmlFor="name">Full name</Label><Input id="name" name="name" autoComplete="name" maxLength={100} required /></div>}
-              <div className="grid gap-1.5"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="password">Password</Label>
-                <Input id="password" name="password" type="password" autoComplete={signup ? "new-password" : "current-password"}
-                  minLength={signup ? 6 : undefined} maxLength={signup ? 72 : 128} aria-describedby={signup ? "password-hint" : undefined} required />
-                {signup && <p id="password-hint" className="text-xs text-muted">Use at least 6 characters.</p>}
-              </div>
-              {signup && <div className="grid gap-1.5"><Label htmlFor="confirm-password">Confirm password</Label><Input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" maxLength={72} required /></div>}
-              <Button className="mt-1 h-11 w-full" type="submit" disabled={busy}>
-                {busy ? (signup ? "Creating account…" : "Signing in…") : (signup ? "Create account" : "Sign in")}
-                <ArrowRight aria-hidden="true" />
-              </Button>
-            </form>
-            <p className="mt-5 text-sm text-muted">
-              {signup ? "Already have an account?" : "New to UpSprint?"}{" "}
-              <Link href={signup ? "/login" : "/signup"} className="font-semibold text-accent underline-offset-4 hover:underline">
-                {signup ? "Sign in" : "Create an account"}
-              </Link>
-            </p>
-          </div>
-        </section>
-        <ProductPreview />
-      </div>
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10">
+      <section aria-labelledby="auth-title" className="solar-panel auth-preview relative w-full max-w-[26rem] !rounded-[2rem] px-6 py-8 sm:px-9 sm:py-10">
+        <Link href="/" className="mx-auto flex w-fit items-center gap-2.5 rounded-full font-display text-2xl font-bold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+          <BoltMark size={44} /> UpSprint
+        </Link>
+        <h1 id="auth-title" className="mt-6 text-center text-4xl font-bold tracking-tight text-ink">{signup ? "Join UpSprint!" : "Welcome back!"}</h1>
+        <p className="mt-2 text-center text-base text-ink/80">
+          {signup ? "Create your account and start racing" : "Sign in to continue your coding journey"}
+        </p>
+        {error && <p role="alert" className="mt-5 flex items-start gap-2 rounded-2xl bg-danger-soft px-3 py-2.5 text-sm text-danger"><AlertCircle className="mt-0.5 size-4 shrink-0" />{error}</p>}
+
+        <form className="mt-6 grid gap-3" onSubmit={submit} onChange={() => setError("")} aria-busy={busy}>
+          {signup && <Field id="name" label="Full name" icon={UserRound}><Input id="name" name="name" placeholder="Full name" autoComplete="name" maxLength={100} required className={inputClass} /></Field>}
+          <Field id="email" label="Email address" icon={Mail}><Input id="email" name="email" type="email" placeholder="Email address" autoComplete="email" maxLength={254} required className={inputClass} /></Field>
+          <Field id="password" label="Password" icon={Lock}>
+            <PasswordInput id="password" name="password" placeholder="Password" autoComplete={signup ? "new-password" : "current-password"}
+              minLength={signup ? 6 : undefined} maxLength={signup ? 72 : 128} aria-describedby={signup ? "password-hint" : undefined} required />
+          </Field>
+          {signup && <p id="password-hint" className="-mt-1 px-1 text-xs text-muted">Use at least 6 characters.</p>}
+          {signup && <Field id="confirm-password" label="Confirm password" icon={Lock}><PasswordInput id="confirm-password" name="confirmPassword" placeholder="Confirm password" autoComplete="new-password" maxLength={72} required /></Field>}
+          <Button className="mt-2 h-14 w-full text-base" type="submit" disabled={busy}>
+            {busy ? (signup ? "Creating account…" : "Signing in…") : (signup ? "Create Account" : "Sign In")}
+            <ArrowRight aria-hidden="true" />
+          </Button>
+        </form>
+
+        <div className="my-5 flex items-center gap-3 text-sm text-ink/70 before:h-px before:flex-1 before:bg-ink/10 after:h-px after:flex-1 after:bg-ink/10">or</div>
+
+        <div className="grid gap-2">
+          <Button asChild variant="outline" className={social}>
+            <a href={`${API_BASE}/auth/google`}><GoogleMark /> Continue with Google</a>
+          </Button>
+        </div>
+
+        <p className="mt-6 text-center text-sm text-ink/80">
+          {signup ? "Already have an account?" : "Don’t have an account?"}{" "}
+          <Link href={signup ? "/login" : "/signup"} className="font-semibold text-ink underline-offset-4 hover:underline">
+            {signup ? "Sign in" : "Sign up"}
+          </Link>
+        </p>
+      </section>
     </div>
   );
 }
