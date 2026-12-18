@@ -1,0 +1,24 @@
+{
+  "name": "m1-global",
+  "mode": "cold",
+  "cache": "hit",
+  "config": {
+    "rate": 50,
+    "timeUnit": "1s",
+    "warmupS": 0,
+    "durationS": 30
+  },
+  "latencyMs": {
+    "p50": 1,
+    "p95": 1.524,
+    "p99": 2.047,
+    "avg": 1.070187874750164,
+    "min": 0.333,
+    "max": 44.286
+  },
+  "requests": 1501,
+  "reqPerSec": 50.03333333333333,
+  "httpFailedRate": 0,
+  "unexpectedStatusRate": 0,
+  "droppedIterations": 0
+}

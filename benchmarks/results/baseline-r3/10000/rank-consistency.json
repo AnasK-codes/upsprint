@@ -1,0 +1,62 @@
+{
+  "metric": "M15",
+  "listedUsers": 8315,
+  "checked": 5000,
+  "sampled": true,
+  "mismatched": 4994,
+  "mismatchPct": 99.88,
+  "notFoundOnUserEndpoint": 0,
+  "maxAbsRankDifference": 938,
+  "examples": [
+    {
+      "userId": 4449,
+      "listPosition": 19,
+      "userEndpointRank": 21
+    },
+    {
+      "userId": 7831,
+      "listPosition": 17,
+      "userEndpointRank": 19
+    },
+    {
+      "userId": 4679,
+      "listPosition": 22,
+      "userEndpointRank": 25
+    },
+    {
+      "userId": 7963,
+      "listPosition": 20,
+      "userEndpointRank": 23
+    },
+    {
+      "userId": 2383,
+      "listPosition": 25,
+      "userEndpointRank": 28
+    },
+    {
+      "userId": 5448,
+      "listPosition": 10,
+      "userEndpointRank": 11
+    },
+    {
+      "userId": 3175,
+      "listPosition": 14,
+      "userEndpointRank": 16
+    },
+    {
+      "userId": 2421,
+      "listPosition": 24,
+      "userEndpointRank": 27
+    },
+    {
+      "userId": 6030,
+      "listPosition": 27,
+      "userEndpointRank": 32
+    },
+    {
+      "userId": 2448,
+      "listPosition": 15,
+      "userEndpointRank": 17
+    }
+  ]
+}

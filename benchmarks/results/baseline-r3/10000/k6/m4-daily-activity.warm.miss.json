@@ -1,0 +1,24 @@
+{
+  "name": "m4-daily-activity",
+  "mode": "warm",
+  "cache": "miss",
+  "config": {
+    "rate": 50,
+    "timeUnit": "1s",
+    "warmupS": 30,
+    "durationS": 60
+  },
+  "latencyMs": {
+    "p50": 2.1775,
+    "p95": 8.6771,
+    "p99": 9.98016,
+    "avg": 4.162705333333325,
+    "min": 0.399,
+    "max": 25.526
+  },
+  "requests": 3000,
+  "reqPerSec": 50,
+  "httpFailedRate": 0,
+  "unexpectedStatusRate": 0,
+  "droppedIterations": 0
+}

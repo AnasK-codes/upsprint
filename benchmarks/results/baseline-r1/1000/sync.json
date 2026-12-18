@@ -1,0 +1,11 @@
+{
+  "metric": "M10",
+  "mode": "sample-300",
+  "linkedAccountsTotal": 1686,
+  "accountsProcessed": 300,
+  "durationMs": 92339,
+  "perAccountMs": 308,
+  "mockRequests": 300,
+  "mockInjectedErrors": 8,
+  "note": "measured on a sample; not extrapolated"
+}

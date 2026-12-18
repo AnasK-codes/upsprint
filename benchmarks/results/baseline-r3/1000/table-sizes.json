@@ -1,0 +1,85 @@
+{
+  "metric": "M12",
+  "tables": [
+    {
+      "table": "PlatformSnapshot",
+      "rows_est": 1140241,
+      "total_bytes": 1199144960,
+      "heap_bytes": 1082466304,
+      "index_bytes": 90791936,
+      "toast_bytes": 25559040
+    },
+    {
+      "table": "DailyActivity",
+      "rows_est": 137407,
+      "total_bytes": 16867328,
+      "heap_bytes": 9388032,
+      "index_bytes": 7446528,
+      "toast_bytes": 0
+    },
+    {
+      "table": "User",
+      "rows_est": 1000,
+      "total_bytes": 327680,
+      "heap_bytes": 106496,
+      "index_bytes": 180224,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "LinkedAccount",
+      "rows_est": 1585,
+      "total_bytes": 303104,
+      "heap_bytes": 131072,
+      "index_bytes": 131072,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "GroupMember",
+      "rows_est": 1640,
+      "total_bytes": 294912,
+      "heap_bytes": 106496,
+      "index_bytes": 147456,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "Leaderboard",
+      "rows_est": 919,
+      "total_bytes": 221184,
+      "heap_bytes": 57344,
+      "index_bytes": 131072,
+      "toast_bytes": 0
+    },
+    {
+      "table": "Group",
+      "rows_est": 68,
+      "total_bytes": 81920,
+      "heap_bytes": 8192,
+      "index_bytes": 32768,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "_prisma_migrations",
+      "rows_est": -1,
+      "total_bytes": 32768,
+      "heap_bytes": 8192,
+      "index_bytes": 16384,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "JobRun",
+      "rows_est": 0,
+      "total_bytes": 16384,
+      "heap_bytes": 0,
+      "index_bytes": 8192,
+      "toast_bytes": 8192
+    }
+  ],
+  "platformSnapshot": {
+    "rows": 1141200,
+    "accountsWithSnapshots": 1585,
+    "spanDays": 179.8,
+    "rowsPerAccountPerMonth": 121.9,
+    "totalBytes": 1199144960,
+    "bytesPerRow": 1051
+  }
+}

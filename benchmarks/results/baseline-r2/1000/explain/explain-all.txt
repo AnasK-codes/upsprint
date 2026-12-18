@@ -1,0 +1,383 @@
+# EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) - 2026-11-12T15:34:35.419Z
+# vars: {"BATCH":"2025","BRANCH":"CSE","USER_ID":"363","G50":"1","G500":"2","DEEP_OFFSET_CF":"450"}
+# second (warm) execution of each statement
+
+## 01_fetch_latest_snapshots.sql
+Nested Loop  (cost=1001.16..44132.32 rows=2 width=920) (actual time=14.361..52.879 rows=1585 loops=1)
+  Buffers: shared hit=15496
+  ->  Nested Loop  (cost=1000.88..44131.73 rows=2 width=911) (actual time=14.357..52.143 rows=1585 loops=1)
+        Buffers: shared hit=10741
+        ->  Finalize GroupAggregate  (cost=1000.45..31730.59 rows=1585 width=12) (actual time=14.350..49.611 rows=1585 loops=1)
+              Group Key: "PlatformSnapshot"."linkedAccountId"
+              Buffers: shared hit=4401
+              ->  Gather Merge  (cost=1000.45..31698.89 rows=3170 width=12) (actual time=14.336..49.364 rows=3177 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=4401
+                    ->  Partial GroupAggregate  (cost=0.43..30332.97 rows=1585 width=12) (actual time=0.053..33.812 rows=1059 loops=3)
+                          Group Key: "PlatformSnapshot"."linkedAccountId"
+                          Buffers: shared hit=4401
+                          ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..27948.85 rows=473655 width=12) (actual time=0.009..16.083 rows=380400 loops=3)
+                                Heap Fetches: 0
+                                Buffers: shared hit=4401
+        ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..7.81 rows=1 width=907) (actual time=0.001..0.001 rows=1 loops=1585)
+              Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+              Buffers: shared hit=6340
+  ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.28..0.30 rows=1 width=17) (actual time=0.000..0.000 rows=1 loops=1585)
+        Index Cond: (id = ps."linkedAccountId")
+        Buffers: shared hit=4755
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.143 ms
+Execution Time: 52.934 ms
+
+## 02_platform_codeforces_page1.sql
+Limit  (cost=35789.40..35789.41 rows=1 width=72) (actual time=61.303..61.336 rows=50 loops=1)
+  Buffers: shared hit=10139
+  ->  Sort  (cost=35789.40..35789.41 rows=1 width=72) (actual time=61.302..61.334 rows=50 loops=1)
+        Sort Key: ps.rating DESC NULLS LAST, ps."problemsSolved" DESC NULLS LAST
+        Sort Method: top-N heapsort  Memory: 33kB
+        Buffers: shared hit=10139
+        ->  Nested Loop  (cost=1001.16..35789.39 rows=1 width=72) (actual time=14.241..61.274 rows=455 loops=1)
+              Join Filter: (u.id = la."userId")
+              Rows Removed by Join Filter: 252048
+              Buffers: shared hit=10139
+              ->  Nested Loop  (cost=1001.16..35752.62 rows=1 width=26) (actual time=14.239..38.040 rows=503 loops=1)
+                    Join Filter: (ps."linkedAccountId" = la.id)
+                    Buffers: shared hit=6438
+                    ->  Merge Join  (cost=1000.73..31815.86 rows=503 width=26) (actual time=14.232..37.082 rows=503 loops=1)
+                          Merge Cond: (la.id = "PlatformSnapshot"."linkedAccountId")
+                          Buffers: shared hit=4426
+                          ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.28..75.02 rows=503 width=14) (actual time=0.003..0.143 rows=503 loops=1)
+                                Filter: (platform = 'codeforces'::text)
+                                Rows Removed by Filter: 1082
+                                Buffers: shared hit=23
+                          ->  Finalize GroupAggregate  (cost=1000.45..31730.59 rows=1585 width=12) (actual time=14.208..36.846 rows=1585 loops=1)
+                                Group Key: "PlatformSnapshot"."linkedAccountId"
+                                Buffers: shared hit=4403
+                                ->  Gather Merge  (cost=1000.45..31698.89 rows=3170 width=12) (actual time=14.197..36.588 rows=3176 loops=1)
+                                      Workers Planned: 2
+                                      Workers Launched: 2
+                                      Buffers: shared hit=4403
+                                      ->  Partial GroupAggregate  (cost=0.43..30332.97 rows=1585 width=12) (actual time=0.042..34.464 rows=1059 loops=3)
+                                            Group Key: "PlatformSnapshot"."linkedAccountId"
+                                            Buffers: shared hit=4403
+                                            ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..27948.85 rows=473655 width=12) (actual time=0.006..17.456 rows=380400 loops=3)
+                                                  Heap Fetches: 0
+                                                  Buffers: shared hit=4403
+                    ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..7.81 rows=1 width=28) (actual time=0.002..0.002 rows=1 loops=503)
+                          Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+                          Buffers: shared hit=2012
+              ->  Seq Scan on "User" u  (cost=0.00..25.50 rows=902 width=50) (actual time=0.000..0.030 rows=502 loops=503)
+                    Filter: ("leaderboardVisibility" = 'GLOBAL_AND_GROUPS'::"LeaderboardVisibility")
+                    Rows Removed by Filter: 53
+                    Buffers: shared hit=3701
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.238 ms
+Execution Time: 61.361 ms
+
+## 03_platform_codeforces_deep.sql
+Limit  (cost=35789.41..35789.41 rows=1 width=72) (actual time=58.129..58.151 rows=5 loops=1)
+  Buffers: shared hit=10139
+  ->  Sort  (cost=35789.40..35789.41 rows=1 width=72) (actual time=58.109..58.141 rows=455 loops=1)
+        Sort Key: ps.rating DESC NULLS LAST, ps."problemsSolved" DESC NULLS LAST
+        Sort Method: quicksort  Memory: 63kB
+        Buffers: shared hit=10139
+        ->  Nested Loop  (cost=1001.16..35789.39 rows=1 width=72) (actual time=14.049..58.046 rows=455 loops=1)
+              Join Filter: (u.id = la."userId")
+              Rows Removed by Join Filter: 252048
+              Buffers: shared hit=10139
+              ->  Nested Loop  (cost=1001.16..35752.62 rows=1 width=26) (actual time=14.047..34.471 rows=503 loops=1)
+                    Join Filter: (ps."linkedAccountId" = la.id)
+                    Buffers: shared hit=6438
+                    ->  Merge Join  (cost=1000.73..31815.86 rows=503 width=26) (actual time=14.040..33.540 rows=503 loops=1)
+                          Merge Cond: (la.id = "PlatformSnapshot"."linkedAccountId")
+                          Buffers: shared hit=4426
+                          ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.28..75.02 rows=503 width=14) (actual time=0.003..0.140 rows=503 loops=1)
+                                Filter: (platform = 'codeforces'::text)
+                                Rows Removed by Filter: 1082
+                                Buffers: shared hit=23
+                          ->  Finalize GroupAggregate  (cost=1000.45..31730.59 rows=1585 width=12) (actual time=14.007..33.302 rows=1585 loops=1)
+                                Group Key: "PlatformSnapshot"."linkedAccountId"
+                                Buffers: shared hit=4403
+                                ->  Gather Merge  (cost=1000.45..31698.89 rows=3170 width=12) (actual time=13.996..33.045 rows=3176 loops=1)
+                                      Workers Planned: 2
+                                      Workers Launched: 2
+                                      Buffers: shared hit=4403
+                                      ->  Partial GroupAggregate  (cost=0.43..30332.97 rows=1585 width=12) (actual time=0.044..32.175 rows=1059 loops=3)
+                                            Group Key: "PlatformSnapshot"."linkedAccountId"
+                                            Buffers: shared hit=4403
+                                            ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..27948.85 rows=473655 width=12) (actual time=0.006..16.084 rows=380400 loops=3)
+                                                  Heap Fetches: 0
+                                                  Buffers: shared hit=4403
+                    ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..7.81 rows=1 width=28) (actual time=0.002..0.002 rows=1 loops=503)
+                          Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+                          Buffers: shared hit=2012
+              ->  Seq Scan on "User" u  (cost=0.00..25.50 rows=902 width=50) (actual time=0.000..0.031 rows=502 loops=503)
+                    Filter: ("leaderboardVisibility" = 'GLOBAL_AND_GROUPS'::"LeaderboardVisibility")
+                    Rows Removed by Filter: 53
+                    Buffers: shared hit=3701
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.213 ms
+Execution Time: 58.178 ms
+
+## 04_platform_codeforces_filtered.sql
+Limit  (cost=32269.21..32269.21 rows=1 width=72) (actual time=54.096..54.708 rows=32 loops=1)
+  Buffers: shared hit=6063
+  ->  Sort  (cost=32269.21..32269.21 rows=1 width=72) (actual time=54.095..54.707 rows=32 loops=1)
+        Sort Key: ps.rating DESC NULLS LAST, ps."problemsSolved" DESC NULLS LAST
+        Sort Method: quicksort  Memory: 27kB
+        Buffers: shared hit=6063
+        ->  Nested Loop  (cost=1001.44..32269.20 rows=1 width=72) (actual time=14.760..54.699 rows=32 loops=1)
+              Join Filter: (ps."linkedAccountId" = la.id)
+              Buffers: shared hit=6063
+              ->  Merge Join  (cost=1001.01..32018.75 rows=32 width=72) (actual time=14.754..54.614 rows=32 loops=1)
+                    Merge Cond: (la.id = "PlatformSnapshot"."linkedAccountId")
+                    Buffers: shared hit=5935
+                    ->  Nested Loop  (cost=0.56..283.79 rows=32 width=60) (actual time=0.038..0.446 rows=32 loops=1)
+                          Buffers: shared hit=1532
+                          ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.28..75.02 rows=503 width=14) (actual time=0.003..0.116 rows=503 loops=1)
+                                Filter: (platform = 'codeforces'::text)
+                                Rows Removed by Filter: 1082
+                                Buffers: shared hit=23
+                          ->  Memoize  (cost=0.29..0.45 rows=1 width=50) (actual time=0.001..0.001 rows=0 loops=503)
+                                Cache Key: la."userId"
+                                Cache Mode: logical
+                                Hits: 0  Misses: 503  Evictions: 0  Overflows: 0  Memory Usage: 35kB
+                                Buffers: shared hit=1509
+                                ->  Index Scan using "User_pkey" on "User" u  (cost=0.28..0.44 rows=1 width=50) (actual time=0.000..0.000 rows=0 loops=503)
+                                      Index Cond: (id = la."userId")
+                                      Filter: (("leaderboardVisibility" = 'GLOBAL_AND_GROUPS'::"LeaderboardVisibility") AND (batch = '2025'::text) AND (branch = 'CSE'::text))
+                                      Rows Removed by Filter: 1
+                                      Buffers: shared hit=1509
+                    ->  Finalize GroupAggregate  (cost=1000.45..31730.59 rows=1585 width=12) (actual time=14.656..54.121 rows=1536 loops=1)
+                          Group Key: "PlatformSnapshot"."linkedAccountId"
+                          Buffers: shared hit=4403
+                          ->  Gather Merge  (cost=1000.45..31698.89 rows=3170 width=12) (actual time=14.646..53.911 rows=3080 loops=1)
+                                Workers Planned: 2
+                                Workers Launched: 2
+                                Buffers: shared hit=4403
+                                ->  Partial GroupAggregate  (cost=0.43..30332.97 rows=1585 width=12) (actual time=0.044..35.227 rows=1059 loops=3)
+                                      Group Key: "PlatformSnapshot"."linkedAccountId"
+                                      Buffers: shared hit=4403
+                                      ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..27948.85 rows=473655 width=12) (actual time=0.005..15.801 rows=380400 loops=3)
+                                            Heap Fetches: 0
+                                            Buffers: shared hit=4403
+              ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..7.81 rows=1 width=28) (actual time=0.002..0.002 rows=1 loops=32)
+                    Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+                    Buffers: shared hit=128
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.190 ms
+Execution Time: 54.730 ms
+
+## 05_leetcode_leaderboard_page1.sql
+Limit  (cost=37737.67..37737.68 rows=1 width=72) (actual time=55.618..56.136 rows=50 loops=1)
+  Buffers: shared hit=9692
+  ->  Sort  (cost=37737.67..37737.68 rows=1 width=72) (actual time=55.618..56.133 rows=50 loops=1)
+        Sort Key: ps.rating DESC NULLS LAST, ps."problemsSolved" DESC NULLS LAST
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=9692
+        ->  Nested Loop  (cost=1001.44..37737.66 rows=1 width=72) (actual time=14.979..56.059 rows=718 loops=1)
+              Join Filter: (ps."linkedAccountId" = la.id)
+              Buffers: shared hit=9692
+              ->  Merge Join  (cost=1001.01..32086.89 rows=722 width=72) (actual time=14.973..54.822 rows=718 loops=1)
+                    Merge Cond: (la.id = "PlatformSnapshot"."linkedAccountId")
+                    Buffers: shared hit=6820
+                    ->  Nested Loop  (cost=0.56..343.31 rows=722 width=60) (actual time=0.005..0.693 rows=718 loops=1)
+                          Buffers: shared hit=2423
+                          ->  Index Scan using "LinkedAccount_pkey" on "LinkedAccount" la  (cost=0.28..75.02 rows=800 width=14) (actual time=0.003..0.140 rows=800 loops=1)
+                                Filter: (platform = 'leetcode'::text)
+                                Rows Removed by Filter: 785
+                                Buffers: shared hit=23
+                          ->  Memoize  (cost=0.29..0.40 rows=1 width=50) (actual time=0.001..0.001 rows=1 loops=800)
+                                Cache Key: la."userId"
+                                Cache Mode: logical
+                                Hits: 0  Misses: 800  Evictions: 0  Overflows: 0  Memory Usage: 89kB
+                                Buffers: shared hit=2400
+                                ->  Index Scan using "User_pkey" on "User" u  (cost=0.28..0.39 rows=1 width=50) (actual time=0.000..0.000 rows=1 loops=800)
+                                      Index Cond: (id = la."userId")
+                                      Filter: ("leaderboardVisibility" = 'GLOBAL_AND_GROUPS'::"LeaderboardVisibility")
+                                      Rows Removed by Filter: 0
+                                      Buffers: shared hit=2400
+                    ->  Finalize GroupAggregate  (cost=1000.45..31730.59 rows=1585 width=12) (actual time=14.967..54.021 rows=1583 loops=1)
+                          Group Key: "PlatformSnapshot"."linkedAccountId"
+                          Buffers: shared hit=4397
+                          ->  Gather Merge  (cost=1000.45..31698.89 rows=3170 width=12) (actual time=14.958..53.790 rows=3172 loops=1)
+                                Workers Planned: 2
+                                Workers Launched: 2
+                                Buffers: shared hit=4397
+                                ->  Partial GroupAggregate  (cost=0.43..30332.97 rows=1585 width=12) (actual time=0.045..35.969 rows=1058 loops=3)
+                                      Group Key: "PlatformSnapshot"."linkedAccountId"
+                                      Buffers: shared hit=4397
+                                      ->  Parallel Index Only Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..27948.85 rows=473655 width=12) (actual time=0.006..17.226 rows=380400 loops=3)
+                                            Heap Fetches: 0
+                                            Buffers: shared hit=4397
+              ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" ps  (cost=0.43..7.81 rows=1 width=28) (actual time=0.002..0.002 rows=1 loops=718)
+                    Index Cond: (("linkedAccountId" = "PlatformSnapshot"."linkedAccountId") AND ("createdAt" = (max("PlatformSnapshot"."createdAt"))))
+                    Buffers: shared hit=2872
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.200 ms
+Execution Time: 56.162 ms
+
+## 06_prisma_global_leaderboard.sql
+Limit  (cost=0.55..24.28 rows=50 width=28) (actual time=0.006..0.043 rows=50 loops=1)
+  Buffers: shared hit=171
+  ->  Nested Loop  (cost=0.55..393.95 rows=829 width=28) (actual time=0.005..0.041 rows=50 loops=1)
+        Buffers: shared hit=171
+        ->  Index Scan using "Leaderboard_rank_idx" on "Leaderboard"  (cost=0.28..44.06 rows=919 width=28) (actual time=0.003..0.006 rows=56 loops=1)
+              Buffers: shared hit=3
+        ->  Index Scan using "User_pkey" on "User" j0  (cost=0.28..0.38 rows=1 width=4) (actual time=0.000..0.000 rows=1 loops=56)
+              Index Cond: ((id = "Leaderboard"."userId") AND (id IS NOT NULL))
+              Filter: ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility")
+              Rows Removed by Filter: 0
+              Buffers: shared hit=168
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.049 ms
+Execution Time: 0.049 ms
+
+## 07_prisma_filtered_leaderboard.sql
+Limit  (cost=45.11..45.23 rows=50 width=28) (actual time=0.106..0.110 rows=50 loops=1)
+  Buffers: shared hit=21
+  ->  Sort  (cost=45.11..45.25 rows=58 width=28) (actual time=0.106..0.108 rows=50 loops=1)
+        Sort Key: "Leaderboard".rank
+        Sort Method: quicksort  Memory: 29kB
+        Buffers: shared hit=21
+        ->  Hash Join  (cost=24.79..43.41 rows=58 width=28) (actual time=0.037..0.102 rows=62 loops=1)
+              Hash Cond: ("Leaderboard"."userId" = j0.id)
+              Buffers: shared hit=21
+              ->  Seq Scan on "Leaderboard"  (cost=0.00..16.19 rows=919 width=28) (actual time=0.001..0.028 rows=919 loops=1)
+                    Buffers: shared hit=7
+              ->  Hash  (cost=24.01..24.01 rows=63 width=4) (actual time=0.032..0.032 rows=65 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                    Buffers: shared hit=14
+                    ->  Bitmap Heap Scan on "User" j0  (cost=5.88..24.01 rows=63 width=4) (actual time=0.007..0.029 rows=65 loops=1)
+                          Recheck Cond: (batch = '2025'::text)
+                          Filter: ((id IS NOT NULL) AND (branch = 'CSE'::text) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+                          Rows Removed by Filter: 163
+                          Heap Blocks: exact=13
+                          Buffers: shared hit=14
+                          ->  Bitmap Index Scan on "User_batch_idx"  (cost=0.00..5.86 rows=228 width=0) (actual time=0.004..0.004 rows=228 loops=1)
+                                Index Cond: (batch = '2025'::text)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.066 ms
+Execution Time: 0.118 ms
+
+## 08_prisma_daily_activity.sql
+Limit  (cost=11.64..51.91 rows=50 width=47) (actual time=0.044..0.076 rows=50 loops=1)
+  Buffers: shared hit=235
+  ->  Incremental Sort  (cost=11.64..304.82 rows=364 width=47) (actual time=0.044..0.073 rows=50 loops=1)
+        Sort Key: "LinkedAccount"."currentStreak" DESC, "LinkedAccount"."totalActiveDays" DESC
+        Presorted Key: "LinkedAccount"."currentStreak"
+        Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+        Buffers: shared hit=235
+        ->  Nested Loop  (cost=0.56..292.90 rows=364 width=47) (actual time=0.005..0.059 rows=58 loops=1)
+              Buffers: shared hit=235
+              ->  Index Scan Backward using "LinkedAccount_currentStreak_idx" on "LinkedAccount"  (cost=0.28..106.82 rows=404 width=47) (actual time=0.002..0.014 rows=60 loops=1)
+                    Filter: (("totalActiveDays" > 0) AND (platform = 'leetcode'::text))
+                    Buffers: shared hit=55
+              ->  Memoize  (cost=0.29..0.49 rows=1 width=4) (actual time=0.001..0.001 rows=1 loops=60)
+                    Cache Key: "LinkedAccount"."userId"
+                    Cache Mode: logical
+                    Hits: 0  Misses: 60  Evictions: 0  Overflows: 0  Memory Usage: 7kB
+                    Buffers: shared hit=180
+                    ->  Index Scan using "User_pkey" on "User" j0  (cost=0.28..0.48 rows=1 width=4) (actual time=0.000..0.000 rows=1 loops=60)
+                          Index Cond: ((id = "LinkedAccount"."userId") AND (id IS NOT NULL))
+                          Filter: ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility")
+                          Rows Removed by Filter: 0
+                          Buffers: shared hit=180
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.050 ms
+Execution Time: 0.084 ms
+
+## 09_prisma_user_rank.sql
+Limit  (cost=0.55..16.61 rows=1 width=28) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=6
+  ->  Nested Loop  (cost=0.55..16.61 rows=1 width=28) (actual time=0.002..0.003 rows=1 loops=1)
+        Buffers: shared hit=6
+        ->  Index Scan using "Leaderboard_userId_key" on "Leaderboard"  (cost=0.28..8.29 rows=1 width=28) (actual time=0.001..0.001 rows=1 loops=1)
+              Index Cond: ("userId" = 363)
+              Buffers: shared hit=3
+        ->  Index Scan using "User_pkey" on "User" j0  (cost=0.28..8.30 rows=1 width=4) (actual time=0.001..0.001 rows=1 loops=1)
+              Index Cond: ((id IS NOT NULL) AND (id = 363))
+              Filter: ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility")
+              Buffers: shared hit=3
+Planning Time: 0.022 ms
+Execution Time: 0.006 ms
+
+## 10_prisma_group_snapshots_G50.sql
+Sort  (cost=58431.08..58585.28 rows=61680 width=907) (actual time=38.164..48.644 rows=54720 loops=1)
+  Sort Key: "PlatformSnapshot"."createdAt" DESC
+  Sort Method: external merge  Disk: 47288kB
+  Buffers: shared hit=14153, temp read=5911 written=5914
+  ->  Nested Loop  (cost=46.45..28855.66 rows=61680 width=907) (actual time=0.150..12.002 rows=54720 loops=1)
+        Buffers: shared hit=14153
+        ->  HashAggregate  (cost=46.03..46.89 rows=86 width=4) (actual time=0.145..0.160 rows=76 loops=1)
+              Group Key: la.id
+              Batches: 1  Memory Usage: 24kB
+              Buffers: shared hit=19
+              ->  Hash Join  (cost=9.78..45.81 rows=86 width=4) (actual time=0.015..0.140 rows=76 loops=1)
+                    Hash Cond: (la."userId" = "GroupMember"."userId")
+                    Buffers: shared hit=19
+                    ->  Seq Scan on "LinkedAccount" la  (cost=0.00..31.85 rows=1585 width=8) (actual time=0.003..0.076 rows=1585 loops=1)
+                          Buffers: shared hit=16
+                    ->  Hash  (cost=9.15..9.15 rows=50 width=4) (actual time=0.010..0.011 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=3
+                          ->  Index Scan using "GroupMember_groupId_idx" on "GroupMember"  (cost=0.28..9.15 rows=50 width=4) (actual time=0.004..0.007 rows=50 loops=1)
+                                Index Cond: ("groupId" = 1)
+                                Buffers: shared hit=3
+        ->  Index Scan using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot"  (cost=0.43..327.82 rows=717 width=907) (actual time=0.004..0.122 rows=720 loops=76)
+              Index Cond: ("linkedAccountId" = la.id)
+              Buffers: shared hit=14134
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.144 ms
+Execution Time: 52.475 ms
+
+## 10_prisma_group_snapshots_G500.sql
+Gather Merge  (cost=267561.94..327253.70 rows=511608 width=907) (actual time=288.998..473.555 rows=559440 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=58749 read=73778, temp read=62892 written=62925
+  ->  Sort  (cost=266561.91..267201.42 rows=255804 width=907) (actual time=282.027..328.465 rows=186480 loops=3)
+        Sort Key: "PlatformSnapshot"."createdAt" DESC
+        Sort Method: external merge  Disk: 181232kB
+        Buffers: shared hit=58749 read=73778, temp read=62892 written=62925
+        Worker 0:  Sort Method: external merge  Disk: 166136kB
+        Worker 1:  Sort Method: external merge  Disk: 155768kB
+        ->  Hash Semi Join  (cost=77.01..141286.73 rows=255804 width=907) (actual time=3.621..110.489 rows=186480 loops=3)
+              Hash Cond: ("PlatformSnapshot"."linkedAccountId" = la.id)
+              Buffers: shared hit=58735 read=73778
+              ->  Parallel Seq Scan on "PlatformSnapshot"  (cost=0.00..137120.55 rows=473655 width=907) (actual time=2.999..81.270 rows=380400 loops=3)
+                    Buffers: shared hit=58606 read=73778
+              ->  Hash  (cost=66.31..66.31 rows=856 width=4) (actual time=0.287..0.289 rows=777 loops=3)
+                    Buckets: 1024  Batches: 1  Memory Usage: 36kB
+                    Buffers: shared hit=71
+                    ->  Hash Join  (cost=30.28..66.31 rows=856 width=4) (actual time=0.085..0.248 rows=777 loops=3)
+                          Hash Cond: (la."userId" = "GroupMember"."userId")
+                          Buffers: shared hit=71
+                          ->  Seq Scan on "LinkedAccount" la  (cost=0.00..31.85 rows=1585 width=8) (actual time=0.009..0.077 rows=1585 loops=3)
+                                Buffers: shared hit=48
+                          ->  Hash  (cost=24.03..24.03 rows=500 width=4) (actual time=0.072..0.073 rows=500 loops=3)
+                                Buckets: 1024  Batches: 1  Memory Usage: 26kB
+                                Buffers: shared hit=23
+                                ->  Index Scan using "GroupMember_groupId_idx" on "GroupMember"  (cost=0.28..24.03 rows=500 width=4) (actual time=0.011..0.048 rows=500 loops=3)
+                                      Index Cond: ("groupId" = 2)
+                                      Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.165 ms
+JIT:
+  Functions: 54
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.671 ms, Inlining 0.000 ms, Optimization 0.460 ms, Emission 8.525 ms, Total 9.656 ms
+Execution Time: 496.492 ms
+
