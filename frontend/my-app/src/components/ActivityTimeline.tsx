@@ -4,7 +4,7 @@ import type { Activity } from "@/services/api";
 
 const marks = { rank_up: ArrowUpRight, solve: Check, connection: Link2 };
 
-export default function ActivityTimeline({ activities, publicProfile, publicStreak }: { activities: Activity[]; publicProfile?: boolean; publicStreak?: number }) {
+export default function ActivityTimeline({ activities, publicProfile, publicStreak, bare }: { activities: Activity[]; publicProfile?: boolean; publicStreak?: number; bare?: boolean }) {
   if (!activities.length && !publicStreak) return (
     <Empty className="solar-inset py-7">
       <EmptyHeader>
@@ -15,7 +15,7 @@ export default function ActivityTimeline({ activities, publicProfile, publicStre
   );
 
   return (
-    <ol className="divide-y divide-line/60 solar-panel px-4">
+    <ol className={bare ? "divide-y divide-line/60" : "divide-y divide-line/60 solar-panel px-4"}>
       {!!publicStreak && <li className="flex gap-3 py-3.5">
         <Zap className="mt-0.5 shrink-0 text-warning" size={16} aria-hidden="true" />
         <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-ink">{publicStreak}-day coding streak</p><p className="text-sm text-muted">Current public streak</p></div>
