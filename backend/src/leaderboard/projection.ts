@@ -10,6 +10,7 @@ import { readBoardProfiles, type BoardProfile } from "./profiles.js";
 import { ACTIVE_LEADERBOARD_VERSION, activeLeaderboardVersion, versionKey, versionMembership, versionProfiles } from "./redisStore.js";
 import { CACHE_REVISION } from "./cache.js";
 import { publishBoardEvent, type BoardEvent } from "./events.js";
+import { backboneEnabled, emitEvent } from "../events/outbox.js";
 
 const duration = new Histogram({
   name: "upsprint_leaderboard_projection_duration_seconds",
@@ -106,6 +107,18 @@ function parseMembership(value: string | null): Record<string, number> {
   return value ? JSON.parse(value) : {};
 }
 
+/** Only the global and group score boards are announced, and only when the rank moved. */
+async function announceRankChanges(userId: number, events: Iterable<Extract<BoardEvent, { type: "rank" }>>) {
+  const moves: Array<{ board: string; before: number | null; after: number | null }> = [];
+  for (const event of events) {
+    for (const [board, { before, after }] of Object.entries(event.changes)) {
+      if (before !== after && (board === "global" || (board.startsWith("group:") && board.endsWith(":score")))) moves.push({ board, before, after });
+    }
+  }
+  if (!moves.length) return;
+  await prisma.$transaction(async (tx) => { for (const move of moves) await emitEvent(tx, "rank.changed", userId, move); });
+}
+
 export async function projectLeaderboardUser(userId: number) {
   if (!usesRedisLeaderboard()) return;
   const finish = duration.startTimer({ operation: "user" });
@@ -149,6 +162,7 @@ export async function projectLeaderboardUser(userId: number) {
         events.set(family, event);
       }
       for (const event of events.values()) await publishBoardEvent(redis, event);
+      if (backboneEnabled()) await announceRankChanges(userId, events.values());
       if (changed.length === 0) await publishBoardEvent(redis, { type: "refresh", family: "all" });
     });
   } finally {

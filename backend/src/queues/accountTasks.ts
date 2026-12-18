@@ -1,12 +1,18 @@
 import type { AccountQueueTask, Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
+import { backboneEnabled, emitEvent } from "../events/outbox.js";
 import { isPlatform } from "../platforms/index.js";
 import { getContext } from "../utils/requestContext.js";
 import logger from "../utils/logger.js";
 import { getQueue } from "./index.js";
 import { LEADERBOARD_QUEUE, syncQueueName } from "./config.js";
 
-export function queueLeaderboardProjection(tx: Prisma.TransactionClient, userId: number) {
+/**
+ * Ask for the user's boards to be re-projected. With the event backbone on this is an
+ * outbox event handled by the leaderboard-updater consumer; otherwise a BullMQ task.
+ */
+export async function queueLeaderboardProjection(tx: Prisma.TransactionClient, userId: number, reason = "projection") {
+  if (backboneEnabled()) { await emitEvent(tx, "stats.changed", userId, { reason }); return; }
   if (!process.env.REDIS_URL) return;
   return tx.accountQueueTask.create({ data: { userId, requestId: getContext()?.requestId, projectionOnly: true } });
 }

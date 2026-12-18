@@ -291,3 +291,24 @@ QA_TOOLS_DIR="$qa_tools" OUT_DIR="$(mktemp -d)" DESIGN_URL=http://localhost:4358
 Script: `benchmarks/k6/m16-progress.js`. It has not been run yet, and it is not part of `run-all.sh`. Before the numbers are recorded, check that the seeded users have `DailyActivity` and `DailyStat` rows. Otherwise the endpoint returns empty series and the latency understates real use. Record cold and warm cache results separately, as for M1 to M5.
 
 `tests/progress.test.ts` includes a loose response-time guard (1.5 s for a three-platform user with two years of daily rows, 450 contests and 120 topic rows). It only catches accidental N+1 or full-table work. It is not a measurement and must not be quoted as one.
+
+## Phase 7 event backbone (M19)
+
+Step 7.1 asks for the time of a full replay at 100k users. **That has not been measured.**
+
+| Measurement | Value |
+|---|---|
+| Full replay of `leaderboard-updater` at 100k users, from the outbox (`npm run events:replay -- --consumer leaderboard-updater --source outbox`) | `[MEASURE]` |
+| Same replay from Kafka offsets (reset the group, start the consumer) | `[MEASURE]` |
+| Relay publish throughput, events per second | `[MEASURE]` |
+| Outbox publish latency p95 (write to published) | `[MEASURE]` |
+
+How to measure: seed 100k users with `benchmarks/seed`, set `EVENT_BACKBONE=on`, emit one
+`stats.changed` per user, run the replay command above, and save its raw output under
+`benchmarks/results/m19/`. Replay re-projects each user from PostgreSQL, so its time is
+dominated by the Redis projection, not by Kafka.
+
+What was verified instead is correctness, in `backend/tests/events.test.ts` and
+`backend/tests/eventsKafka.test.ts` (against a real Redpanda container): per-user ordering,
+at-least-once publish, duplicate handling, lag reporting and replay by offset reset. Those
+are tests, not benchmarks.

@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
+import { backboneEnabled, emitEvent } from "../events/outbox.js";
 import { refreshUserActivity } from "../jobs/activityProjection.js";
 import { lockLeaderboard, refreshLeaderboardScore } from "../jobs/refreshLeaderboard.js";
 import { isPlatform } from "../platforms/index.js";
@@ -44,7 +45,7 @@ export async function refreshOwnershipRanks(tx: Prisma.TransactionClient, userId
   // SQL API ranks use a window over these per-user scores. The scheduled rebuild
   // refreshes the legacy stored rank column.
   await refreshLeaderboardScore(tx, userId);
-  if (!process.env.REDIS_URL) return;
+  if (!process.env.REDIS_URL && !backboneEnabled()) return;
   await tx.user.update({ where: { id: userId }, data: { ownershipProjection: randomUUID() } });
   return queueLeaderboardProjection(tx, userId);
 }
@@ -96,6 +97,7 @@ export async function verifyOwnershipChallenge(userId: number, id: number) {
         },
       });
       if (!verified.count) throw staleChallenge();
+      if (backboneEnabled()) await emitEvent(tx, "account.linked", userId, { accountId: id, platform: account.platform });
       return {
         account: await tx.linkedAccount.findUniqueOrThrow({ where: { id }, select: accountStatusSelect }),
         task: await refreshOwnershipRanks(tx, userId),
