@@ -1,3 +1,4 @@
+import { atcoderAdapter } from "./atcoder.js";
 import { codechefAdapter } from "./codechef.js";
 import { codeforcesAdapter } from "./codeforces.js";
 import { leetcodeAdapter } from "./leetcode.js";
@@ -10,6 +11,7 @@ const adapters: Record<PlatformName, PlatformAdapter<any>> = {
   leetcode: leetcodeAdapter,
   codeforces: codeforcesAdapter,
   codechef: codechefAdapter,
+  atcoder: atcoderAdapter,
 };
 
 export function isPlatform(name: string): name is PlatformName {

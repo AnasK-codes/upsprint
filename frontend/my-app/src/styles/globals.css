@@ -32,6 +32,7 @@
   --leetcode: #f59e0b;
   --codeforces: #477be8;
   --codechef: #b87945;
+  --atcoder: #4b5563;
   --cream-high: #fff0d5;
   --cream: #ffe4be;
   --solar-heat: #f36b32;
@@ -67,6 +68,7 @@
   --color-leetcode: var(--leetcode);
   --color-codeforces: var(--codeforces);
   --color-codechef: var(--codechef);
+  --color-atcoder: var(--atcoder);
   --color-cream: var(--cream);
   --color-cream-high: var(--cream-high);
   --color-solar: var(--secondary);

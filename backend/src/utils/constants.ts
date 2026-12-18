@@ -1,5 +1,8 @@
 export const VALID_BRANCHES = ["CSE", "IT", "ECE", "ME", "EE", "CE", "CHE"];
-export const VALID_PLATFORMS = ["leetcode", "codeforces", "codechef"];
+import { PLATFORM_NAMES } from "../platforms/types.js";
+
+/** Every platform a user can connect. */
+export const VALID_PLATFORMS: string[] = [...PLATFORM_NAMES];
 
 const isProd = process.env.NODE_ENV === "production";
 

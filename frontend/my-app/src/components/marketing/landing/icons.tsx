@@ -21,6 +21,16 @@ export function CodeChefGlyph({ size = 16, className }: GlyphProps) {
   return <img src="/logos/codechef.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
 }
 
+/** AtCoder has no supplied logo asset, so this is a neutral monogram rather than a copy of its mark. */
+export function AtCoderGlyph({ size = 16, className }: GlyphProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <rect width="24" height="24" rx="6" fill="var(--atcoder)" />
+      <text x="12" y="16" textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="system-ui, sans-serif" fill="#fff">AC</text>
+    </svg>
+  );
+}
+
 export function BoltMark({ size = 36, className }: { size?: number; className?: string }) {
   return (
     <span aria-hidden="true" style={{ width: size, height: size }} className={`flex shrink-0 items-center justify-center rounded-full bg-ink text-cream-high shadow-sm ${className ?? ""}`}>

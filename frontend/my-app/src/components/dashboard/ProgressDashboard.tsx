@@ -6,7 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Flame, Minus, Target, Trophy, Zap } from "lucide-react";
 import { api, ApiError, type ProgressData, type ProgressRange, type ProgressWindow } from "@/services/api";
 import LeaderboardQueryProvider from "@/app/leaderboard/LeaderboardQueryProvider";
-import { CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
+import { AtCoderGlyph, CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
@@ -16,7 +16,7 @@ import Goals from "./Goals";
 import { DifficultyChart, Heatmap, RatingChart, TopicRadar, difficultyColors, platformColor } from "./charts";
 import { activityCoverage, combineDifficulty, percentChange, sumWindow } from "./derive";
 
-const glyphs: Record<string, typeof LeetCodeGlyph> = { leetcode: LeetCodeGlyph, codeforces: CodeforcesGlyph, codechef: CodeChefGlyph };
+const glyphs: Record<string, typeof LeetCodeGlyph> = { leetcode: LeetCodeGlyph, codeforces: CodeforcesGlyph, codechef: CodeChefGlyph, atcoder: AtCoderGlyph };
 const ranges: Array<{ id: ProgressRange; label: string }> = [
   { id: "30d", label: "30 days" }, { id: "90d", label: "90 days" }, { id: "1y", label: "1 year" }, { id: "all", label: "All time" },
 ];
@@ -150,7 +150,7 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
         <Target className="size-8 text-accent" aria-hidden />
         <h3 className="font-display text-xl font-bold text-ink">{owner ? "Link a platform to see your progress" : "No linked platforms yet"}</h3>
         <p className="max-w-md text-sm text-muted">{owner
-          ? "Connect LeetCode, Codeforces or CodeChef and your streaks, rating history and topic strengths will appear here."
+          ? "Connect LeetCode, Codeforces, CodeChef or AtCoder and your streaks, rating history and topic strengths will appear here."
           : "Charts appear once this coder links and verifies a platform."}</p>
         {owner && <Button asChild><Link href="/profile">Connect a platform</Link></Button>}
       </div>

@@ -1,6 +1,7 @@
 import { isTimezone } from "../utils/activityDays.js";
 import { z } from "zod";
 import { VALID_BRANCHES, VALID_PLATFORMS } from "../utils/constants.js";
+import { RANKED_PLATFORMS } from "../platforms/types.js";
 
 // ---- shared pieces -------------------------------------------------------
 
@@ -73,7 +74,7 @@ export const idParams = z.object({ id: positiveInt });
 export const goalBody = z.object({
   period: z.enum(["DAILY", "WEEKLY"]),
   target: z.number({ error: "Set a target between 1 and 500" }).int("Set a whole-number target").min(1, "Set a target between 1 and 500").max(500, "Set a target between 1 and 500"),
-  platform: z.enum(VALID_PLATFORMS as [string, ...string[]]).nullish(),
+  platform: z.enum(RANKED_PLATFORMS).nullish(),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]).nullish(),
 });
 export const goalTargetBody = goalBody.pick({ target: true });
@@ -158,7 +159,7 @@ export const collegeInterestBody = z.object({
 });
 
 const csv = (value: unknown) => (typeof value === "string" ? value.split(",").map((part) => part.trim().toLowerCase()).filter(Boolean) : value);
-const platformEnum = z.enum(VALID_PLATFORMS as [string, ...string[]]);
+const platformEnum = z.enum(RANKED_PLATFORMS);
 export const contestsQuery = z.object({
   platform: z.preprocess(csv, z.array(platformEnum).max(5).optional()),
   from: z.iso.datetime({ offset: true }).optional(),

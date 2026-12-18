@@ -6,7 +6,7 @@ import { platformName } from "@/utils/platforms";
 import { daysBetween, heatLevel, type DifficultyPoint } from "./derive";
 
 export const platformColor = (platform: string) =>
-  ({ leetcode: "var(--leetcode)", codeforces: "var(--codeforces)", codechef: "var(--codechef)" })[platform] ?? "var(--muted)";
+  ({ leetcode: "var(--leetcode)", codeforces: "var(--codeforces)", codechef: "var(--codechef)", atcoder: "var(--atcoder)" })[platform] ?? "var(--muted)";
 export const difficultyColors = { easy: "var(--verified)", medium: "var(--leetcode)", hard: "var(--danger)" } as const;
 
 const shortDate = (iso: string) =>
