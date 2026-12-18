@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 
 const questions = [
   ["Is UpSprint free?", "Yes. You can create an account and use the current features for free."],
-  ["Which coding platforms can I link?", "You can link accounts from LeetCode, Codeforces, and CodeChef."],
+  ["Which coding platforms can I link?", "You can link accounts from LeetCode, Codeforces, CodeChef and AtCoder. AtCoder shows rating and rank but is not part of the global leaderboard score yet."],
   ["How often do my stats sync?", "Your first sync is queued when you link a handle. Scheduled syncs run every six hours by default."],
   ["Who can see my rankings?", "In Profile, choose whether your verified results appear on public leaderboards and in groups, or in your groups only."],
   ["What data does UpSprint use?", "UpSprint reads public coding statistics from the handles you link. Ownership verification uses a temporary code in a public profile field."],

@@ -32,7 +32,7 @@ export function LandingNav() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link href="/leaderboard" className={cn(pillLink, "hidden sm:inline-flex")}>
+          <Link href={isAuthenticated ? "/leaderboard" : "/login"} className={cn(pillLink, "hidden sm:inline-flex")}>
             See live leaderboard <ArrowRight className="size-4" aria-hidden />
           </Link>
           <Sheet>
@@ -47,7 +47,7 @@ export function LandingNav() {
                 <SheetDescription className="text-muted">Track three platforms in one race.</SheetDescription>
               </SheetHeader>
               <nav aria-label="Mobile navigation" className="grid gap-2 px-6 pb-6">
-                <SheetClose asChild><Link href="/leaderboard" className={cn(buttonVariants({ variant: "outline" }), "justify-start")}>Live leaderboard</Link></SheetClose>
+                <SheetClose asChild><Link href={isAuthenticated ? "/leaderboard" : "/login"} className={cn(buttonVariants({ variant: "outline" }), "justify-start")}>Live leaderboard</Link></SheetClose>
                 <SheetClose asChild><Link href="/leaderboard?tab=groups" className={cn(buttonVariants({ variant: "outline" }), "justify-start")}>Study groups</Link></SheetClose>
                 {isAuthenticated ? (
                   <SheetClose asChild><Link href="/profile" className={buttonVariants()}>{user?.name ? `Open ${user.name.split(" ")[0]}'s profile` : "Open your profile"}</Link></SheetClose>

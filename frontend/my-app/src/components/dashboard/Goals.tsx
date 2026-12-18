@@ -6,11 +6,24 @@ import { Plus, Snowflake, Trash2 } from "lucide-react";
 import { api, ApiError, type Goal, type GoalDifficulty, type GoalPeriod, type GoalsData } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
 import { platformName, platforms } from "@/utils/platforms";
 
-const select = "h-10 w-full rounded-xl border border-control-line/70 bg-cream-high/70 px-3 text-sm text-ink outline-none focus-visible:border-accent focus-visible:ring-[3px] focus-visible:ring-accent/50";
+const ANY = "any";
+const triggerClass = "h-10 w-full";
+
+function Choice({ id, value, onChange, options, disabled, describedBy }: {
+  id: string; value: string; onChange: (value: string) => void; options: Array<[string, string]>; disabled?: boolean; describedBy?: string;
+}) {
+  return (
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger id={id} className={triggerClass} aria-describedby={describedBy}><SelectValue /></SelectTrigger>
+      <SelectContent>{options.map(([optionValue, label]) => <SelectItem key={optionValue} value={optionValue}>{label}</SelectItem>)}</SelectContent>
+    </Select>
+  );
+}
 const periodLabel: Record<GoalPeriod, string> = { DAILY: "Daily", WEEKLY: "Weekly" };
 const difficultyLabel: Record<GoalDifficulty, string> = { EASY: "Easy", MEDIUM: "Medium", HARD: "Hard" };
 
@@ -56,30 +69,30 @@ function GoalRow({ goal, busy, onTarget, onRemove }: { goal: Goal; busy: boolean
 
 function AddGoal({ onAdd, pending }: { onAdd: (goal: { period: GoalPeriod; target: number; platform: string | null; difficulty: GoalDifficulty | null }) => void; pending: boolean }) {
   const uid = useId();
-  const [difficulty, setDifficulty] = useState("");
-  const [platform, setPlatform] = useState("");
+  const [period, setPeriod] = useState<GoalPeriod>("DAILY");
+  const [difficulty, setDifficulty] = useState(ANY);
+  const [platform, setPlatform] = useState(ANY);
+  const hasDifficulty = difficulty !== ANY;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     onAdd({
-      period: form.get("period") as GoalPeriod, target: Number(form.get("target")),
-      platform: difficulty ? "leetcode" : platform || null, difficulty: (difficulty || null) as GoalDifficulty | null,
+      period, target: Number(form.get("target")),
+      platform: hasDifficulty ? "leetcode" : platform === ANY ? null : platform, difficulty: hasDifficulty ? (difficulty as GoalDifficulty) : null,
     });
   }
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
       <div className="grid gap-1"><label htmlFor={`${uid}-period`} className="text-xs font-medium text-muted">Period</label>
-        <select id={`${uid}-period`} name="period" className={select} defaultValue="DAILY"><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option></select></div>
+        <Choice id={`${uid}-period`} value={period} onChange={(value) => setPeriod(value as GoalPeriod)} options={[["DAILY", "Daily"], ["WEEKLY", "Weekly"]]} /></div>
       <div className="grid gap-1"><label htmlFor={`${uid}-target`} className="text-xs font-medium text-muted">Problems</label>
         <Input id={`${uid}-target`} name="target" type="number" inputMode="numeric" min={1} max={500} defaultValue={3} required /></div>
       <div className="grid gap-1"><label htmlFor={`${uid}-platform`} className="text-xs font-medium text-muted">Platform</label>
-        <select id={`${uid}-platform`} name="platform" className={select} disabled={Boolean(difficulty)} value={difficulty ? "leetcode" : platform} onChange={(event) => setPlatform(event.target.value)}>
-          <option value="">Any platform</option>{platforms.map((p) => <option key={p} value={p}>{platformName(p)}</option>)}
-        </select></div>
+        <Choice id={`${uid}-platform`} value={hasDifficulty ? "leetcode" : platform} onChange={setPlatform} disabled={hasDifficulty}
+          options={[[ANY, "Any platform"], ...platforms.map((p): [string, string] => [p, platformName(p)])]} /></div>
       <div className="grid gap-1"><label htmlFor={`${uid}-difficulty`} className="text-xs font-medium text-muted">Difficulty</label>
-        <select id={`${uid}-difficulty`} className={select} value={difficulty} onChange={(event) => setDifficulty(event.target.value)} aria-describedby={`${uid}-hint`}>
-          <option value="">Any difficulty</option>{(Object.keys(difficultyLabel) as GoalDifficulty[]).map((d) => <option key={d} value={d}>{difficultyLabel[d]} (LeetCode)</option>)}
-        </select></div>
+        <Choice id={`${uid}-difficulty`} value={difficulty} onChange={setDifficulty} describedBy={`${uid}-hint`}
+          options={[[ANY, "Any difficulty"], ...(Object.keys(difficultyLabel) as GoalDifficulty[]).map((d): [string, string] => [d, `${difficultyLabel[d]} (LeetCode)`])]} /></div>
       <Button type="submit" disabled={pending}><Plus aria-hidden /> Add goal</Button>
       <p id={`${uid}-hint`} className="text-xs text-muted sm:col-span-2 lg:col-span-5">Only LeetCode reports difficulty, so difficulty goals use LeetCode.</p>
     </form>
@@ -125,6 +138,7 @@ export default function Goals() {
                 <p className="text-xs text-muted">
                   {data.freeze.eligibleDate
                     ? `You missed ${formatDay(data.freeze.eligibleDate)}. Use this week’s freeze to keep your streak. It won’t add a day to it.`
+                    : data.freeze.usedThisWeek >= data.freeze.perWeek ? "Nothing to protect right now."
                     : data.freeze.reason ?? "One freeze a week keeps your streak alive after a missed day."}
                   {" "}{data.freeze.usedThisWeek}/{data.freeze.perWeek} used this week.
                 </p>

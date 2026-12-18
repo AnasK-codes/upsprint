@@ -21,7 +21,7 @@ export default function DashboardPage() {
       <div className="mx-auto grid max-w-6xl gap-5">
         <header>
           <h1 className="text-4xl font-bold text-ink sm:text-5xl">Dashboard</h1>
-          <p className="mt-1 text-muted">Your progress across LeetCode, Codeforces and CodeChef.</p>
+          <p className="mt-1 text-muted">Your progress across LeetCode, Codeforces, CodeChef and AtCoder.</p>
         </header>
         {user && !needsOnboarding(user) ? <ProgressDashboard userId={user.id} owner /> : (
           <div role="status" aria-label="Loading dashboard"><Skeleton className="h-64 rounded-panel" /></div>

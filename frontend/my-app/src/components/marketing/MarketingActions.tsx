@@ -17,7 +17,7 @@ export function MarketingActions({ showLeaderboard = false, final = false }: { s
       ) : (
         <a href={`${API_BASE}/auth/google`} className={className}>Get started free with Google <ArrowRight aria-hidden /></a>
       )}
-      {showLeaderboard && <Link href="/leaderboard" className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>View live leaderboard</Link>}
+      {showLeaderboard && <Link href={isAuthenticated ? "/leaderboard" : "/login"} className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>View live leaderboard</Link>}
     </div>
   );
 }
