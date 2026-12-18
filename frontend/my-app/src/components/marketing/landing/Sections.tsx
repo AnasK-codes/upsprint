@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bell, CheckCircle2, Flame, LineChart, ShieldCheck, Star, Trophy, Users } from "lucide-react";
 import { AnimatedShinyText } from "@/components/ui/animated-shiny-text";
@@ -7,7 +8,7 @@ import SpotlightCard from "@/components/SpotlightCard";
 import { cn } from "@/utils/cn";
 import { CtaActions } from "./CtaActions";
 import { CopyCodeButton } from "./CopyCodeButton";
-import { Calendar3D, PeopleBlue, SageOrbs } from "../illustrations";
+import { SageOrbs } from "../illustrations";
 
 const chip = "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold text-ink";
 const h2 = "font-display text-[1.75rem] leading-8 font-extrabold tracking-[-0.02em] text-balance text-ink sm:text-[2.375rem] sm:leading-10";
@@ -88,7 +89,7 @@ export function GroupsAndRoadmap() {
                 <div><p className="text-sm font-semibold text-ink">Placement Prep ’26</p><p className="text-xs text-muted">Sample group · Invite code:</p></div>
                 <CopyCodeButton code="PP26-XY" />
               </div>
-              <PeopleBlue className="-mr-2 -mb-2 hidden size-28 shrink-0 sm:block" />
+              <Image src="/art/people.webp" alt="" width={360} height={299} sizes="140px" draggable={false} className="pointer-events-none -mr-1 -mb-1 hidden h-auto w-[8rem] shrink-0 select-none drop-shadow-[0_10px_8px_rgb(124_45_8/0.25)] sm:block" />
             </div>
           </div>
         </BlurFade>
@@ -104,12 +105,12 @@ export function GroupsAndRoadmap() {
               <ul className="grid flex-1 list-none gap-2.5">
                 {[{ icon: LineChart, label: "Progress Dashboard" }, { icon: Bell, label: "Contest Reminders" }].map(({ icon: Icon, label }) => (
                   <li key={label} className="flex items-center justify-between gap-3 rounded-2xl border border-cream-high bg-cream-high/80 px-4 py-3">
-                    <span className="flex items-center gap-2.5 text-sm font-semibold text-ink"><Icon className="size-4 text-solar" aria-hidden />{label}</span>
-                    <AnimatedShinyText className="mx-0 text-xs font-semibold text-muted">Coming soon</AnimatedShinyText>
+                    <span className="flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap text-ink"><Icon className="size-4 text-solar" aria-hidden />{label}</span>
+                    <AnimatedShinyText className="mx-0 text-xs font-semibold whitespace-nowrap text-muted">Coming soon</AnimatedShinyText>
                   </li>
                 ))}
               </ul>
-              <Calendar3D className="-mr-2 -mb-2 hidden size-28 shrink-0 sm:block" />
+              <Image src="/art/calendar.webp" alt="" width={346} height={360} sizes="140px" draggable={false} className="pointer-events-none -mr-1 -mb-1 hidden h-auto w-[6rem] shrink-0 select-none drop-shadow-[0_10px_8px_rgb(124_45_8/0.25)] sm:block" />
             </div>
           </div>
         </BlurFade>
