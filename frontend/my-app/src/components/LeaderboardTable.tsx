@@ -3,7 +3,6 @@ import { Crown, Flame } from "lucide-react";
 import type { LeaderboardEntry } from "@/services/api";
 import { CoderAvatar } from "@/components/CoderAvatar";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatBoardValue, LeaderboardRow, type BoardMetric, type RankChange } from "./LeaderboardRow";
 import { cn } from "@/utils/cn";
 import { RankBadge } from "@/components/RankBadge";
@@ -40,13 +39,35 @@ export function LeaderboardPodium({ rows, metric, label }: { rows: LeaderboardEn
   );
 }
 
+const bone = "rounded-full bg-ink/10 motion-safe:animate-[board-shimmer_1.4s_ease-in-out_infinite]";
+
+/** Loading placeholder that mirrors the podium and row layout so the page does not jump when data arrives. */
 export function BoardSkeleton() {
   return (
-    <div role="status" aria-label="Loading rankings" className="space-y-3">
-      <div aria-hidden="true" className="grid grid-cols-3 gap-3">
-        {[1, 2, 3].map((index) => <Skeleton key={index} className="h-24 rounded-panel sm:h-32" />)}
+    <div role="status" aria-label="Loading rankings" className="grid gap-5">
+      <div aria-hidden="true" className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3 sm:gap-4">
+        {[0, 1, 2].map((index) => (
+          <div key={index} style={{ animationDelay: `${index * 90}ms` }}
+            className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 solar-panel px-4 py-3 sm:grid-cols-1 sm:justify-items-center sm:gap-3", index === 1 ? "sm:order-first sm:py-8" : "sm:py-5")}>
+            <span className={cn(bone, "h-5 w-8")} />
+            <span className="flex min-w-0 items-center gap-2 sm:flex-col">
+              <span className={cn(bone, "size-8 sm:size-14")} />
+              <span className={cn(bone, "h-4 w-24")} />
+            </span>
+            <span className={cn(bone, "h-6 w-14")} />
+          </div>
+        ))}
       </div>
-      {[1, 2, 3, 4].map((index) => <Skeleton key={index} className="h-12 rounded-control" />)}
+      <div aria-hidden="true" className="grid gap-2">
+        {[0, 1, 2, 3, 4, 5].map((index) => (
+          <div key={index} className="flex items-center gap-3 solar-inset px-4 py-3" style={{ opacity: 1 - index * 0.1 }}>
+            <span className={cn(bone, "h-4 w-7")} />
+            <span className={cn(bone, "size-8")} />
+            <span className={cn(bone, "h-4", ["w-40", "w-32", "w-44", "w-28", "w-36", "w-32"][index])} />
+            <span className={cn(bone, "ml-auto h-4 w-14")} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

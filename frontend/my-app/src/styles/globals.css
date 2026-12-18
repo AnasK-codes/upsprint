@@ -284,3 +284,5 @@ body {
 .font-heading, main h1, main h2 { font-family: var(--font-display), var(--font-jakarta), system-ui, sans-serif; letter-spacing: -0.01em; }
 
 @keyframes auth-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+
+@keyframes board-shimmer { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
