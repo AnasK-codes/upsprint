@@ -93,7 +93,7 @@ export function PlatformTiles() {
           </div>
         </li>
       </ul>
-      <p className="mt-10 text-center text-xs font-medium text-muted">Illustrative sample stats.</p>
+      <p className="mt-10 flex items-center justify-center gap-4 text-xs font-medium text-muted before:h-px before:w-16 before:bg-ink/20 after:h-px after:w-16 after:bg-ink/20">Illustrative sample stats.</p>
     </section>
   );
 }

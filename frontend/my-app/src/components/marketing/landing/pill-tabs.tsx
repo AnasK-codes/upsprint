@@ -29,6 +29,9 @@ export function PillTabs<T extends string>({ value, onValueChange, items, label,
           const active = item.value === value;
           return (
             <TabsPrimitive.Trigger key={item.value} value={item.value}
+              // Radix builds these from useId, which can differ between the server render and hydration in dev.
+              // There are no tab panels here, so use a stable id and drop aria-controls.
+              id={`${label.toLowerCase().replace(/\W+/g, "-")}-tab-${item.value}`} aria-controls={undefined}
               className={cn(
                 "relative inline-flex min-h-9 items-center justify-center gap-2 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 active ? (tone === "dark" ? "text-cream-high" : "text-ink") : "text-muted hover:text-ink",
