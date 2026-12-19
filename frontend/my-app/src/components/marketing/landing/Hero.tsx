@@ -7,6 +7,7 @@ import { BlurFade } from "@/components/ui/blur-fade";
 import type { LeaderboardEntry } from "@/services/api";
 import { DemoWindow } from "./DemoWindow";
 import { PillTabs } from "./pill-tabs";
+import { ScrollTilt } from "./ScrollTilt";
 import { useDemoView, type DemoView } from "./view-context";
 
 const views = [
@@ -34,7 +35,7 @@ export function Hero({ live }: { live?: LeaderboardEntry[] }) {
         </BlurFade>
       </section>
       <section className="mx-auto w-full px-4 sm:px-6 lg:w-[min(92vw,max(63vw,58rem),86rem)]" aria-label="Product preview">
-        <BlurFade delay={0.8} duration={0.7} offset={12}><DemoWindow live={live} /></BlurFade>
+        <BlurFade delay={0.8} duration={0.7} offset={12}><ScrollTilt><DemoWindow live={live} /></ScrollTilt></BlurFade>
       </section>
     </Fragment>
   );

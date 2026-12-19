@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Hero } from "@/components/marketing/landing/Hero";
-import { LandingFooter } from "@/components/marketing/landing/LandingFooter";
 import { LandingNav } from "@/components/marketing/landing/LandingNav";
-import { MoreReasons, PrivacyChoice, StopStalking } from "@/components/marketing/landing/NewSections";
+import { PrivacyChoice } from "@/components/marketing/landing/PrivacyChoice";
+import { StalkingStory } from "@/components/marketing/landing/StalkingStory";
 import { PlatformTiles } from "@/components/marketing/landing/PlatformTiles";
-import { FinalCta, GroupsAndRoadmap, RatingsAndVerification } from "@/components/marketing/landing/Sections";
+import { Finale } from "@/components/marketing/landing/Finale";
+import { HowItWorks } from "@/components/marketing/landing/HowItWorks";
+import { ScrollMeter } from "@/components/marketing/landing/ScrollMeter";
 import { ViewProvider } from "@/components/marketing/landing/view-context";
 import { API_BASE, type LeaderboardEntry } from "@/services/api";
 import { siteUrl } from "@/utils/site";
@@ -49,18 +51,16 @@ export default async function Home() {
   return (
     <ViewProvider>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-      <div className="solar-canvas landing-canvas flex min-h-dvh flex-col">
+      <div style={{ overflow: "clip" }} className="solar-canvas landing-canvas flex min-h-dvh flex-col">
         <LandingNav />
-        <div className="relative z-10 flex flex-1 flex-col gap-5 pt-3 pb-4">
+        <div className="relative z-10 flex flex-1 flex-col gap-5 pt-3">
           <Hero live={live} />
+          <StalkingStory />
+          <ScrollMeter />
           <PlatformTiles />
-          <StopStalking />
           <PrivacyChoice />
-          <RatingsAndVerification />
-          <GroupsAndRoadmap />
-          <MoreReasons />
-          <FinalCta />
-          <LandingFooter />
+          <HowItWorks />
+          <Finale />
         </div>
       </div>
     </ViewProvider>
