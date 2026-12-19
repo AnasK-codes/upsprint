@@ -55,37 +55,40 @@ function Head({ icon, name }: { icon: React.ReactNode; name: string }) {
 
 export function PlatformTiles() {
   return (
-    <section aria-label="Platform and streak highlights" className="mx-auto w-full max-w-[min(94vw,96rem)] px-4 pt-2 sm:px-6 lg:px-0">
-      <ul className="mx-auto grid max-w-[22rem] list-none items-stretch gap-x-6 gap-y-9 min-[30rem]:max-w-none min-[30rem]:grid-cols-2 lg:grid-cols-6 lg:gap-x-9 lg:gap-y-8 xl:grid-cols-5 xl:gap-y-4">
-        <li className="@container lg:col-span-2 xl:col-span-1">
+    <section aria-labelledby="highlights-title" className="mx-auto w-full max-w-[min(94vw,96rem)] px-4 pt-16 sm:px-6 lg:px-0">
+      <h2 id="highlights-title" className="font-display mx-auto mb-10 max-w-3xl text-center text-[2.25rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance text-ink sm:text-[3.5rem]">
+        Every number that matters, side by side.
+      </h2>
+      <ul tabIndex={0} aria-label="Sample stats, swipe sideways on small screens" className="mx-auto grid list-none items-stretch gap-x-6 gap-y-9 rounded-3xl focus-visible:outline-2 focus-visible:outline-accent max-[30rem]:-mx-4 max-[30rem]:flex max-[30rem]:snap-x max-[30rem]:snap-mandatory max-[30rem]:gap-x-4 max-[30rem]:overflow-x-auto max-[30rem]:px-8 max-[30rem]:py-4 max-[30rem]:[scrollbar-width:none] max-[30rem]:[&>li]:w-[78%] max-[30rem]:[&>li]:shrink-0 max-[30rem]:[&>li]:snap-center min-[30rem]:grid-cols-2 lg:grid-cols-6 lg:gap-x-9 xl:grid-cols-5 [&>li]:lg:col-span-2 [&>li:nth-child(4)]:lg:col-start-2 [&>li]:xl:col-span-1 [&>li:nth-child(4)]:xl:col-start-auto">
+        <li className="@container">
           <div className={cn(base, "tile-lc h-full")}>
             <Head icon={<LeetCodeGlyph size={30} />} name="LeetCode" />
             <Stat value={342} label="Medium + Hard" />
             <Art name="leetcode" className="right-[3cqw] bottom-3 w-[38cqw] max-w-[7rem]" />
           </div>
         </li>
-        <li className="@container lg:col-span-2 xl:col-span-1">
+        <li className="@container">
           <div className={cn(base, "tile-cf h-full")}>
             <Head icon={<CodeforcesGlyph size={26} />} name="Codeforces" />
             <Stat value={1642} label="Expert Peak" />
             <Art name="codeforces" className="right-[4cqw] bottom-2 w-[40cqw] max-w-[7.5rem]" />
           </div>
         </li>
-        <li className="@container lg:col-span-2 xl:col-span-1">
+        <li className="@container">
           <div className={cn(base, "tile-cc h-full")}>
             <Head icon={<CodeChefGlyph size={30} />} name="CodeChef" />
             <Stat label="1,310 Rating"><CountUp value={4} />★</Stat>
             <Art name="codechef" className="right-[3cqw] bottom-2 w-[42cqw] max-w-[8rem]" />
           </div>
         </li>
-        <li className="@container lg:col-span-2 lg:col-start-2 xl:col-span-1 xl:col-start-auto">
+        <li className="@container">
           <div className={cn(base, "tile-st h-full")}>
             <Head icon={<Flame className="size-6 fill-solar text-solar" aria-hidden />} name="Streak" />
             <Stat value={14} suffix="d" label="Current Streak" />
             <Art name="streak" className="right-[5cqw] bottom-2 w-[33cqw] max-w-[6.25rem]" />
           </div>
         </li>
-        <li className="@container min-[30rem]:col-span-2 min-[30rem]:mx-auto min-[30rem]:w-[calc(50%-0.75rem)] lg:col-span-2 lg:mx-0 lg:w-auto xl:col-span-1">
+        <li className="@container min-[30rem]:col-span-2 min-[30rem]:mx-auto min-[30rem]:w-[calc(50%-0.75rem)] lg:mx-0 lg:w-auto">
           <div className={cn(base, "tile-gr h-full")}>
             <Head icon={<UsersRound className="size-6 fill-verified/80 text-verified" aria-hidden />} name="Groups" />
             <Stat label="Compete with friends">Join</Stat>
