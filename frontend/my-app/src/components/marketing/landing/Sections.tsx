@@ -123,12 +123,14 @@ export function FinalCta() {
   return (
     <section aria-labelledby="cta-title" className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
       <BlurFade inView>
-        <div className="glass-card relative flex flex-col items-center gap-4 overflow-hidden p-8 text-center sm:p-10">
+        <div data-tone="clear" className="glass-card relative flex flex-col items-center gap-2.5 overflow-hidden px-8 py-5 text-center sm:px-10 sm:py-6">
           <h2 id="cta-title" className="font-display max-w-2xl text-balance text-[2.375rem] leading-[0.98] font-extrabold tracking-[-0.03em] text-ink sm:text-[2.375rem] sm:leading-10">
             Ready to put your three-platform grind in one race?
           </h2>
           <p className="max-w-xl text-pretty text-[0.9375rem] leading-relaxed font-medium text-muted">Link your handles in under a minute, verify ownership with a profile code, and invite your study group.</p>
           <CtaActions />
+          <Image src="/art/blob.webp" alt="" width={360} height={328} sizes="130px" draggable={false} className="pointer-events-none absolute bottom-0 left-4 hidden h-auto w-28 select-none drop-shadow-[0_18px_14px_rgb(124_45_8/0.45)] lg:block" />
+          <Image src="/art/wedge.webp" alt="" width={440} height={327} sizes="150px" draggable={false} className="pointer-events-none absolute right-3 bottom-0 hidden h-auto w-36 select-none drop-shadow-[0_18px_14px_rgb(124_45_8/0.45)] lg:block" />
           <BorderBeam size={140} duration={10} colorFrom="#f36b32" colorTo="#477be8" borderWidth={1.5} />
         </div>
       </BlurFade>

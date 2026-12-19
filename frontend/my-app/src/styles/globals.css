@@ -196,6 +196,19 @@ body {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
+/* Landing page only: the hero artwork covers the first screen and fades into a gradient with soft waves. */
+.solar-canvas.landing-canvas { background: #fec577 url("/landing-bg.svg") top center / 100% 100% no-repeat; }
+.landing-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: max(100vh, 52rem);
+  z-index: -1;
+  pointer-events: none;
+  background: url("/hero-bg.webp") top center / 100% 100% no-repeat;
+  mask-image: linear-gradient(180deg, #000 calc(100% - 16rem), transparent);
+}
+
 .glass-window,
 .glass-card {
   border: 1px solid rgb(255 255 255 / 80%);
@@ -206,6 +219,7 @@ body {
 .glass-window { background: rgb(255 238 214 / 74%); border-radius: 32px; box-shadow: 0 25px 60px rgb(120 53 15 / 16%), 0 5px 18px rgb(120 53 15 / 8%), inset 0 1px 0 rgb(255 255 255 / 85%); }
 .glass-card { background: linear-gradient(145deg, rgb(255 240 217 / 90%) 0%, rgb(255 226 192 / 88%) 100%); }
 .glass-card[data-tone="sage"] { background: linear-gradient(145deg, rgb(242 246 214 / 90%) 0%, rgb(220 236 182 / 88%) 58%, rgb(198 224 152 / 90%) 100%); }
+.glass-card[data-tone="clear"] { background: linear-gradient(145deg, rgb(255 240 217 / 62%) 0%, rgb(255 226 192 / 55%) 100%); }
 .glass-card[data-tone="roadmap"] { background: linear-gradient(145deg, rgb(255 236 208 / 90%) 0%, rgb(255 208 160 / 88%) 100%); }
 /* Glass card: the slanted shape is a pseudo-element, so the text and art on top stay upright. */
 .platform-tile {

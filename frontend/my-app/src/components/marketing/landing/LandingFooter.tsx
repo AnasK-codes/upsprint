@@ -8,11 +8,8 @@ export function LandingFooter() {
         <Link href="/" className="flex shrink-0 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
           <BoltMark size={28} /><span className="font-display text-sm font-bold">UpSprint</span>
         </Link>
-        <span>Built for coders. By coders.</span>
       </div>
       <nav aria-label="Footer" className="flex flex-wrap items-center gap-5 font-medium">
-        <Link href="/leaderboard" className="hover:underline">Leaderboard</Link>
-        <Link href="/leaderboard?tab=groups" className="hover:underline">Study groups</Link>
         <a href="https://github.com/AnasK-codes/upsprint" aria-label="UpSprint on GitHub" rel="noopener noreferrer" target="_blank" className="hover:opacity-75"><GitHubGlyph /></a>
       </nav>
     </footer>

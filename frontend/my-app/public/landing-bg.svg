@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 875 1800" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fdd48f"/><stop offset=".3" stop-color="#fed291"/><stop offset=".6" stop-color="#fec172"/><stop offset=".82" stop-color="#fea94d"/><stop offset="1" stop-color="#fe9a3e"/>
+    </linearGradient>
+    <radialGradient id="cream"><stop offset="0" stop-color="#ffeabc" stop-opacity=".95"/><stop offset="1" stop-color="#ffeabc" stop-opacity="0"/></radialGradient>
+    <radialGradient id="deep"><stop offset="0" stop-color="#fd8a2c" stop-opacity=".85"/><stop offset="1" stop-color="#fd8a2c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0d2" stop-opacity=".55"/><stop offset="1" stop-color="#fff0d2" stop-opacity="0"/></linearGradient>
+    <linearGradient id="warm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fd8f30" stop-opacity=".55"/><stop offset="1" stop-color="#fd8f30" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="875" height="1800" fill="url(#base)"/>
+  <ellipse cx="60" cy="40" rx="420" ry="230" fill="url(#cream)"/>
+  <ellipse cx="880" cy="60" rx="330" ry="300" fill="url(#deep)"/>
+  <ellipse cx="0" cy="1020" rx="380" ry="280" fill="url(#cream)"/>
+  <ellipse cx="900" cy="1150" rx="340" ry="360" fill="url(#deep)"/>
+  <ellipse cx="760" cy="1800" rx="420" ry="220" fill="url(#deep)"/>
+  <!-- soft flowing waves -->
+  <path d="M0 330C90 290 120 180 230 120S420 60 470 0H330C250 70 130 90 0 190Z" fill="url(#light)"/>
+  <path d="M875 90C780 150 790 270 875 330Z" fill="url(#warm)"/>
+  <path d="M875 455C720 490 690 640 540 690S250 700 0 860V960C240 790 420 820 590 750S760 570 875 560Z" fill="url(#light)"/>
+  <path d="M875 700C780 730 760 830 875 900Z" fill="url(#warm)"/>
+  <path d="M0 880C180 800 330 900 520 870S760 760 875 790V900C720 890 640 990 430 990S150 940 0 1010Z" fill="url(#light)"/>
+  <path d="M875 1020C730 1070 760 1250 610 1330S250 1340 0 1470V1560C230 1420 500 1460 680 1370S790 1170 875 1150Z" fill="url(#light)"/>
+  <path d="M0 1650C200 1590 330 1720 540 1700S780 1570 875 1580V1800H0Z" fill="url(#warm)" opacity=".6"/>
+  <g fill="none" stroke="#fff3da" stroke-width="1.5" opacity=".65">
+    <path d="M0 330C90 290 120 180 230 120S420 60 470 0"/>
+    <path d="M875 455C720 490 690 640 540 690S250 700 0 860"/>
+    <path d="M0 880C180 800 330 900 520 870S760 760 875 790"/>
+    <path d="M875 1020C730 1070 760 1250 610 1330S250 1340 0 1470"/>
+    <path d="M0 1650C200 1590 330 1720 540 1700S780 1570 875 1580"/>
+  </g>
+</svg>
