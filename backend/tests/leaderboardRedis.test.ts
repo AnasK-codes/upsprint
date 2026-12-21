@@ -80,7 +80,7 @@ if (process.env.MEASURE_LOCAL_SSE === "1") {
 }
 
 describe("Phase 4 leaderboard projection", () => {
-  it("matches SQL on tied pages and supports rank, around, and cursors", async () => {
+  it("matches SQL on tied scores and supports rank, around, and cursors", async () => {
     const one = await seedRankedUser({ email: "one@example.test", rating: 1800, batch: "2026" });
     const two = await seedRankedUser({ email: "two@example.test", rating: 1800, batch: "2026" });
     const three = await seedRankedUser({ email: "three@example.test", rating: 1400, batch: "2026" });
@@ -90,17 +90,17 @@ describe("Phase 4 leaderboard projection", () => {
     const first = await request(app).get(path).expect(200);
     expect(first.body.data[0]).toMatchObject({ rank: 1, position: 1, user: { id: one.user.id } });
     const second = await request(app).get(path).query({ cursor: first.body.nextCursor }).expect(200);
-    expect(second.body.data[0]).toMatchObject({ rank: 1, position: 2, user: { id: two.user.id } });
+    expect(second.body.data[0]).toMatchObject({ rank: 2, position: 2, user: { id: two.user.id } });
     const last = await request(app).get(path).query({ page: 3 }).expect(200);
     expect(last.body.data[0]).toMatchObject({ rank: 3, position: 3, user: { id: three.user.id } });
     await request(app).get("/leaderboard").query({ cursor: first.body.nextCursor }).expect(409);
 
     const rank = await request(app).get(`/leaderboard/user/${two.user.id}?batch=2026&around=1`).expect(200);
     expect(rank.headers["cache-control"]).toBe("private, no-store");
-    expect(rank.body.around.map((row: { rank: number }) => row.rank)).toEqual([1, 1, 3]);
+    expect(rank.body.around.map((row: { rank: number }) => row.rank)).toEqual([1, 2, 3]);
     vi.stubEnv("LEADERBOARD_BACKEND", "sql");
     const sql = await request(app).get("/leaderboard?batch=2026").expect(200);
-    expect(sql.body.data.map((row: { rank: number }) => row.rank)).toEqual([1, 1, 3]);
+    expect(sql.body.data.map((row: { rank: number }) => row.rank)).toEqual([1, 2, 3]);
 
     vi.stubEnv("LEADERBOARD_BACKEND", "redis");
     const client = await getConnectedRedis();

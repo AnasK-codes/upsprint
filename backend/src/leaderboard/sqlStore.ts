@@ -2,9 +2,16 @@ import { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
 import { eligibleAccount } from "./eligibility.js";
 import { currentStatsJoin } from "../services/platformStatsRead.js";
-import { GLOBAL_SCALE, MAX_RATING, MIN_RATING, SOLVED_STRIDE, liveGroupMetric, type Board, type Cursor, type Slot } from "./boards.js";
+import { GLOBAL_SCALE, MAX_RATING, MIN_RATING, SOLVED_STRIDE, TIE_STRIDE, liveGroupMetric, type Board, type Cursor, type Slot } from "./boards.js";
 
-const globalScore = Prisma.sql`round(COALESCE(l.score, 0) * ${GLOBAL_SCALE})`;
+const globalScore = Prisma.sql`
+  round(COALESCE(l.score, 0) * ${GLOBAL_SCALE})::bigint * ${TIE_STRIDE}::bigint + LEAST(${TIE_STRIDE - 1}::bigint, solved.total)`;
+/** Tie-breaker for equal scores: problems solved across the user's verified accounts. */
+const solvedJoin = Prisma.sql`
+  CROSS JOIN LATERAL (
+    SELECT COALESCE(sum(GREATEST(0, ps."problemsSolved")), 0)::bigint AS total
+    FROM "LinkedAccount" a ${currentStatsJoin} WHERE a."userId" = u.id AND ${eligibleAccount("a")}
+  ) solved`;
 const platformScore = Prisma.sql`
   (CASE WHEN ps.rating IS NULL THEN 0 ELSE LEAST(${MAX_RATING}::bigint, GREATEST(${MIN_RATING}::bigint, ps.rating))
     - ${MIN_RATING}::bigint + 1 END * ${SOLVED_STRIDE}::bigint)
@@ -20,7 +27,7 @@ function groupScores(board: Extract<Board, { kind: "group" }>) {
   const hasVerified = Prisma.sql`EXISTS (SELECT 1 FROM "LinkedAccount" a WHERE a."userId" = u.id AND ${eligibleAccount("a")})`;
   if (board.metric === "score") {
     return Prisma.sql`SELECT u.id, ${globalScore} AS points ${members}
-      LEFT JOIN "Leaderboard" l ON l."userId" = u.id ${group} AND ${hasVerified}`;
+      LEFT JOIN "Leaderboard" l ON l."userId" = u.id ${solvedJoin} ${group} AND ${hasVerified}`;
   }
   if (board.metric === "activity_today" || board.metric === "activity_7d") {
     const days = board.metric === "activity_today" ? 0 : 6;
@@ -52,7 +59,7 @@ function candidates(board: Board) {
     ${board.branch ? Prisma.sql`AND u.branch = ${board.branch}` : Prisma.empty}`;
   if (board.kind === "global") {
     return Prisma.sql`SELECT u.id, ${globalScore} AS points
-      FROM "Leaderboard" l JOIN "User" u ON u.id = l."userId" ${visible}`;
+      FROM "Leaderboard" l JOIN "User" u ON u.id = l."userId" ${solvedJoin} ${visible}`;
   }
   if (board.kind === "streak" && board.platform === "all") {
     return Prisma.sql`SELECT u.id, ${streak(Prisma.sql`u."combinedStreak"`, Prisma.sql`u."combinedActiveDays"`)} AS points
@@ -70,7 +77,7 @@ function candidates(board: Board) {
 
 function ranked(board: Board) {
   return Prisma.sql`WITH candidates AS (${candidates(board)}), ranked AS (
-    SELECT id, points, rank() OVER (ORDER BY points DESC)::int AS rank,
+    SELECT id, points, row_number() OVER (ORDER BY points DESC, id)::int AS rank,
       row_number() OVER (ORDER BY points DESC, id)::int AS position
     FROM candidates
   )`;

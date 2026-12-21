@@ -25,7 +25,7 @@ beforeEach(resetDb);
 /**
  * Visible users (rating): u1 2000, u3 1800, u4 1800, u5 1700, u7 1600
  * Hidden (GROUPS_ONLY):   u2 1900, u6 1700
- * Expected visible ranks: 1, 2, 2, 4, 5
+ * Expected visible ranks: 1 to 5; u3 and u4 tie on rating and are ordered by the tie-breakers.
  */
 async function seedMixed() {
   const u1 = await seedRankedUser({ email: "u1@x.test", rating: 2000, batch: "2024" });
@@ -71,16 +71,24 @@ describe("global leaderboard rank consistency", () => {
     expect(pct).toBe(0);
   });
 
-  it("uses standard competition ranking for ties (1,2,2,4,5)", async () => {
+  it("gives tied users different ranks", async () => {
     await seedMixed();
     const list = await listAll("/leaderboard");
-    expect(list.map((e) => e.rank)).toEqual([1, 2, 2, 4, 5]);
+    expect(list.map((e) => e.rank)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("breaks a score tie by problems solved, then by the earlier account", async () => {
+    const users = await seedMixed();
+    // u4 signed up after u3 but has solved more, so u4 moves ahead.
+    await prisma.platformSnapshot.updateMany({ where: { linkedAccount: { userId: users.u4.id } }, data: { problemsSolved: 900 } });
+    await rebuildLeaderboard();
+    expect((await listAll("/leaderboard")).map((e) => e.userId)).toEqual([users.u1.id, users.u4.id, users.u3.id, users.u5.id, users.u7.id]);
   });
 
   it("hidden users never appear and do not take up ranks", async () => {
     await seedMixed();
     const top = await request(app).get("/leaderboard/top/10");
-    expect(top.body.map((r: { rank: number }) => r.rank)).toEqual([1, 2, 2, 4, 5]);
+    expect(top.body.map((r: { rank: number }) => r.rank)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it("filtered lists rank within the filtered set", async () => {
@@ -118,29 +126,29 @@ describe("global leaderboard rank consistency", () => {
   });
 });
 
-describe("tie-aware ranks in other lists", () => {
-  it("platform leaderboard ranks ties across pages (1,2 | 2,4 | 5)", async () => {
+describe("unique ranks in other lists", () => {
+  it("platform leaderboard ranks ties uniquely across pages (1,2 | 3,4 | 5)", async () => {
     await seedMixed();
     const list = await listAll("/leaderboard?platform=leetcode");
-    expect(list.map((e) => e.rank)).toEqual([1, 2, 2, 4, 5]);
+    expect(list.map((e) => e.rank)).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it("leetcode leaderboard ranks ties", async () => {
+  it("leetcode leaderboard ranks ties uniquely", async () => {
     await seedMixed();
     const list = await listAll("/leaderboard/leetcode");
-    expect(list.map((e) => e.rank)).toEqual([1, 2, 2, 4, 5]);
+    expect(list.map((e) => e.rank)).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it("daily-activity leaderboard ranks equal streaks together", async () => {
+  it("daily-activity leaderboard orders equal streaks", async () => {
     await seedRankedUser({ email: "s1@x.test", rating: 1, currentStreak: 5, totalActiveDays: 10 });
     await seedRankedUser({ email: "s2@x.test", rating: 1, currentStreak: 5, totalActiveDays: 10 });
     await seedRankedUser({ email: "s3@x.test", rating: 1, currentStreak: 3, totalActiveDays: 9 });
     const res = await request(app).get("/leaderboard/daily-activity?limit=2&page=1");
     const res2 = await request(app).get("/leaderboard/daily-activity?limit=2&page=2");
-    expect([...res.body.data, ...res2.body.data].map((r: { rank: number }) => r.rank)).toEqual([1, 1, 3]);
+    expect([...res.body.data, ...res2.body.data].map((r: { rank: number }) => r.rank)).toEqual([1, 2, 3]);
   });
 
-  it("group leaderboard ranks equal values together", async () => {
+  it("group leaderboard orders equal values", async () => {
     const { cookie, userId } = await createUserWithCookie("g@x.test");
     await prisma.linkedAccount.create({ data: { userId, platform: "leetcode", username: "g", verifiedAt: new Date() } });
     const b = await seedRankedUser({ email: "gb@x.test", rating: 1 });
@@ -157,6 +165,6 @@ describe("tie-aware ranks in other lists", () => {
       data: [userId, b.user.id, c.user.id].map((id) => ({ userId: id, groupId: group.id })),
     });
     const res = await request(app).get(`/groups/${group.id}/leaderboard`).set("Cookie", cookie);
-    expect(res.body.data.map((r: { rank: number }) => r.rank)).toEqual([1, 1, 3]);
+    expect(res.body.data.map((r: { rank: number }) => r.rank)).toEqual([1, 2, 3]);
   });
 });

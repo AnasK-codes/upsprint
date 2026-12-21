@@ -29,12 +29,13 @@ const boardDrift = new Counter({
 });
 const BUILD_TTL = 36 * 60 * 60;
 const RETIRE_TTL = 60;
-const LEGACY_ACTIVE_VERSION = "lb:active";
+const LEGACY_ACTIVE_VERSION = "lb:verified:active";
 const BATCH_SIZE = 250;
 
 
 export function boardMembership(profile: BoardProfile) {
   const boards: Record<string, number> = {};
+  const solved = profile.accounts.reduce((total, account) => total + (account.stats?.problemsSolved ?? 0), 0);
   if (profile.leaderboardVisibility === "GLOBAL_AND_GROUPS") {
     const add = (board: Parameters<typeof filteredBoards>[0], points: number) => {
       for (const key of filteredBoards(board, profile.batch, profile.branch)) {
@@ -42,7 +43,7 @@ export function boardMembership(profile: BoardProfile) {
       }
     };
 
-    if (profile.leaderboard) add({ kind: "global" }, globalPoints(profile.leaderboard.score));
+    if (profile.leaderboard) add({ kind: "global" }, globalPoints(profile.leaderboard.score, solved));
     if (profile.combinedActiveDays > 0) {
       add({ kind: "streak", platform: "all" }, streakPoints(profile.combinedStreak, profile.combinedActiveDays));
     }
@@ -58,7 +59,7 @@ export function boardMembership(profile: BoardProfile) {
   const leetcode = profile.accounts.find((account) => account.platform === "leetcode");
   if (!profile.accounts.length) return boards;
   for (const { groupId } of profile.groups) {
-    boards[boardKey({ kind: "group", groupId, metric: "score" })] = globalPoints(profile.leaderboard?.score ?? 0);
+    boards[boardKey({ kind: "group", groupId, metric: "score" })] = globalPoints(profile.leaderboard?.score ?? 0, solved);
     if (!leetcode) continue;
     boards[boardKey({ kind: "group", groupId, metric: "leetcode_streak" })] = leetcode?.currentStreak ?? 0;
     boards[boardKey({ kind: "group", groupId, metric: "total_solved" })] = leetcode?.stats?.problemsSolved ?? 0;
@@ -136,7 +137,7 @@ export async function projectLeaderboardUser(userId: number) {
       const changed = keys.filter((key) => previous[key] !== updated[key]);
       const priorRanks = redis.pipeline();
       for (const key of changed) {
-        if (previous[key] !== undefined) priorRanks.zcount(versionKey(version, key), `(${previous[key]}`, "+inf");
+        if (previous[key] !== undefined) priorRanks.zrevrank(versionKey(version, key), memberKey(userId));
       }
       const prior = changed.some((key) => previous[key] !== undefined) ? await execute(priorRanks) : [];
       const transaction = redis.multi();
@@ -146,7 +147,7 @@ export async function projectLeaderboardUser(userId: number) {
 
       const newRanks = redis.pipeline();
       for (const key of changed) {
-        if (updated[key] !== undefined) newRanks.zcount(versionKey(version, key), `(${updated[key]}`, "+inf");
+        if (updated[key] !== undefined) newRanks.zrevrank(versionKey(version, key), memberKey(userId));
       }
       const ranks = changed.some((key) => updated[key] !== undefined) ? await execute(newRanks) : [];
       const events = new Map<string, Extract<BoardEvent, { type: "rank" }>>();
