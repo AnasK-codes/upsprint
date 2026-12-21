@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1800">
+<svg width="1440" height="900" viewBox="0 0 1440 900">
+  <circle cx="1300" cy="900" r="160" fill="#fff6e4" opacity=".13"/><circle cx="1300" cy="900" r="160" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".7"/>
+  <circle cx="1300" cy="900" r="260" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".7"/>
+  <circle cx="1300" cy="900" r="380" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".58"/>
+  <circle cx="1300" cy="900" r="520" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".46"/>
+  <circle cx="1300" cy="900" r="680" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".34"/>
+  <circle cx="1300" cy="900" r="860" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".24"/>
+</svg>
+<g transform="matrix(1 0 0 -1 0 1800)">
+<svg width="1440" height="900" viewBox="0 0 1440 900">
+  <circle cx="1300" cy="900" r="160" fill="#fff6e4" opacity=".13"/><circle cx="1300" cy="900" r="160" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".7"/>
+  <circle cx="1300" cy="900" r="260" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".7"/>
+  <circle cx="1300" cy="900" r="380" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".58"/>
+  <circle cx="1300" cy="900" r="520" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".46"/>
+  <circle cx="1300" cy="900" r="680" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".34"/>
+  <circle cx="1300" cy="900" r="860" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".24"/>
+</svg>
+</g>
+</svg>

@@ -1,3 +1,5 @@
+import { cn } from "@/utils/cn";
+import Image from "next/image";
 // Platform marks: LeetCode, CodeChef and AtCoder are the owner-supplied logo images in /public/logos; Codeforces is drawn from the Simple Icons path (CC0). They identify each platform by name only and do not imply endorsement.
 type GlyphProps = { size?: number; className?: string };
 
@@ -27,13 +29,7 @@ export function AtCoderGlyph({ size = 16, className }: GlyphProps) {
 }
 
 export function BoltMark({ size = 36, className }: { size?: number; className?: string }) {
-  return (
-    <span aria-hidden="true" style={{ width: size, height: size }} className={`flex shrink-0 items-center justify-center rounded-full bg-ink text-cream-high shadow-sm ${className ?? ""}`}>
-      <svg width={size / 2} height={size / 2} viewBox="0 0 24 24" fill="none">
-        <path d="M13 3L5 14H12L11 21L19 10H12L13 3Z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-      </svg>
-    </span>
-  );
+  return <Image src="/logo.png" alt="" width={size} height={size} priority className={cn("shrink-0 drop-shadow-sm", className)} />;
 }
 
 export function GitHubGlyph({ size = 18 }: { size?: number }) {

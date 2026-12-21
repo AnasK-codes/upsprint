@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1800">
+<svg width="1440" height="900" viewBox="0 0 1440 900">
+  <path d="M0 760C320 690 520 420 830 330S1250 190 1440 0V130C1270 300 1070 370 860 450S420 800 0 900Z" fill="#fff6e4" opacity=".22"/>
+  <path d="M0 760C320 690 520 420 830 330S1250 190 1440 0" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".75"/>
+  <path d="M420 900C640 800 800 640 1060 590S1340 470 1440 380V500C1320 600 1220 670 1060 710S760 850 660 900Z" fill="#fff6e4" opacity=".22"/>
+  <path d="M420 900C640 800 800 640 1060 590S1340 470 1440 380" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".75"/>
+</svg>
+<g transform="matrix(1 0 0 -1 0 1800)">
+<svg width="1440" height="900" viewBox="0 0 1440 900">
+  <path d="M0 760C320 690 520 420 830 330S1250 190 1440 0V130C1270 300 1070 370 860 450S420 800 0 900Z" fill="#fff6e4" opacity=".22"/>
+  <path d="M0 760C320 690 520 420 830 330S1250 190 1440 0" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".75"/>
+  <path d="M420 900C640 800 800 640 1060 590S1340 470 1440 380V500C1320 600 1220 670 1060 710S760 850 660 900Z" fill="#fff6e4" opacity=".22"/>
+  <path d="M420 900C640 800 800 640 1060 590S1340 470 1440 380" fill="none" stroke="#fffaf0" stroke-width="2" opacity=".75"/>
+</svg>
+</g>
+</svg>

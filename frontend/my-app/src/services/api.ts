@@ -45,8 +45,43 @@ function getBoardPage(path: string, page: number, limit: number, filters?: Board
   return request<BoardPage>(`${path}?${params}`, { signal });
 }
 
-export function openLeaderboardStream(params: URLSearchParams) {
-  return new EventSource(`${API_BASE}/leaderboard/stream?${params}`, { withCredentials: true });
+/**
+ * Server-sent events that only stay connected while the page is visible. Browsers allow six HTTP/1.1
+ * connections per host, so streams left open by hidden tabs or back/forward-cached pages would
+ * eventually block every other API request. Returns a function that closes the stream for good.
+ */
+export function openVisibleStream(path: string, listeners: Record<string, (event: MessageEvent<string>) => void>) {
+  let source: EventSource | undefined;
+  let done = false;
+  const close = () => {
+    source?.close();
+    source = undefined;
+  };
+  const stop = () => {
+    done = true;
+    close();
+    document.removeEventListener("visibilitychange", sync);
+    window.removeEventListener("pagehide", close);
+    window.removeEventListener("pageshow", sync);
+  };
+  function sync() {
+    if (done || typeof EventSource === "undefined") return;
+    if (document.visibilityState === "hidden") return close();
+    if (source) return;
+    source = new EventSource(`${API_BASE}${path}`, { withCredentials: true });
+    for (const [type, listener] of Object.entries(listeners)) source.addEventListener(type, listener);
+    // The server sends "end" when it will not serve this stream any further.
+    source.addEventListener("end", stop);
+  }
+  document.addEventListener("visibilitychange", sync);
+  window.addEventListener("pagehide", close);
+  window.addEventListener("pageshow", sync);
+  sync();
+  return stop;
+}
+
+export function openLeaderboardStream(params: URLSearchParams, listeners: Record<string, (event: MessageEvent<string>) => void>) {
+  return openVisibleStream(`/leaderboard/stream?${params}`, listeners);
 }
 
 export type AccountSyncStatus = "PENDING_SYNC" | "OK" | "FAILED";

@@ -178,12 +178,8 @@ body {
 .solar-canvas {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  /* Supplied hero artwork: painted once over the first screen; the gradient carries its colours down the long page. */
-  background:
-    linear-gradient(180deg, transparent calc(max(100vh, 52rem) - 7rem), #fb8527 max(100vh, 52rem), transparent calc(max(100vh, 52rem) + 1px)),
-    url("/hero-bg.webp") top center / 100% max(100vh, 52rem) no-repeat,
-    linear-gradient(180deg, #fb8527 max(100vh, 52rem), #f5822d 100%);
+  /* clip, not hidden: hidden makes a scroll container and stops sticky headers and footers. */
+  overflow: clip;
 }
 .solar-canvas::after {
   content: "";
@@ -208,6 +204,34 @@ body {
   background: url("/hero-bg.webp") top center / 100% 100% no-repeat;
   mask-image: linear-gradient(180deg, #000 calc(100% - 16rem), transparent);
 }
+
+/* Every other page: the same colours without the artwork. The colours stay put; the highlight
+   lines differ per page and scroll with the content, repeating so long pages never stretch them. */
+.solar-canvas:not(.landing-canvas) {
+  background:
+    radial-gradient(60% 45% at 8% 4%, rgb(255 234 188 / 95%), transparent),
+    radial-gradient(45% 55% at 100% 8%, rgb(253 138 44 / 85%), transparent),
+    radial-gradient(50% 55% at 100% 100%, rgb(253 138 44 / 70%), transparent),
+    linear-gradient(90deg, #fdd48f, #fed291 30%, #fec172 60%, #fea94d 82%, #fe9a3e);
+  background-attachment: fixed;
+}
+.solar-canvas:not(.landing-canvas)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--page-pattern, url("/bg/default.svg")) top center / max(100%, 56rem) auto repeat-y;
+}
+.solar-canvas[data-bg="leaderboard"] { --page-pattern: url("/bg/leaderboard.svg"); }
+.solar-canvas[data-bg="contests"] { --page-pattern: url("/bg/contests.svg"); }
+.solar-canvas[data-bg="dashboard"] { --page-pattern: url("/bg/dashboard.svg"); }
+.solar-canvas[data-bg="profile"] { --page-pattern: url("/bg/profile.svg"); }
+.solar-canvas[data-bg="user"] { --page-pattern: url("/bg/user.svg"); }
+.solar-canvas[data-bg="notifications"] { --page-pattern: url("/bg/notifications.svg"); }
+.solar-canvas[data-bg="login"] { --page-pattern: url("/bg/login.svg"); }
+.solar-canvas[data-bg="signup"] { --page-pattern: url("/bg/signup.svg"); }
+.solar-canvas[data-bg="onboarding"] { --page-pattern: url("/bg/onboarding.svg"); }
 
 .glass-window,
 .glass-card {
@@ -293,10 +317,41 @@ body {
   background: rgb(255 247 232 / 78%);
   box-shadow: 0 6px 16px rgb(120 53 15 / 7%), inset 0 1px 0 rgb(255 255 255 / 80%);
 }
+/* Raised, lighter cards for the dashboard and leaderboard. */
+.premium-surface .solar-panel {
+  border-color: rgb(255 255 255 / 92%);
+  background: linear-gradient(180deg, rgb(255 250 240 / 95%), rgb(255 240 218 / 92%));
+  box-shadow: 0 1px 2px rgb(87 32 9 / 7%), 0 14px 34px -14px rgb(120 53 15 / 28%), 0 40px 70px -40px rgb(120 53 15 / 35%), inset 0 1px 0 #fff;
+}
+.premium-surface .solar-inset {
+  border-color: rgb(120 53 15 / 9%);
+  background: rgb(255 253 248 / 72%);
+  box-shadow: 0 1px 2px rgb(87 32 9 / 6%), inset 0 1px 0 #fff;
+}
 .solar-row { border-radius: 1.125rem; background: rgb(255 247 232 / 70%); border: 1px solid rgb(255 255 255 / 60%); }
 .solar-row[aria-current="true"] { background: linear-gradient(90deg, rgb(255 222 160 / 75%), rgb(255 238 205 / 70%)); border-color: rgb(255 255 255 / 85%); }
 .font-heading, main h1, main h2 { font-family: var(--font-display), var(--font-jakarta), system-ui, sans-serif; letter-spacing: -0.01em; }
 
 @keyframes auth-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
 
+@keyframes board-row-in { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes flame-flicker { 50% { transform: scale(1.18) rotate(-6deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .board-rows > tr { animation: board-row-in 0.45s ease-out both; }
+  .board-rows > tr:nth-child(2) { animation-delay: 40ms; }
+  .board-rows > tr:nth-child(3) { animation-delay: 80ms; }
+  .board-rows > tr:nth-child(4) { animation-delay: 120ms; }
+  .board-rows > tr:nth-child(5) { animation-delay: 160ms; }
+  .board-rows > tr:nth-child(6) { animation-delay: 200ms; }
+  .board-rows > tr:nth-child(n+7) { animation-delay: 240ms; }
+  .board-rows .lucide-flame:not(.text-muted) { animation: flame-flicker 1.4s ease-in-out infinite; }
+}
+@keyframes crown-float { 50% { translate: 0 -5px; rotate: 3deg; } }
+@keyframes twinkle { 0%, 100% { opacity: 0; scale: 0.4; } 50% { opacity: 1; scale: 1.1; } }
+@keyframes sheen { 0%, 55% { left: -50%; } 85%, 100% { left: 140%; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(22px); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Landing animation; `both` keeps the element hidden during its delay. */
+  .rise { animation: rise-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
+}
 @keyframes board-shimmer { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }

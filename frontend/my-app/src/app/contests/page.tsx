@@ -79,7 +79,7 @@ function Calendar() {
                   return (
                     <li key={contest.id} className="solar-panel flex flex-wrap items-center gap-3 p-4">
                       {Glyph && <Glyph className="size-7 shrink-0" aria-label={platformName(contest.platform)} />}
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         <p className="font-semibold text-ink">{contest.name}</p>
                         <p className="text-sm text-muted">{time.format(new Date(contest.startsAt))} · {duration(contest.durationSeconds)}</p>
                       </div>

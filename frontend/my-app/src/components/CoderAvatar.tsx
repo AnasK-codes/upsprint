@@ -26,7 +26,7 @@ export function CoderAvatar({ name, url, className, size = 32 }: {
 }) {
   const [failedSource, setFailedSource] = useState<string>();
   const image = avatarSource(url);
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => [...part][0]).join("").toUpperCase();
   return (
     <Avatar aria-hidden="true" className={className}>
       {image && image.src !== failedSource ? (

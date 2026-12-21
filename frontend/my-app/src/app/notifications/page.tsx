@@ -94,10 +94,10 @@ function Inbox() {
       <div className="flex items-center justify-between gap-3"><h2 id="inbox" className="text-xl font-bold text-ink">Inbox</h2>
         {(first.data?.unread ?? 0) > 0 && <Button variant="outline" size="sm" onClick={() => readAll.mutate()}>Mark all read</Button>}</div>
       {first.isPending ? <Skeleton className="h-24 rounded-2xl" /> : items.length === 0 ? <p className="text-sm text-muted">Nothing here yet.</p> : (
-        <ul className="grid gap-2">{items.map((item) => (
-          <li key={item.id} className="rounded-2xl solar-inset p-3">
-            <Link href={item.url ?? "#"} className="block focus-visible:outline-2 focus-visible:outline-accent">
-              <p className="flex items-center gap-2 text-sm font-semibold text-ink">{!item.readAt && <span aria-label="Unread" className="size-2 rounded-full bg-solar-heat" />}{item.title}</p>
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">{items.map((item) => (
+          <li key={item.id} className="min-w-0 rounded-2xl solar-inset p-3">
+            <Link href={item.url ?? "#"} className="block min-w-0 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-accent">
+              <p className="flex items-center gap-2 text-sm font-semibold text-ink">{!item.readAt && <span aria-label="Unread" className="size-2 shrink-0 rounded-full bg-solar-heat" />}{item.title}</p>
               <p className="text-xs text-muted">{item.body}</p>
               <p className="mt-0.5 text-xs text-muted">{new Date(item.createdAt).toLocaleString()}</p>
             </Link>
