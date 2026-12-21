@@ -31,7 +31,7 @@ export default function PlatformCard({ platform, account, onConnect, onDisconnec
     : { text: "Connected", variant: "success" as const };
   return (
     <article className={bare ? "flex h-full min-w-0 flex-col" : "flex min-w-0 flex-col solar-panel p-4"}>
-      <div className={`flex items-center justify-between gap-2 ${drift}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 ${drift}`}>
         <h3 className="flex items-center gap-2.5 font-display text-lg font-bold text-ink">
           <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl solar-inset">{Glyph && <Glyph size={20} />}</span>
           {label}

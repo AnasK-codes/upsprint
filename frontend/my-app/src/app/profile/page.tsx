@@ -79,17 +79,16 @@ export default function ProfilePage() {
   const profileId = user?.id;
   useEffect(() => {
     if (!profileId) return;
-    const stream = openLeaderboardStream(new URLSearchParams({ accounts: "1" }));
     let refresh: ReturnType<typeof setTimeout> | undefined;
     function onUpdate() {
       clearTimeout(refresh);
       refresh = setTimeout(() => void fetchProfile(false), 150);
     }
-    for (const event of ["ready", "account", "account-refresh", "reset"]) stream.addEventListener(event, onUpdate);
-    stream.addEventListener("end", () => stream.close());
+    const stop = openLeaderboardStream(new URLSearchParams({ accounts: "1" }),
+      { ready: onUpdate, account: onUpdate, "account-refresh": onUpdate, reset: onUpdate });
     return () => {
       clearTimeout(refresh);
-      stream.close();
+      stop();
     };
   }, [profileId, fetchProfile]);
 
@@ -195,7 +194,7 @@ export default function ProfilePage() {
           {user.accounts.some(({ verifiedAt }) => !verifiedAt) && <p className="mt-1 text-sm text-muted">Use Verify handle to resume ownership verification.</p>}
         </section>
 
-        <BentoGrid className="w-full">
+        <BentoGrid className="w-full md:[grid-template-rows:auto_minmax(18rem,auto)_minmax(18rem,auto)_1fr]">
           {connectablePlatforms.map((platform) => {
             const account = user.accounts.find((item) => item.platform.toLowerCase() === platform);
             return (
@@ -211,7 +210,7 @@ export default function ProfilePage() {
             );
           })}
 
-          <BentoGridItem titleFirst labelledBy="activity-title" className="md:col-span-2 md:row-span-2"
+          <BentoGridItem titleFirst labelledBy="activity-title" className="md:col-span-2 md:row-span-3"
             icon={<Zap size={18} aria-hidden="true" className="text-warning" />}
             title={<h2 id="activity-title">Recent activity</h2>}
             description="Updates appear as your coding platforms sync."

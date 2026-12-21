@@ -54,7 +54,7 @@ export async function refreshLeaderboardEntry(tx: Prisma.TransactionClient, user
 export async function rerankLeaderboard(tx: Prisma.TransactionClient) {
   await tx.$executeRaw`
     WITH ranks AS (
-      SELECT l.id, RANK() OVER (ORDER BY round(l.score * 420) DESC)::int AS rank
+      SELECT l.id, ROW_NUMBER() OVER (ORDER BY round(l.score * 420) DESC, l."userId")::int AS rank
       FROM "Leaderboard" l JOIN "User" u ON u.id = l."userId"
       WHERE u."leaderboardVisibility" = 'GLOBAL_AND_GROUPS'
     )

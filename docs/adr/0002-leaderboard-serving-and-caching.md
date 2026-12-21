@@ -26,15 +26,13 @@ one SQL aggregate in each member's current timezone. Those results share the Red
 cache.
 
 The normalized score uses a fixed scale of 420, which exactly represents the increments
-of the three platform weights. Platform boards pack rating and problems solved in an
-integer whose value is exactly representable as a Redis double. Streak boards pack the
-current streak and total active days. Integer IDs use a fixed-width inverse encoding so
-Redis reverse ordering breaks ties by ascending user ID. The competition rank is one
-plus the number of scores strictly greater. This gives ranks such as 1, 2, 2, 4 and distinct
-row positions for jumping across pages. Group raw metrics use the original integer values.
+of the three platform weights. Score boards (global and group score) pack that value above
+the total problems solved; platform boards pack rating and problems solved; streak boards
+pack the current streak and total active days. All are integers that a Redis double holds
+exactly. Integer IDs use a fixed-width inverse encoding, so Redis reverse ordering breaks any
+remaining tie by ascending user ID. No two users share a rank: the rank is the row position.
 
-Position and competition rank are read together with `ZREVRANGE`, `ZREVRANK` and `ZCOUNT`
-inside one read script. Redis profile hydration uses one `HMGET` and a batched PostgreSQL
+Rank changes use `ZREVRANK`, and each page is read with `ZREVRANGE` inside one read script. Redis profile hydration uses one `HMGET` and a batched PostgreSQL
 lookup for missing entries. Signed cursors are scoped to their board and serving version.
 A version swap invalidates old cursors, and callers can restart or use `page`. Live
 reordering can shift rows between requests.

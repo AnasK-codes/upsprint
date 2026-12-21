@@ -7,7 +7,8 @@ export const versionKey = (version: string, name: string) => `lb:${version}:${na
 export const versionProfiles = (version: string) => versionKey(version, "profiles");
 export const versionMembership = (version: string) => versionKey(version, "membership");
 
-export const ACTIVE_LEADERBOARD_VERSION = "lb:verified:active";
+// Renamed when the score encoding changes, so old projections are never read with the new one.
+export const ACTIVE_LEADERBOARD_VERSION = "lb:tiebreak:active";
 
 export async function activeLeaderboardVersion(redis: Redis) {
   const active = await redis.get(ACTIVE_LEADERBOARD_VERSION);
@@ -17,8 +18,7 @@ export async function activeLeaderboardVersion(redis: Redis) {
   return active;
 }
 
-// Evaluate positions and competition ranks in the same Redis snapshot. Ranking
-// by position alone would assign different ranks to users with tied scores.
+// Every rank is unique: equal scores are ordered by member key, so the earlier account comes first.
 const readWindow = `
 local key = KEYS[1]
 local offset = tonumber(ARGV[1])
@@ -37,18 +37,16 @@ end
 if mode == "rank" then
   if not position then return {0} end
   local score = redis.call('ZSCORE', key, target)
-  return {0, target, score, redis.call('ZCOUNT', key, '(' .. score, '+inf') + 1, position + 1}
+  return {0, target, score, position + 1, position + 1}
 end
 
 local values = redis.call('ZREVRANGE', key, offset, offset + limit, 'WITHSCORES')
 local result = {#values > 2 * limit and 1 or 0}
-local ranks = {}
 for i = 1, math.min(#values, 2 * limit), 2 do
   local score = values[i + 1]
-  if not ranks[score] then ranks[score] = redis.call('ZCOUNT', key, '(' .. score, '+inf') + 1 end
   result[#result + 1] = values[i]
   result[#result + 1] = score
-  result[#result + 1] = ranks[score]
+  result[#result + 1] = offset + (i + 1) / 2
   result[#result + 1] = offset + (i + 1) / 2
 end
 return result

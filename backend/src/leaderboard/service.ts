@@ -1,6 +1,6 @@
 import prisma from "../config/db.js";
-import { boardKey, decodeCursor, encodeCursor, GLOBAL_SCALE, InvalidLeaderboardCursor, liveGroupMetric,
-  usesRedisLeaderboard, type Board, type Slot } from "./boards.js";
+import { boardKey, decodeCursor, encodeCursor, InvalidLeaderboardCursor, liveGroupMetric,
+  scoreFromPoints, usesRedisLeaderboard, type Board, type Slot } from "./boards.js";
 import { cachedPage } from "./cache.js";
 import { fetchBoardProfiles, type BoardProfile } from "./profiles.js";
 import { redisLeaderboardStore, type RedisLeaderboardStore } from "./redisStore.js";
@@ -13,11 +13,11 @@ function present(board: Board, slot: Slot, profile: BoardProfile) {
   const user = { id, name, avatarUrl };
   if (board.kind === "global") {
     return { id: profile.leaderboard?.id ?? id, userId: id, rank, position, user,
-      score: profile.leaderboard?.score ?? slot.points / GLOBAL_SCALE,
+      score: profile.leaderboard?.score ?? scoreFromPoints(slot.points),
       scoreType: "normalized", updatedAt: profile.leaderboard?.updatedAt };
   }
   if (board.kind === "group") {
-    const score = board.metric === "score" ? profile.leaderboard?.score ?? slot.points / GLOBAL_SCALE : slot.points;
+    const score = board.metric === "score" ? profile.leaderboard?.score ?? scoreFromPoints(slot.points) : slot.points;
     return { id, rank, position, score, user: { ...user, name: name || "Anonymous" },
       currentStreak: board.metric === "leetcode_streak" ? score : undefined };
   }
@@ -88,7 +88,7 @@ export const LeaderboardService = {
   getPage(board: Board, page: number, limit: number, cursor?: string, bypass = false) {
     const key = boardKey(board);
     return read(board, async (store, fresh) => {
-      const version = store?.version ?? "sql-verified";
+      const version = store?.version ?? "sql-tiebreak";
       const anchor = cursor ? decodeCursor(cursor, key, version) : undefined;
       const scope = JSON.stringify([version, key, page, limit, cursor ?? null]);
       const load = async (source?: RedisLeaderboardStore) => {

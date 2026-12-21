@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
-import { API_BASE, api, type NotificationItem } from "@/services/api";
+import { api, openVisibleStream, type NotificationItem } from "@/services/api";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
@@ -18,12 +18,10 @@ export function NotificationBell() {
     const poll = () => api.getNotifications({ limit: 1 }).then((data) => { if (!closed) setUnread(data.unread); }).catch(() => undefined);
     void poll();
     const timer = setInterval(poll, 60_000);
-    let source: EventSource | undefined;
-    if (typeof EventSource !== "undefined") {
-      source = new EventSource(`${API_BASE}/notifications/stream`, { withCredentials: true });
-      source.addEventListener("unread", (event) => { setUnread(JSON.parse((event as MessageEvent).data).unread); });
-    }
-    return () => { closed = true; clearInterval(timer); source?.close(); };
+    const stop = openVisibleStream("/notifications/stream", {
+      unread: (event) => setUnread(JSON.parse(event.data).unread),
+    });
+    return () => { closed = true; clearInterval(timer); stop(); };
   }, []);
 
   const load = useCallback(() => { api.getNotifications({ limit: 8 }).then((data) => { setItems(data.notifications); setUnread(data.unread); }).catch(() => setItems([])); }, []);
@@ -48,9 +46,9 @@ export function NotificationBell() {
           : <ul className="max-h-80 overflow-y-auto">{items.map((item) => (
             <li key={item.id}>
               <Link href={item.url ?? "/notifications"} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 hover:bg-cream/70 focus-visible:outline-2 focus-visible:outline-accent">
-                <span className="flex items-start gap-2">
+                <span className="flex min-w-0 items-start gap-2">
                   {!item.readAt && <span aria-label="Unread" className="mt-1.5 size-2 shrink-0 rounded-full bg-solar-heat" />}
-                  <span className="min-w-0"><span className="block text-sm font-semibold text-ink">{item.title}</span><span className="block text-xs text-muted">{item.body}</span></span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]"><span className="line-clamp-2 text-sm font-semibold text-ink">{item.title}</span><span className="line-clamp-3 text-xs text-muted">{item.body}</span></span>
                 </span>
               </Link>
             </li>))}</ul>}

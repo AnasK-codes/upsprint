@@ -60,7 +60,7 @@ export default function Navbar() {
           <BoltMark />
           UpSprint
         </Link>
-        <nav aria-label={user ? "App navigation" : "Main navigation"} className="hidden h-full items-center gap-1 sm:flex">
+        <nav aria-label={user ? "App navigation" : "Main navigation"} className="hidden h-full items-center gap-1 lg:flex">
           {primaryLinks.map(({ href, text }) => (
             <Link key={href} href={href} aria-current={activeRoute(pathname, href) ? "page" : undefined}
               className="flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-cream/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent">
@@ -71,7 +71,7 @@ export default function Navbar() {
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
           <CommandPalette signedIn={Boolean(user)} />
           {user && <NotificationBell />}
-          <div className="hidden min-w-14 items-center justify-end gap-2 sm:flex" aria-busy={loading}>
+          <div className="hidden min-w-14 items-center justify-end gap-2 lg:flex" aria-busy={loading}>
             {user ? <AccountMenu user={user} logout={logout} /> : !loading && (
               <>
                 <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>Sign in</Link>
@@ -79,7 +79,7 @@ export default function Navbar() {
               </>
             )}
           </div>
-          <div className="sm:hidden">
+          <div className="lg:hidden">
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Open navigation menu"><Menu aria-hidden /></Button>

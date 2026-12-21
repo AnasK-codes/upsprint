@@ -6,10 +6,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError, openLeaderboardStream, type GroupMetric, type Group } from "@/services/api";
+import Image from "next/image";
 import LeaderboardTable, { BoardSkeleton, LeaderboardPodium } from "@/components/LeaderboardTable";
 import dynamic from "next/dynamic";
 
-import { ArrowDownToLine, ArrowLeft, ArrowRight, Plus } from "lucide-react";
+import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronsLeft, Flame, Plus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -167,7 +168,6 @@ export default function LeaderboardPage() {
 
   useEffect(() => {
     if (!family) return;
-    const stream = openLeaderboardStream(new URLSearchParams({ family }));
     let refresh: ReturnType<typeof setTimeout> | undefined;
     function queueRefresh() {
       if (refresh) return;
@@ -176,22 +176,22 @@ export default function LeaderboardPage() {
         void queryClient.invalidateQueries({ queryKey: ["leaderboard", scope] });
       }, 150);
     }
-    stream.addEventListener("rank", (message: MessageEvent<string>) => {
-      considerOvertake(message);
-      queueRefresh();
-    });
-    for (const event of ["ready", "refresh"]) stream.addEventListener(event, queueRefresh);
-    stream.addEventListener("reset", () => {
-      setRankChanges(undefined);
-      queueRefresh();
-    });
-    stream.addEventListener("end", () => {
-      stream.close();
-      queueRefresh();
+    const stop = openLeaderboardStream(new URLSearchParams({ family }), {
+      rank: (message) => {
+        considerOvertake(message);
+        queueRefresh();
+      },
+      ready: queueRefresh,
+      refresh: queueRefresh,
+      reset: () => {
+        setRankChanges(undefined);
+        queueRefresh();
+      },
+      end: queueRefresh,
     });
     return () => {
       clearTimeout(refresh);
-      stream.close();
+      stop();
     };
   }, [family, queryClient, scope]);
 
@@ -263,26 +263,36 @@ export default function LeaderboardPage() {
 
   return (
     <div className="px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-5">
-        <header>
-          <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl">Leaderboard</h1>
-          <p className="mt-2 text-base text-muted">{description}</p>
+      <div className="premium-surface relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
+        {activeTab !== "groups" && (
+          <div aria-hidden className="rise pointer-events-none absolute top-0 right-0 hidden w-60 md:block lg:w-[31rem] [--d:0.15s]">
+            <span className="absolute inset-6 rounded-full bg-[radial-gradient(circle,rgb(255_236_170/90%),transparent_68%)]" />
+            <Image src="/trophy-bolt.webp" alt="" width={1100} height={642} priority className="relative h-auto w-full drop-shadow-[0_24px_24px_rgb(120_53_15/45%)]" />
+          </div>
+        )}
+        <header className="relative max-md:pr-24">
+          <Image src="/trophy-bolt.webp" alt="" width={1100} height={642} className="rise pointer-events-none absolute top-1/2 -right-2 w-28 -translate-y-1/2 drop-shadow-[0_10px_10px_rgb(120_53_15/45%)] min-[420px]:w-44 md:hidden [--d:0.15s]" />
+          <p className="rise mb-3 inline-flex items-center gap-2 rounded-full border border-white/80 bg-cream-high/80 px-3 py-1 text-xs font-bold tracking-wider text-muted uppercase shadow-sm">
+            <span aria-hidden className="size-2 rounded-full bg-success" />Verified rankings
+          </p>
+          <h1 className="rise text-[2rem] min-[420px]:text-[2.5rem] leading-none font-extrabold tracking-tight text-ink [--d:0.05s] sm:text-6xl">Leaderboard</h1>
+          <p className="rise mt-3 text-base text-ink/80 [--d:0.1s] sm:text-lg">{description}</p>
         </header>
 
         <PillTabs tone="dark" label="Leaderboard type" value={activeTab}
           items={Object.entries(boards).map(([value, label]) => ({ value: value as BoardTab, label }))}
-          className="max-w-full overflow-x-auto [scrollbar-width:none]"
+          className="rise [--d:0.15s] relative max-w-full justify-self-start overflow-x-auto [scrollbar-width:none] max-[399px]:grid max-[399px]:w-full max-[399px]:grid-cols-2 max-[399px]:rounded-3xl"
           onValueChange={(value) => {
             const params = new URLSearchParams(searchParams);
             if (value !== "groups") params.delete("invite");
             router.replace(leaderboardHref(params, { tab: value }), { scroll: false });
           }} />
 
-        <motion.div key={activeTab} role="tabpanel" aria-label={boards[activeTab]} className="grid min-w-0 gap-5"
+        <motion.div key={activeTab} role="tabpanel" aria-label={boards[activeTab]} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5"
           initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
             {activeTab !== "groups" ? (
-              <div role="group" aria-label="Leaderboard filters" className="flex flex-wrap gap-2">
+              <div role="group" aria-label="Leaderboard filters" className="rise relative flex flex-wrap gap-2 [--d:0.2s] md:max-w-[34rem] md:pb-6">
                 <FilterDropdown label="Batch" options={BATCH_OPTIONS} value={filters.batch} onChange={(value) => updateFilters("batch", value)} />
                 <FilterDropdown label="Branch" options={BRANCH_OPTIONS} value={filters.branch} onChange={(value) => updateFilters("branch", value)} />
                 {activeTab !== "leetcode" && <FilterDropdown label="Platform" options={PLATFORM_OPTIONS} value={filters.platform} onChange={(value) => updateFilters("platform", value)} />}
@@ -337,30 +347,35 @@ export default function LeaderboardPage() {
             )}
 
             {hasBoard && (
-              <section aria-label="Rankings" onFocusCapture={keepRankFocusVisible} aria-busy={loading || result.isPlaceholderData} className="grid min-w-0 gap-5">
+              <section aria-label="Rankings" onFocusCapture={keepRankFocusVisible} aria-busy={loading || result.isPlaceholderData} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
                 {error ? (
                   <div role="alert" className="flex flex-wrap items-center gap-3 solar-panel p-4 text-sm text-danger">
                     {error} <Button variant="outline" onClick={() => void result.refetch()}>Retry</Button>
                   </div>
                 ) : loading ? <BoardSkeleton /> : (
                   <>
-                    {page === 1 && !result.isPlaceholderData && <LeaderboardPodium rows={data} metric={metricType} label={valueLabel} />}
-                    <LeaderboardTable rows={data} metric={metricType} label={valueLabel}
-                      viewerId={userId} platform={boardPlatform}
-                      changes={displayedChanges} />
-                    <nav aria-label="Leaderboard pages" className="flex items-center justify-between gap-2">
-                      <Button variant="outline" size="sm" disabled={page === 1} onClick={() => changePage(page - 1)}><ArrowLeft /> Previous</Button>
-                      <span className="text-sm tabular-nums text-muted">Page {page}</span>
-                      <Button variant="outline" size="sm" disabled={result.isPlaceholderData || !result.data?.nextCursor} onClick={() => changePage(page + 1)}>Next <ArrowRight /></Button>
-                    </nav>
+                    {page === 1 && !result.isPlaceholderData && <LeaderboardPodium rows={data} metric={metricType} label={valueLabel}
+                      action={(activeTab === "global" || activeTab === "leetcode") && (
+                        <Link href={leaderboardHref(new URLSearchParams(searchParams), { tab: "daily" })} scroll={false}
+                          className="solar-panel inline-flex min-h-10 items-center gap-2 !rounded-full px-4 text-sm font-semibold text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
+                          <Flame aria-hidden className="size-4 fill-[#f9a825] text-[#e2561b]" />Current Streak Leaders<ArrowRight aria-hidden className="size-4" />
+                        </Link>
+                      )} />}
+                    <LeaderboardTable rows={data} metric={metricType} label={valueLabel} viewerId={userId} changes={displayedChanges}
+                      footer={<div ref={rankActions} className={"flex min-w-0 flex-wrap items-center justify-between gap-3 px-3 py-3 max-sm:rounded-panel max-sm:solar-panel sm:border-t sm:border-line sm:bg-[#fff1d8] sm:px-5"}>
+                        <div className="flex min-w-0 flex-wrap items-center gap-3">
+                          {userId && <>
+                            <span title="Your rank on this board" className="inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-accent px-2.5 font-display text-sm font-extrabold tabular-nums text-on-accent">{myRow ? `#${myRow.rank}` : "—"}</span>
+                            <Button size="sm" variant="outline" className="rounded-full" disabled={jumping} onClick={() => void jumpToMyRank()}>
+                              <ArrowDownToLine /> <span className="max-sm:sr-only">{jumping ? "Finding your rank…" : "Jump to my rank"}</span>
+                            </Button>
+                          </>}
+                          {data.length > 0 && <p className="text-sm text-muted max-sm:hidden">Ranks <strong className="font-bold tabular-nums text-ink">{(page - 1) * pageSize + 1}–{(page - 1) * pageSize + data.length}</strong></p>}
+                        </div>
+                        <Pager page={page} hasNext={!result.isPlaceholderData && !!result.data?.nextCursor} onChange={changePage} />
+                      </div>} />
                   </>
                 )}
-                {userId && <div ref={rankActions} className="sticky bottom-0 z-20 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-t-panel solar-inset px-3 py-2.5 sm:bottom-2 sm:rounded-panel sm:px-5">
-                  <span className="text-sm text-muted">{myRow ? <><strong className="tabular-nums text-ink">#{myRow.rank}</strong> Your rank on this board</> : "Your position"}</span>
-                  <Button size="sm" variant="outline" disabled={jumping || loading} onClick={() => void jumpToMyRank()}>
-                    <ArrowDownToLine /> {jumping ? "Finding your rank…" : "Jump to my rank"}
-                  </Button>
-                </div>}
               </section>
             )}
         </motion.div>
@@ -414,7 +429,7 @@ const GroupSelector = memo(function GroupSelector({
 }) {
   return (
     <Select value={selectedId === null ? "" : String(selectedId)} onValueChange={(value) => onSelect(Number(value))}>
-      <SelectTrigger aria-label="Select group" className="w-full min-w-44 max-w-full bg-surface sm:w-60">
+      <SelectTrigger aria-label="Select group" className="w-full min-w-0 max-w-full bg-surface sm:w-72 *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate">
         <SelectValue placeholder="Select group" />
       </SelectTrigger>
       <SelectContent>
@@ -425,3 +440,28 @@ const GroupSelector = memo(function GroupSelector({
     </Select>
   );
 });
+
+/** Page dock: step back or forward, or type a page number. The API doesn't report a page count. */
+function Pager({ page, hasNext, onChange }: { page: number; hasNext: boolean; onChange: (page: number) => void }) {
+  const round = "grid size-9 shrink-0 place-items-center rounded-full text-on-accent transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[#ffd45a] disabled:pointer-events-none disabled:opacity-35";
+  return (
+    <nav aria-label="Leaderboard pages" className="ml-auto flex items-center gap-1 rounded-full bg-accent p-1.5 shadow-[0_10px_22px_-10px_rgb(55_14_19/70%)] max-sm:mr-auto">
+      <button type="button" className={cn(round, "max-sm:hidden")} aria-label="First page" disabled={page === 1} onClick={() => onChange(1)}><ChevronsLeft size={18} aria-hidden /></button>
+      <button type="button" className={round} aria-label="Previous page" disabled={page === 1} onClick={() => onChange(page - 1)}><ArrowLeft size={18} aria-hidden /></button>
+      <form className="flex items-center gap-2 px-1 text-sm font-semibold text-on-accent" onSubmit={(event) => {
+        event.preventDefault();
+        const next = Math.trunc(Number(new FormData(event.currentTarget).get("page")));
+        if (next >= 1 && next !== page) onChange(next);
+      }}>
+        <label htmlFor="board-page" className="max-sm:sr-only">Page</label>
+        <input key={page} id="board-page" name="page" type="number" inputMode="numeric" min={1} defaultValue={page} enterKeyHint="go"
+          title="Type a page number and press Enter" onFocus={(event) => event.currentTarget.select()}
+          className="h-9 w-14 rounded-full bg-white text-center font-display text-base font-extrabold tabular-nums text-ink [appearance:textfield] focus-visible:outline-2 focus-visible:outline-[#ffd45a] [&::-webkit-inner-spin-button]:appearance-none" />
+      </form>
+      <button type="button" disabled={!hasNext} onClick={() => onChange(page + 1)}
+        className="flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ffd45a] to-[#f9a825] px-4 text-sm font-bold text-ink transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd45a] disabled:pointer-events-none disabled:opacity-40">
+        <span className="max-sm:sr-only">Next</span> <ArrowRight size={16} aria-hidden />
+      </button>
+    </nav>
+  );
+}

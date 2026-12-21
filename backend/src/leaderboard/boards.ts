@@ -45,7 +45,12 @@ export function filteredBoards(board: Exclude<Board, { kind: "group" }>, batch: 
 
 export const memberKey = (id: number) => String(MAX_ID - id).padStart(10, "0");
 export const memberId = (member: string) => MAX_ID - Number(member);
-export const globalPoints = (score: number) => Math.round(score * GLOBAL_SCALE);
+// Score boards pack the tie-breaker (problems solved) under the score, so that SQL and Redis order
+// equal scores the same way. Both fields stay inside the exact integer range of a double.
+export const TIE_STRIDE = 2 ** 24;
+export const globalPoints = (score: number, solved = 0) =>
+  Math.round(score * GLOBAL_SCALE) * TIE_STRIDE + Math.max(0, Math.min(TIE_STRIDE - 1, solved));
+export const scoreFromPoints = (points: number) => Math.floor(points / TIE_STRIDE) / GLOBAL_SCALE;
 
 // NULL sorts below the valid values in each component. Both packed fields fit
 // in the exact integer range of an IEEE-754 double.

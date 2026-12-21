@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, Flame, Layers, Lock, Medal, Trophy, TrendingUp, type LucideIcon } from "lucide-react";
+import { Award, Check, Flame, Layers, Lock, Medal, Trophy, TrendingUp, type LucideIcon } from "lucide-react";
 import { api, ApiError, type BadgeInfo } from "@/services/api";
 import LeaderboardQueryProvider from "@/app/leaderboard/LeaderboardQueryProvider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
+import { BentoCard } from "./bento";
 
 const icons: Record<string, LucideIcon> = { flame: Flame, check: Check, layers: Layers, trophy: Trophy, "trending-up": TrendingUp, medal: Medal };
 
@@ -30,11 +31,7 @@ function BadgesPanel({ userId, owner }: { userId: number; owner: boolean }) {
   // A public viewer of someone with no badges (or a hidden profile) sees nothing rather than an empty box.
   if (!owner && (query.isError || (data && !data.earned.length))) return null;
   return (
-    <section aria-labelledby="panel-badges" className="solar-panel min-w-0 p-4 sm:p-5">
-      <div className="mb-3">
-        <h3 id="panel-badges" className="font-display text-lg font-bold text-ink">Badges</h3>
-        <p className="text-xs text-muted">{owner ? "Earned from your verified platforms. Locked badges show what to aim for." : "Earned from verified platforms."}</p>
-      </div>
+    <BentoCard name="Badges" Icon={Award} description={owner ? "Earned from your verified platforms. Locked badges show what to aim for." : "Earned from verified platforms."}>
       {query.isPending ? <Skeleton className="h-24 rounded-2xl" />
         : query.isError || !data ? <p role="alert" className="text-sm text-danger">Couldn’t load badges. <button className="underline" onClick={() => void query.refetch()}>Try again</button></p>
         : (
@@ -49,7 +46,7 @@ function BadgesPanel({ userId, owner }: { userId: number; owner: boolean }) {
             )}
           </div>
         )}
-    </section>
+    </BentoCard>
   );
 }
 

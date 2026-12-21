@@ -2,19 +2,25 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Flame, Minus, Target, Trophy, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarCheck, CircleCheckBig, Crown, GitCompareArrows, Grid3x3, Layers, Medal, Minus, Shapes, Target, TrendingUp } from "lucide-react";
 import { api, ApiError, type ProgressData, type ProgressRange, type ProgressWindow } from "@/services/api";
 import LeaderboardQueryProvider from "@/app/leaderboard/LeaderboardQueryProvider";
 import { AtCoderGlyph, CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
+import { BadgeGroup } from "@/components/ui/badge-group";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
 import { platformName } from "@/utils/platforms";
 import Badges from "./Badges";
 import Goals from "./Goals";
-import { DifficultyChart, Heatmap, RatingChart, TopicRadar, difficultyColors, platformColor } from "./charts";
-import { activityCoverage, combineDifficulty, percentChange, sumWindow } from "./derive";
+import { DifficultyChart, Heatmap, TopicRadar } from "./charts";
+import { BentoCard, BentoGrid, useReveal } from "./bento";
+import { RatingCard } from "./RatingCard";
+import { Ring, StreakCard } from "./Streak";
+import { CountUp } from "@/components/marketing/landing/CountUp";
+import { activityCoverage, combineDifficulty, daysBetween, percentChange, sumWindow } from "./derive";
 
 const glyphs: Record<string, typeof LeetCodeGlyph> = { leetcode: LeetCodeGlyph, codeforces: CodeforcesGlyph, codechef: CodeChefGlyph, atcoder: AtCoderGlyph };
 const ranges: Array<{ id: ProgressRange; label: string }> = [
@@ -22,24 +28,6 @@ const ranges: Array<{ id: ProgressRange; label: string }> = [
 ];
 const rangeLabel: Record<ProgressRange, string> = { "30d": "the last 30 days", "90d": "the last 90 days", "1y": "the last year", all: "all time" };
 const number = (value: number) => value.toLocaleString();
-
-function Panel({ title, description, children, className, aside }: {
-  title: string; description?: string; children: ReactNode; className?: string; aside?: ReactNode;
-}) {
-  const id = `panel-${title.toLowerCase().replace(/\W+/g, "-")}`;
-  return (
-    <section aria-labelledby={id} className={cn("solar-panel min-w-0 p-4 sm:p-5", className)}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 id={id} className="font-display text-lg font-bold text-ink">{title}</h3>
-          {description && <p className="text-xs text-muted">{description}</p>}
-        </div>
-        {aside}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function Unavailable({ children }: { children: ReactNode }) {
   return <p className="solar-inset flex min-h-28 items-center justify-center px-4 py-6 text-center text-sm text-muted">{children}</p>;
@@ -50,7 +38,7 @@ function Trend({ value, unit = "", invert = false, label }: { value: number | nu
   const good = invert ? value < 0 : value > 0;
   const Icon = value === 0 ? Minus : value > 0 ? ArrowUp : ArrowDown;
   return (
-    <span className={cn("inline-flex items-center gap-0.5 font-semibold", value === 0 ? "text-muted" : good ? "text-success" : "text-danger")}>
+    <span className={cn("inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold", value === 0 ? "bg-ink/5 text-muted" : good ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
       <Icon className="size-3.5" aria-hidden />
       <span className="sr-only">{value > 0 ? "up" : value < 0 ? "down" : "unchanged"}</span>
       {value > 0 ? "+" : ""}{number(value)}{unit}
@@ -58,13 +46,19 @@ function Trend({ value, unit = "", invert = false, label }: { value: number | nu
   );
 }
 
-function Kpi({ icon, label, value, hint }: { icon: ReactNode; label: string; value: ReactNode; hint: ReactNode }) {
+function Kpi({ icon, label, value, hint, extra, className, delay }: { icon: ReactNode; label: string; value: ReactNode; hint: ReactNode; extra?: ReactNode; className?: string; delay?: number }) {
+  const reveal = useReveal(delay);
   return (
-    <div className="solar-panel flex min-w-0 flex-col gap-1 p-4">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted [&_svg]:size-4">{icon}{label}</p>
-      <p className="font-display text-3xl font-extrabold tabular-nums text-ink sm:text-[2rem]">{value}</p>
-      <p className="text-xs text-muted">{hint}</p>
-    </div>
+    <motion.div {...reveal} className={cn("solar-panel relative flex min-w-0 items-center justify-between gap-3 overflow-hidden p-4 sm:p-5", className)}>
+      <div className="relative flex min-w-0 flex-col gap-2">
+        <p className="flex items-center gap-2 text-xs font-bold tracking-wide text-muted uppercase">
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl border border-[#e2561b]/20 bg-[#f97316]/10 text-[#c2410c] [&_svg]:size-[18px] [&_svg]:[stroke-width:1.8]">{icon}</span>{label}
+        </p>
+        <p className="font-display text-3xl leading-tight font-extrabold tabular-nums text-ink [overflow-wrap:anywhere] lg:text-4xl">{value}</p>
+        <p className="text-xs text-muted">{hint}</p>
+      </div>
+      {extra}
+    </motion.div>
   );
 }
 
@@ -75,10 +69,10 @@ function ChangeRow({ title, window, platforms, allSelected }: {
   const activityChange = percentChange(sum.activity.current, sum.activity.previous);
   const ratingRows = platforms.filter((platform) => window?.byPlatform[platform] && sum.ratings[platform] !== null);
   return (
-    <div className="solar-inset p-3">
-      <h4 className="mb-2 text-sm font-bold text-ink">{title}</h4>
+    <div className="solar-inset p-4">
+      <h4 className="mb-3 text-sm font-bold text-ink">{title}</h4>
       {!window ? <p className="text-xs text-muted">No comparison yet.</p> : (
-        <dl className="grid gap-1.5 text-sm">
+        <dl className="grid gap-2.5 text-sm">
           <div className="flex items-baseline justify-between gap-2">
             <dt className="text-muted">Problems</dt>
             <dd className="text-right tabular-nums"><strong className="text-ink">{number(sum.activity.current)}</strong>
@@ -109,10 +103,12 @@ function ChangeRow({ title, window, platforms, allSelected }: {
 
 function Loading() {
   return (
-    <div role="status" aria-label="Loading progress" className="grid gap-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-panel" />)}</div>
-      <Skeleton className="h-52 rounded-panel" />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]"><Skeleton className="h-80 rounded-panel" /><Skeleton className="h-80 rounded-panel" /></div>
+    <div role="status" aria-label="Loading progress">
+      <BentoGrid>
+        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 rounded-panel md:col-span-2" />)}
+        <Skeleton className="h-[28rem] rounded-panel md:col-span-6" />
+        <Skeleton className="h-64 rounded-panel md:col-span-4" /><Skeleton className="h-64 rounded-panel md:col-span-2" />
+      </BentoGrid>
     </div>
   );
 }
@@ -173,9 +169,18 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
     .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50);
   const unverified = data.platforms.filter((platform) => !platform.verified);
   const { rankings } = data;
+  const platformNames = selected.map(platformName).join(", ");
+  const weekStart = new Date(Date.parse(data.today) - 6 * 86_400_000).toISOString().slice(0, 10);
+  const lastWeek = daysBetween(weekStart, data.today).map((day) => {
+    const known = coverage.supported && (coverage.from === null || day >= coverage.from);
+    const row = data.heatmap.days.find((entry) => entry.date === day);
+    return { date: day, count: known ? selected.reduce((sum, platform) => sum + (row?.byPlatform[platform] ?? 0), 0) : null };
+  });
+  const activeThisWeek = lastWeek.filter((day) => (day.count ?? 0) > 0).length;
+  const percentile = rankings.status === "ranked" ? rankings.global?.percentile ?? null : null;
 
   return (
-    <div className="grid gap-5" aria-busy={query.isFetching}>
+    <div className="premium-surface grid grid-cols-[minmax(0,1fr)] gap-5 sm:gap-6" aria-busy={query.isFetching}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Time range" className="solar-panel inline-flex gap-1 !rounded-full p-1">
           {ranges.map(({ id, label }) => (
@@ -207,96 +212,106 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={<Zap aria-hidden />} label="Problems solved" value={solved === null ? "—" : number(solved)}
-          hint={<Trend value={week.solved} label="This week" />} />
-        <Kpi icon={<Trophy aria-hidden />} label="Best rating" value={bestRating ? number(bestRating.current!) : "—"}
+      <BentoGrid>
+        <Kpi className="md:col-span-2" icon={<CircleCheckBig aria-hidden />} label="Problems solved"
+          value={solved === null ? "—" : <CountUp value={solved} />} hint={<Trend value={week.solved} label="This week" />} />
+        <Kpi delay={0.1} className="md:col-span-2" icon={<Medal aria-hidden />} label="Best rating" value={bestRating ? <CountUp value={bestRating.current!} /> : "—"}
           hint={bestRating ? `${platformName(bestRating.platform)}${bestRating.peak && bestRating.peak > bestRating.current! ? ` · peak ${number(bestRating.peak)}` : ""}` : "No rated contests yet"} />
-        <Kpi icon={<Flame aria-hidden />} label="Current streak" value={`${streak.current} day${streak.current === 1 ? "" : "s"}`}
-          hint={`Longest ${streak.longest} day${streak.longest === 1 ? "" : "s"}`} />
-        <Kpi icon={<Target aria-hidden />} label="Standing"
-          value={rankings.status === "ranked" && rankings.global?.percentile != null ? `Top ${Math.max(1, 100 - rankings.global.percentile)}%` : rankings.status === "ranked" && rankings.global ? `#${rankings.global.rank}` : "—"}
+        <Kpi delay={0.2} className="md:col-span-2" icon={<Crown aria-hidden />} label="Standing"
+          value={percentile != null ? <>Top <CountUp value={Math.max(1, 100 - percentile)} suffix="%" /></> : rankings.status === "ranked" && rankings.global ? `#${rankings.global.rank}` : "—"}
           hint={rankings.status === "ranked" && rankings.global
             ? `Rank ${number(rankings.global.rank)} of ${number(rankings.global.of)}${rankings.batch ? ` · batch ${rankings.batch.label}: ${number(rankings.batch.rank)} of ${number(rankings.batch.of)}` : ""}`
-            : rankings.status === "hidden" ? "Hidden from public leaderboards" : "Verify a handle to be ranked"} />
-      </div>
+            : rankings.status === "hidden" ? "Hidden from public leaderboards" : "Verify a handle to be ranked"}
+          extra={percentile != null && <div className="max-[380px]:hidden md:max-lg:hidden"><Ring value={percentile} max={100} size={76} stroke={9} label={`Percentile ${percentile}`}><CountUp value={percentile} className="text-sm font-bold tabular-nums text-ink" /></Ring></div>} />
 
-      {owner && <Goals />}
-      <Badges userId={userId} owner={owner} />
-
-      <Panel title="Daily activity" description={`Problems solved per day across ${selected.map(platformName).join(", ")}`}>
-        {coverage.supported
-          ? <Heatmap data={data} platforms={selected} coverage={coverage} />
-          : <Unavailable>Daily activity isn’t available for {selected.map(platformName).join(" or ")}, so there’s nothing to chart. This isn’t zero activity.</Unavailable>}
-      </Panel>
-
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Panel title="Rating" description={`Contest ratings over ${rangeLabel[range]}. Dots mark contests.`}
-          aside={<ul className="flex flex-wrap gap-3 text-xs font-semibold text-ink">
-            {ratingSeries.map((platform) => <li key={platform} className="flex items-center gap-1.5"><span className="h-1 w-4 rounded-full" style={{ background: platformColor(platform) }} />{platformName(platform)}</li>)}
-          </ul>}>
-          {ratingSeries.length ? (
-            <>
-              <RatingChart data={data} platforms={ratingSeries} />
+        {ratingSeries.length ? (
+          <RatingCard className="md:col-span-6" data={data} platforms={ratingSeries} description={`Contest ratings over ${rangeLabel[range]}.`}>
               <details className="mt-3 text-sm">
                 <summary className="cursor-pointer text-xs font-semibold text-muted hover:text-ink">Contest results ({contests.length})</summary>
                 {contests.length ? (
-                  <div className="mt-2 max-h-56 overflow-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-cream-high text-muted"><tr><th className="py-1 pr-2">Date</th><th className="pr-2">Contest</th><th className="pr-2">Rank</th><th className="text-right">Rating</th></tr></thead>
-                      <tbody>{contests.map((contest) => (
-                        <tr key={`${contest.platform}${contest.contestId}`} className="border-t border-line/60">
-                          <td className="py-1 pr-2 whitespace-nowrap">{contest.date}</td>
-                          <td className="pr-2">{contest.name} <span className="text-muted">· {platformName(contest.platform)}</span></td>
-                          <td className="pr-2 tabular-nums">{contest.rank ?? "—"}</td>
-                          <td className="text-right tabular-nums">{contest.oldRating ?? "?"} → {contest.newRating ?? "?"}</td>
-                        </tr>
-                      ))}</tbody>
-                    </table>
-                  </div>
+                  <ul className="mt-2 max-h-72 overflow-y-auto text-xs" tabIndex={0} aria-label="Contest results, newest first">
+                    {contests.map((contest) => (
+                      <li key={`${contest.platform}${contest.contestId}`} className="grid gap-x-6 gap-y-2 border-t border-line/60 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-ink [overflow-wrap:anywhere]">{contest.name}</p>
+                          <p className="mt-0.5 text-muted">{contest.date} · {platformName(contest.platform)}</p>
+                        </div>
+                        <dl className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums sm:justify-end sm:text-right">
+                          <div className="sm:min-w-24"><dt className="text-muted">Rank</dt><dd className="font-semibold whitespace-nowrap text-ink">{contest.rank === null ? "—" : number(contest.rank)}</dd></div>
+                          <div className="sm:min-w-44"><dt className="text-muted">Rating</dt><dd className="font-semibold text-ink">{contest.oldRating === null ? "?" : number(contest.oldRating)} → {contest.newRating === null ? "?" : number(contest.newRating)}</dd></div>
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>
                 ) : <p className="mt-2 text-xs text-muted">No contests in this period.</p>}
               </details>
-            </>
-          ) : <Unavailable>No rating history for {rangeLabel[range]}. Ratings appear after a rated contest.</Unavailable>}
-        </Panel>
+          </RatingCard>
+        ) : (
+          <BentoCard className="md:col-span-6" name="Rating" Icon={TrendingUp} description={`Contest ratings over ${rangeLabel[range]}.`}>
+            <Unavailable>No rating history for {rangeLabel[range]}. Ratings appear after a rated contest.</Unavailable>
+          </BentoCard>
+        )}
 
-        <Panel title="What changed" description="Compared with the period before">
-          <div className="grid gap-3">
+        <StreakCard className="md:col-span-4" current={streak.current} longest={streak.longest} week={lastWeek} />
+        <BentoCard className="md:col-span-2" name="This week" Icon={CalendarCheck} description="Days with a solve, last 7">
+          <div className="grid h-full place-content-center justify-items-center gap-3">
+            {coverage.supported ? (
+              <>
+                <Ring value={activeThisWeek} max={7} size={148} label={`${activeThisWeek} of 7 days active`}>
+                  <span className="font-display text-3xl font-extrabold tabular-nums text-ink">{activeThisWeek}<span className="text-lg text-muted">/7</span></span>
+                </Ring>
+                <p className="text-center text-sm font-semibold text-ink">{activeThisWeek === 7 ? "Perfect week" : activeThisWeek ? `${7 - activeThisWeek} day${activeThisWeek === 6 ? "" : "s"} to a full week` : "Solve one to start"}</p>
+              </>
+            ) : <Unavailable>Daily activity isn’t available for these platforms.</Unavailable>}
+          </div>
+        </BentoCard>
+
+        <BentoCard className="md:col-span-6 lg:col-span-4" name="Daily activity" Icon={Grid3x3} description={`Problems solved per day across ${platformNames}`}>
+          {coverage.supported
+            ? <div className="grid h-full content-center"><Heatmap data={data} platforms={selected} coverage={coverage} /></div>
+            : <Unavailable>Daily activity isn’t available for {selected.map(platformName).join(" or ")}, so there’s nothing to chart. This isn’t zero activity.</Unavailable>}
+        </BentoCard>
+        <BentoCard className="md:col-span-6 lg:col-span-2" name="Difficulty" Icon={Layers} description={`Solved by difficulty over ${rangeLabel[range]}`}>
+          {difficulty.length ? <DifficultyChart points={difficulty} />
+            : <Unavailable>A difficulty split isn’t available for {selected.map(platformName).join(" or ")}. It’s reported for LeetCode only.</Unavailable>}
+        </BentoCard>
+
+        {owner && <div className="min-w-0 md:col-span-6 [&>*]:h-full"><Goals /></div>}
+
+        <BentoCard className="md:col-span-6 lg:col-span-3" name="What changed" Icon={GitCompareArrows} description="Compared with the period before">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             <ChangeRow title="This week" window={data.deltas.week} platforms={selected} allSelected={everySelected} />
             <ChangeRow title="This month" window={data.deltas.month} platforms={selected} allSelected={everySelected} />
           </div>
-        </Panel>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel title="Difficulty" description={`Problems solved by difficulty over ${rangeLabel[range]}`}
-          aside={<ul className="flex gap-3 text-xs font-semibold text-ink">
-            {(["easy", "medium", "hard"] as const).map((level) => <li key={level} className="flex items-center gap-1.5 capitalize"><span className="size-2.5 rounded-sm" style={{ background: difficultyColors[level] }} />{level}</li>)}
-          </ul>}>
-          {difficulty.length ? <DifficultyChart points={difficulty} />
-            : <Unavailable>A difficulty split isn’t available for {selected.map(platformName).join(" or ")}. It’s reported for LeetCode only.</Unavailable>}
-        </Panel>
-
-        <Panel title="Topics" description="Share of solved problems by topic, balanced across platforms. Totals to date, not limited by the range.">
+        </BentoCard>
+        <BentoCard className="md:col-span-6 lg:col-span-3" centered name="Topics" Icon={Shapes} description="Share of solved problems by topic, to date">
           {data.topics.available ? (
-            <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="grid gap-4">
               {data.topics.radar.length >= 3 ? <TopicRadar topics={data.topics.radar} /> : (
-                <ul className="grid gap-1.5 text-sm">{data.topics.radar.map((topic) => <li key={topic.tag} className="flex justify-between"><span>{topic.tag}</span><span className="tabular-nums text-muted">{topic.solved}</span></li>)}</ul>
+                <ul className="grid gap-1.5 text-sm">{data.topics.radar.map((topic) => <li key={topic.tag} className="flex justify-between gap-2"><span className="min-w-0 [overflow-wrap:anywhere]">{topic.tag}</span><span className="tabular-nums text-muted">{topic.solved}</span></li>)}</ul>
               )}
-              <div className="grid gap-3 text-sm">
+              <div className="grid min-w-0 gap-3 text-sm">
                 {data.topics.strengths.length > 0 ? (
                   <>
                     <div><h4 className="mb-1 text-xs font-bold tracking-wide text-muted uppercase">Strongest</h4>
-                      <ul className="flex flex-wrap gap-1.5">{data.topics.strengths.map((t) => <li key={t.tag} className="rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">{t.tag} · {t.solved}</li>)}</ul></div>
+                      <ul className="flex flex-wrap gap-1.5">{data.topics.strengths.map((t) => <li key={t.tag} className="min-w-0 max-w-full"><BadgeGroup tone="success" badge={number(t.solved)}>{t.tag}</BadgeGroup></li>)}</ul></div>
                     <div><h4 className="mb-1 text-xs font-bold tracking-wide text-muted uppercase">Least practised</h4>
-                      <ul className="flex flex-wrap gap-1.5">{data.topics.leastPracticed.map((t) => <li key={t.tag} className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">{t.tag} · {t.solved}</li>)}</ul></div>
+                      <ul className="flex flex-wrap gap-1.5">{data.topics.leastPracticed.map((t) => <li key={t.tag} className="min-w-0 max-w-full"><BadgeGroup tone="warning" badge={number(t.solved)}>{t.tag}</BadgeGroup></li>)}</ul></div>
                   </>
                 ) : <p className="text-xs text-muted">Strengths appear once at least six topics have solves.</p>}
               </div>
+              {data.topics.radar[0] && (
+                <div className="grid justify-items-center gap-1 border-t border-ink/10 pt-3 text-center text-sm">
+                  <p className="flex flex-wrap items-center justify-center gap-2 font-semibold text-ink [overflow-wrap:anywhere]">Most practised: {data.topics.radar[0].tag}<TrendingUp className="size-4 text-[#e2561b]" aria-hidden /></p>
+                  <p className="text-xs text-muted">{number(data.topics.radar[0].solved)} solved · totals to date</p>
+                </div>
+              )}
             </div>
           ) : <Unavailable>Topic data isn’t available yet. It syncs from LeetCode and Codeforces.</Unavailable>}
-        </Panel>
-      </div>
+        </BentoCard>
+
+        <div className="min-w-0 empty:hidden md:col-span-6"><Badges userId={userId} owner={owner} /></div>
+      </BentoGrid>
       <p className="text-center text-xs text-muted">Updated {new Date(data.generatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · days use {data.timezone}</p>
     </div>
   );

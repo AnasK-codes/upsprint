@@ -4,7 +4,6 @@ import { Fragment } from "react";
 import { ChevronDown, Crown, Settings, ShieldCheck, Trophy, UserRound, UsersRound } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { AnimatedList } from "@/components/ui/animated-list";
-import { AnimatedShinyText } from "@/components/ui/animated-shiny-text";
 import { CoderAvatar } from "@/components/CoderAvatar";
 import type { LeaderboardEntry } from "@/services/api";
 import { cn } from "@/utils/cn";
@@ -20,7 +19,7 @@ const sidebar: { view: DemoView; label: string; icon: typeof Trophy }[] = [
   { view: "settings", label: "Settings", icon: Settings },
 ];
 
-const grid = "grid grid-cols-[1.75rem_minmax(0,1fr)_2.6rem_2.6rem_2.6rem_2.8rem] items-center gap-x-1.5 sm:grid-cols-[2.75rem_minmax(0,1fr)_6rem_6rem_6rem_4.5rem] sm:gap-x-2";
+const grid = "grid grid-cols-[1.75rem_minmax(0,1fr)_2.6rem_2.6rem_2.6rem_2.8rem] items-center gap-x-1 min-[400px]:gap-x-1.5 sm:grid-cols-[2.75rem_minmax(0,1fr)_6rem_6rem_6rem_4.5rem] sm:gap-x-2 max-[359px]:grid-cols-[1.75rem_minmax(0,1fr)_2.8rem] max-[359px]:[&>:nth-child(n+3):nth-child(-n+5)]:hidden";
 const rankStyle = [
   "bg-[#f9a825] text-white shadow-[0_2px_6px_rgb(249_168_37/45%)]",
   "bg-[#c9cdd6] text-white",
@@ -164,11 +163,11 @@ function InsightsPanel() {
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-2">
         <span className={panelTitle}>Platform &amp; Streak Insights</span>
-        <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-muted">Progress Dashboard · Coming soon</span>
+        <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-muted">On your Progress Dashboard</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className={cn(tile, "grid gap-1.5")}><span className="text-xs font-semibold text-muted">Streaks</span><span className="text-sm font-semibold text-ink">One streak across platforms</span><span className={sub}>Daily practice on your linked accounts keeps your streak going.</span></div>
-        <div className={cn(tile, "grid gap-1.5")}><span className="text-xs font-semibold text-muted">Contest reminders</span><span className="text-sm font-semibold text-ink"><AnimatedShinyText>Coming soon</AnimatedShinyText></span><span className={sub}>Calendar alerts for upcoming contests on the platforms you follow.</span></div>
+        <div className={cn(tile, "grid gap-1.5")}><span className="text-xs font-semibold text-muted">Contest reminders</span><span className="text-sm font-semibold text-ink">Know before it starts</span><span className={sub}>Get reminded about upcoming contests on the platforms you verify or follow.</span></div>
       </div>
     </div>
   );

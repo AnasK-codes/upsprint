@@ -2,17 +2,20 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Snowflake, Trash2 } from "lucide-react";
+import { Plus, Flag, Snowflake, Trash2 } from "lucide-react";
 import { api, ApiError, type Goal, type GoalDifficulty, type GoalPeriod, type GoalsData } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/utils/cn";
+import { BentoCard } from "./bento";
+import { Ring } from "./Streak";
 import { platformName, platforms } from "@/utils/platforms";
 
 const ANY = "any";
-const triggerClass = "h-10 w-full";
+// The trigger sets its height per size variant, so match that selector to line up with the number field.
+const triggerClass = "w-full data-[size=default]:h-10";
 
 function Choice({ id, value, onChange, options, disabled, describedBy }: {
   id: string; value: string; onChange: (value: string) => void; options: Array<[string, string]>; disabled?: boolean; describedBy?: string;
@@ -38,7 +41,13 @@ function GoalRow({ goal, busy, onTarget, onRemove }: { goal: Goal; busy: boolean
   const current = progress.current ?? 0;
   const pct = Math.min(100, Math.round((current / goal.target) * 100));
   return (
-    <li className="grid gap-2 rounded-2xl solar-inset p-3">
+    <li className="flex items-center gap-3 rounded-2xl solar-inset p-3">
+      {progress.status === "ok" && (
+        <Ring value={current} max={goal.target} size={64} stroke={8} label={`${current} of ${goal.target}${progress.done ? ", goal met" : ""}`}>
+          <span className="text-xs font-bold tabular-nums text-ink">{pct}%</span>
+        </Ring>
+      )}
+      <div className="grid min-w-0 flex-1 gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p id={id} className="text-sm font-semibold text-ink">{describe(goal)}</p>
         <div className="flex items-center gap-1.5">
@@ -53,16 +62,11 @@ function GoalRow({ goal, busy, onTarget, onRemove }: { goal: Goal; busy: boolean
         </div>
       </div>
       {progress.status === "ok" ? (
-        <>
-          <div role="progressbar" aria-labelledby={id} aria-valuemin={0} aria-valuemax={goal.target} aria-valuenow={Math.min(current, goal.target)}
-            aria-valuetext={`${current} of ${goal.target}${progress.done ? ", goal met" : ""}`} className="h-2.5 overflow-hidden rounded-full bg-line/60">
-            <div className={cn("h-full rounded-full transition-[width] motion-reduce:transition-none", progress.done ? "bg-verified" : "bg-solar-heat")} style={{ width: `${pct}%` }} />
-          </div>
-          <p className="text-xs text-muted">
+        <p className="text-xs text-muted">
             <span className="font-semibold text-ink">{current}</span> of {goal.target} {progress.done ? "· Goal met" : goal.period === "DAILY" ? "today" : `this week (${formatDay(progress.start)} to ${formatDay(progress.end)})`}
           </p>
-        </>
       ) : <p className="text-xs text-muted">{progress.reason ?? "Progress isn’t available for this goal."} This isn’t zero progress.</p>}
+      </div>
     </li>
   );
 }
@@ -112,11 +116,7 @@ export default function Goals() {
   const data = query.data;
 
   return (
-    <section aria-labelledby="panel-goals" className="solar-panel min-w-0 p-4 sm:p-5">
-      <div className="mb-3">
-        <h3 id="panel-goals" className="font-display text-lg font-bold text-ink">Goals</h3>
-        <p className="text-xs text-muted">Daily and weekly targets{data ? `, counted in ${data.timezone}. Weeks run Monday to Sunday.` : "."}</p>
-      </div>
+    <BentoCard name="Goals" Icon={Flag} description={`Daily and weekly targets${data ? `, counted in ${data.timezone}. Weeks run Monday to Sunday.` : "."}`}>
       {query.isPending ? <Skeleton className="h-24 rounded-2xl" />
         : query.isError || !data ? (
           <p role="alert" className="text-sm text-danger">Couldn’t load your goals. <button className="underline" onClick={() => void query.refetch()}>Try again</button></p>
@@ -149,6 +149,6 @@ export default function Goals() {
             <p role="status" className={cn("text-sm text-danger", !message && "sr-only")}>{message}</p>
           </div>
         )}
-    </section>
+    </BentoCard>
   );
 }
