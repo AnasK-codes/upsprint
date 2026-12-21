@@ -1,0 +1,73 @@
+# Local only: the normal stack, but using the Postgres on this Mac (the seeded
+# upsprint_bench database) and the benchmark mock instead of the real platforms.
+#
+#   JWT_SECRET=local-dev-secret docker compose -f docker-compose.yml -f docker-compose.localdb.yml \
+#     --profile events --profile tracing up -d --build
+
+x-local: &local
+  DATABASE_URL: postgresql://${USER}@host.docker.internal:5432/upsprint_bench
+  LEETCODE_BASE_URL: http://mock:4100
+  CODEFORCES_BASE_URL: http://mock:4100
+  CODECHEF_BASE_URL: http://mock:4100
+  ATCODER_BASE_URL: http://mock:4100
+  ATCODER_PROBLEMS_BASE_URL: http://mock:4100
+  # Keeps the scheduled sync from overwriting the seeded stats.
+  SYNC_INTERVAL_HOURS: "100000"
+  EVENT_BACKBONE: "on"
+  KAFKA_BROKERS: redpanda:9092
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  ADMIN_EMAILS: stress@bench.local
+
+services:
+  # Not started: the database is the one on the host.
+  postgres:
+    profiles: ["bundled-db"]
+
+  mock:
+    build:
+      context: ./backend
+    command: ["node", "/bench/mock-platforms/server.mjs"]
+    volumes:
+      - ./benchmarks/mock-platforms:/bench/mock-platforms:ro
+      - ./benchmarks/lib:/bench/lib:ro
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  migrate:
+    environment: *local
+    depends_on: !reset {}
+
+  api:
+    environment: *local
+    depends_on: !override
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      mock:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    environment: *local
+    depends_on: !override
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      mock:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+
+  consumer:
+    environment: *local
+    depends_on: !override
+      redis:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
