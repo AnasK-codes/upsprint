@@ -1,10 +1,10 @@
 {
   "metric": "M10",
   "mode": "queued-sample-300",
-  "linkedAccountsTotal": 1687,
+  "linkedAccountsTotal": 1686,
   "accountsProcessed": 300,
   "accountsSynced": 285,
-  "durationMs": 66668,
+  "durationMs": 66288,
   "jobsCompleted": 216,
   "jobsFailed": 0,
   "jobsPending": 0,

@@ -3,7 +3,7 @@
   "tables": [
     {
       "table": "PlatformSnapshot",
-      "rows_est": 11506510,
+      "rows_est": 11493609,
       "total_bytes": 3071819776,
       "heap_bytes": 2321031168,
       "index_bytes": 750116864,

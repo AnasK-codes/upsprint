@@ -11,15 +11,15 @@
     "page": 92
   },
   "latencyMs": {
-    "p50": 8.936499999999999,
-    "p95": 10.8737,
-    "p99": 12.240719999999998,
-    "avg": 8.762221666666667,
-    "min": 3.798,
-    "max": 23.325
+    "p50": 7.935,
+    "p95": 9.954,
+    "p99": 11.776,
+    "avg": 7.895675540765393,
+    "min": 3.527,
+    "max": 22.213
   },
-  "requests": 600,
-  "reqPerSec": 20,
+  "requests": 601,
+  "reqPerSec": 20.033333333333335,
   "httpFailedRate": 0,
   "unexpectedStatusRate": 0,
   "droppedIterations": 0

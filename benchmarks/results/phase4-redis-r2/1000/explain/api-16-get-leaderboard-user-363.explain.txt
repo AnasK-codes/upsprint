@@ -1,4 +1,4 @@
-Aggregate  (cost=8.31..8.32 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=1)
+Aggregate  (cost=8.31..8.32 rows=1 width=8) (actual time=0.002..0.002 rows=1 loops=1)
   Buffers: shared hit=3
   ->  Index Scan using "User_pkey" on "User"  (cost=0.28..8.30 rows=1 width=4) (actual time=0.002..0.002 rows=1 loops=1)
         Index Cond: (id = 363)
@@ -7,4 +7,4 @@ Aggregate  (cost=8.31..8.32 rows=1 width=8) (actual time=0.003..0.003 rows=1 loo
 Planning:
   Buffers: shared hit=1
 Planning Time: 0.018 ms
-Execution Time: 0.006 ms
+Execution Time: 0.005 ms

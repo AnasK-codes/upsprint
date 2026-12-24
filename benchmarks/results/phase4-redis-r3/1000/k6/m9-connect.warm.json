@@ -9,17 +9,17 @@
     "offset": 100
   },
   "latencyMs": {
-    "p50": 320.9915,
-    "p95": 322.22249999999997,
-    "p99": 322.86636000000004,
-    "avg": 320.4308833333333,
-    "min": 315.263,
-    "max": 323.336
+    "p50": 320.877,
+    "p95": 323.07,
+    "p99": 324.121,
+    "avg": 320.33404918032784,
+    "min": 314.69,
+    "max": 324.277
   },
-  "requests": 60,
-  "reqPerSec": 1,
+  "requests": 61,
+  "reqPerSec": 1.0166666666666666,
   "httpFailedRate": 0,
   "unexpectedStatusRate": 0,
   "droppedIterations": 0,
-  "connectOk": 90
+  "connectOk": 91
 }

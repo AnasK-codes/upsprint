@@ -6,5 +6,5 @@ Limit  (cost=0.29..8.31 rows=1 width=63) (actual time=0.002..0.003 rows=1 loops=
         Buffers: shared hit=3
 Planning:
   Buffers: shared hit=1
-Planning Time: 0.019 ms
+Planning Time: 0.025 ms
 Execution Time: 0.006 ms

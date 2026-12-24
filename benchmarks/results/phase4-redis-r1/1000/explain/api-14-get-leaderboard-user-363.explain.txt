@@ -2,5 +2,5 @@ Index Scan using "LinkedAccount_userId_platform_idx" on "LinkedAccount"  (cost=0
   Index Cond: ("userId" = 363)
   Filter: (("verifiedAt" IS NOT NULL) AND ("archivedAt" IS NULL))
   Buffers: shared hit=3
-Planning Time: 0.018 ms
-Execution Time: 0.006 ms
+Planning Time: 0.020 ms
+Execution Time: 0.007 ms

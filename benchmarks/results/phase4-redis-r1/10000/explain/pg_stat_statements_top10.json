@@ -2,56 +2,56 @@
   {
     "query": "WITH eligible AS MATERIALIZED ( SELECT a.id, a.\"userId\" FROM \"LinkedAccount\" a JOIN \"User\" u ON u.id = a.\"userId\" WHERE a.\"verifiedAt\" IS NOT NULL AND a.\"archivedAt\" IS NULL AND u.\"leaderboardVisibility\" = $1 ), accounts",
     "calls": "12",
-    "mean_ms": "10.50",
-    "max_ms": "20.90",
-    "total_ms": "126",
+    "mean_ms": "9.68",
+    "max_ms": "16.78",
+    "total_ms": "116",
     "rows": "12"
   },
   {
     "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) AND \"public\".\"User\".\"leaderboard",
-    "calls": "4201",
-    "mean_ms": "0.18",
-    "max_ms": "0.75",
-    "total_ms": "738",
-    "rows": "4201"
+    "calls": "4202",
+    "mean_ms": "0.16",
+    "max_ms": "0.27",
+    "total_ms": "674",
+    "rows": "4202"
   },
   {
     "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$",
-    "calls": "37214",
+    "calls": "37212",
     "mean_ms": "0.12",
-    "max_ms": "1.38",
-    "total_ms": "4357",
-    "rows": "37214"
+    "max_ms": "1.26",
+    "total_ms": "4428",
+    "rows": "37212"
   },
   {
     "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"GroupMember\".\"id\" FROM \"public\".\"GroupMember\" WHERE (\"public\".\"GroupMember\".\"groupId\" = $1 AND \"public\".\"GroupMember\".\"userId\" IN ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$",
-    "calls": "31",
-    "mean_ms": "0.12",
-    "max_ms": "0.18",
+    "calls": "32",
+    "mean_ms": "0.11",
+    "max_ms": "0.16",
     "total_ms": "4",
-    "rows": "31"
+    "rows": "32"
   },
   {
     "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"GroupMember\".\"id\" FROM \"public\".\"GroupMember\" WHERE (\"public\".\"GroupMember\".\"groupId\" = $1 AND \"public\".\"GroupMember\".\"userId\" IN ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$",
-    "calls": "182",
+    "calls": "180",
     "mean_ms": "0.04",
-    "max_ms": "0.10",
-    "total_ms": "7",
-    "rows": "182"
+    "max_ms": "0.06",
+    "total_ms": "6",
+    "rows": "180"
   },
   {
     "query": "SELECT \"public\".\"GroupMember\".\"id\" FROM \"public\".\"GroupMember\" WHERE ((\"public\".\"GroupMember\".\"userId\" = $1 AND \"public\".\"GroupMember\".\"groupId\" = $2) AND $5=$6) LIMIT $3 OFFSET $4",
-    "calls": "213",
-    "mean_ms": "0.04",
-    "max_ms": "0.08",
-    "total_ms": "8",
-    "rows": "213"
+    "calls": "212",
+    "mean_ms": "0.03",
+    "max_ms": "0.10",
+    "total_ms": "7",
+    "rows": "212"
   },
   {
     "query": "select count(*) from pg_stat_activity where datname=$1 and backend_type=$2 and state<>$3 and pid<>pg_backend_pid()",
     "calls": "20",
     "mean_ms": "0.03",
-    "max_ms": "0.03",
+    "max_ms": "0.04",
     "total_ms": "1",
     "rows": "20"
   },
@@ -59,23 +59,23 @@
     "query": "SELECT \"public\".\"LinkedAccount\".\"id\", \"public\".\"LinkedAccount\".\"platform\", \"public\".\"LinkedAccount\".\"username\", \"public\".\"LinkedAccount\".\"currentStreak\", \"public\".\"LinkedAccount\".\"userId\" FROM \"public\".\"LinkedAccount\" WH",
     "calls": "6002",
     "mean_ms": "0.01",
-    "max_ms": "0.05",
-    "total_ms": "65",
-    "rows": "10511"
+    "max_ms": "0.03",
+    "total_ms": "64",
+    "rows": "10451"
   },
   {
     "query": "SELECT \"public\".\"User\".\"id\", \"public\".\"User\".\"name\", \"public\".\"User\".\"batch\", \"public\".\"User\".\"branch\", \"public\".\"User\".\"avatarUrl\", \"public\".\"User\".\"combinedStreak\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" = $1 ",
     "calls": "6002",
     "mean_ms": "0.01",
-    "max_ms": "0.68",
-    "total_ms": "64",
+    "max_ms": "0.07",
+    "total_ms": "60",
     "rows": "6002"
   },
   {
     "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1) AND \"public\".\"User\".\"leaderboardVisibility\" = CAST($2::text AS \"public\".\"LeaderboardVisibility\")",
     "calls": "6002",
     "mean_ms": "0.01",
-    "max_ms": "0.31",
+    "max_ms": "0.03",
     "total_ms": "36",
     "rows": "6002"
   }

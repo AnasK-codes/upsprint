@@ -1,92 +1,92 @@
 [
   {
     "file": "01_fetch_latest_snapshots.sql",
-    "executionMs": 0.814,
-    "planningMs": 0.095,
+    "executionMs": 0.769,
+    "planningMs": 0.086,
     "sharedHitTop": 61,
     "readTop": 0
   },
   {
     "file": "api-1-get-leaderboard-global-page-1.sql",
     "executionMs": 0.004,
-    "planningMs": 0.016,
+    "planningMs": 0.015,
     "sharedHitTop": 1,
     "readTop": 0
   },
   {
     "file": "api-2-get-leaderboard-global-page-1.sql",
     "executionMs": 0.075,
-    "planningMs": 0.029,
+    "planningMs": 0.031,
     "sharedHitTop": 29,
     "readTop": 0
   },
   {
     "file": "api-3-get-leaderboard-batch-2025-branch-cse.sql",
     "executionMs": 0.004,
-    "planningMs": 0.014,
+    "planningMs": 0.015,
     "sharedHitTop": 1,
     "readTop": 0
   },
   {
     "file": "api-4-get-leaderboard-batch-2025-branch-cse.sql",
-    "executionMs": 0.069,
-    "planningMs": 0.025,
+    "executionMs": 0.073,
+    "planningMs": 0.036,
     "sharedHitTop": 29,
     "readTop": 0
   },
   {
     "file": "api-5-get-leaderboard-platform-codeforces-page-1.sql",
-    "executionMs": 0.002,
-    "planningMs": 0.009,
+    "executionMs": 0.004,
+    "planningMs": 0.013,
     "sharedHitTop": 1,
     "readTop": 0
   },
   {
     "file": "api-6-get-leaderboard-platform-codeforces-page-1.sql",
-    "executionMs": 0.076,
-    "planningMs": 0.033,
+    "executionMs": 0.071,
+    "planningMs": 0.03,
     "sharedHitTop": 29,
     "readTop": 0
   },
   {
     "file": "api-7-get-leaderboard-platform-codeforces-deep.sql",
-    "executionMs": 0.002,
-    "planningMs": 0.009,
+    "executionMs": 0.003,
+    "planningMs": 0.012,
     "sharedHitTop": 1,
     "readTop": 0
   },
   {
     "file": "api-8-get-leaderboard-platform-codeforces-deep.sql",
-    "executionMs": 0.007,
-    "planningMs": 0.015,
+    "executionMs": 0.01,
+    "planningMs": 0.02,
     "sharedHitTop": 14,
     "readTop": 0
   },
   {
     "file": "api-9-get-leaderboard-leetcode.sql",
-    "executionMs": 0.002,
-    "planningMs": 0.009,
+    "executionMs": 0.004,
+    "planningMs": 0.012,
     "sharedHitTop": 1,
     "readTop": 0
   },
   {
     "file": "api-10-get-leaderboard-leetcode.sql",
-    "executionMs": 0.076,
-    "planningMs": 0.034,
+    "executionMs": 0.075,
+    "planningMs": 0.027,
     "sharedHitTop": 29,
     "readTop": 0
   },
   {
     "file": "api-11-get-leaderboard-daily-activity.sql",
     "executionMs": 0.003,
-    "planningMs": 0.011,
+    "planningMs": 0.009,
     "sharedHitTop": 1,
     "readTop": 0
   },
   {
     "file": "api-12-get-leaderboard-daily-activity.sql",
-    "executionMs": 0.069,
-    "planningMs": 0.025,
+    "executionMs": 0.065,
+    "planningMs": 0.024,
     "sharedHitTop": 29,
     "readTop": 0
   },
@@ -99,8 +99,8 @@
   },
   {
     "file": "api-14-get-leaderboard-user-363.sql",
-    "executionMs": 0.006,
-    "planningMs": 0.018,
+    "executionMs": 0.007,
+    "planningMs": 0.02,
     "sharedHitTop": 3,
     "readTop": 0
   },
@@ -113,15 +113,15 @@
   },
   {
     "file": "api-16-get-leaderboard-user-363.sql",
-    "executionMs": 0.007,
-    "planningMs": 0.023,
+    "executionMs": 0.004,
+    "planningMs": 0.015,
     "sharedHitTop": 3,
     "readTop": 0
   },
   {
     "file": "api-17-get-groups-1-leaderboard-50-members.sql",
-    "executionMs": 0.004,
-    "planningMs": 0.012,
+    "executionMs": 0.003,
+    "planningMs": 0.01,
     "sharedHitTop": 3,
     "readTop": 0
   },
@@ -134,29 +134,29 @@
   },
   {
     "file": "api-19-get-groups-1-leaderboard-50-members.sql",
-    "executionMs": 0.01,
-    "planningMs": 0.034,
+    "executionMs": 0.011,
+    "planningMs": 0.036,
     "sharedHitTop": 3,
     "readTop": 0
   },
   {
     "file": "api-20-get-groups-2-leaderboard-500-members.sql",
-    "executionMs": 0.003,
-    "planningMs": 0.008,
+    "executionMs": 0.005,
+    "planningMs": 0.015,
     "sharedHitTop": 3,
     "readTop": 0
   },
   {
     "file": "api-21-get-groups-2-leaderboard-500-members.sql",
-    "executionMs": 0.003,
-    "planningMs": 0.011,
+    "executionMs": 0.002,
+    "planningMs": 0.009,
     "sharedHitTop": 1,
     "readTop": 0
   },
   {
     "file": "api-22-get-groups-2-leaderboard-500-members.sql",
-    "executionMs": 0.04,
-    "planningMs": 0.036,
+    "executionMs": 0.041,
+    "planningMs": 0.043,
     "sharedHitTop": 7,
     "readTop": 0
   }

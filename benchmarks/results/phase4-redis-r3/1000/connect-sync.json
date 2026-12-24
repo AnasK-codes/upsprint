@@ -1,9 +1,9 @@
 {
   "m9": {
-    "candidates": 60,
+    "candidates": 61,
     "synced": 0,
     "failed": 0,
-    "pendingOrRejected": 60,
+    "pendingOrRejected": 61,
     "p50Ms": null,
     "p95Ms": null,
     "p99Ms": null

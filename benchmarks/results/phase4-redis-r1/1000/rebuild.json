@@ -3,30 +3,30 @@
   "runs": [
     {
       "run": 1,
-      "wallMs": 288,
-      "reportedDurationMs": 222,
-      "reconcileMs": 211.082791,
+      "wallMs": 286,
+      "reportedDurationMs": 219,
+      "reconcileMs": 209.24179100000003,
       "totalUsers": 919,
       "snapshots": 1585
     },
     {
       "run": 2,
-      "wallMs": 167,
-      "reportedDurationMs": 165,
-      "reconcileMs": 157.9955829999999,
+      "wallMs": 169,
+      "reportedDurationMs": 167,
+      "reconcileMs": 156.6986250000001,
       "totalUsers": 919,
       "snapshots": 1585
     },
     {
       "run": 3,
-      "wallMs": 165,
-      "reportedDurationMs": 163,
-      "reconcileMs": 156.423,
+      "wallMs": 159,
+      "reportedDurationMs": 157,
+      "reconcileMs": 150.81395800000007,
       "totalUsers": 919,
       "snapshots": 1585
     }
   ],
-  "medianWallMs": 167,
-  "minWallMs": 165,
-  "maxWallMs": 288
+  "medianWallMs": 169,
+  "minWallMs": 159,
+  "maxWallMs": 286
 }

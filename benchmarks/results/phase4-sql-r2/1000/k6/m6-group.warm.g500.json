@@ -11,15 +11,15 @@
     "metric": "score"
   },
   "latencyMs": {
-    "p50": 11.486,
-    "p95": 35.547,
-    "p99": 36.69647,
-    "avg": 17.272666666666662,
-    "min": 5.874,
-    "max": 37.021
+    "p50": 11.28,
+    "p95": 32.3778,
+    "p99": 33.52804,
+    "avg": 17.39636,
+    "min": 7.751,
+    "max": 33.811
   },
-  "requests": 24,
-  "reqPerSec": 0.2,
+  "requests": 25,
+  "reqPerSec": 0.20833333333333334,
   "httpFailedRate": 0,
   "unexpectedStatusRate": 0,
   "droppedIterations": 0

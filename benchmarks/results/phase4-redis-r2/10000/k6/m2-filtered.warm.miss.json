@@ -9,15 +9,15 @@
     "durationS": 60
   },
   "latencyMs": {
-    "p50": 5.2165,
-    "p95": 6.237299999999999,
-    "p99": 6.998379999999999,
-    "avg": 5.175162666666674,
-    "min": 3.324,
-    "max": 10.215
+    "p50": 5.133,
+    "p95": 6.029,
+    "p99": 6.987,
+    "avg": 5.102008330556496,
+    "min": 3.374,
+    "max": 8.73
   },
-  "requests": 3000,
-  "reqPerSec": 50,
+  "requests": 3001,
+  "reqPerSec": 50.016666666666666,
   "httpFailedRate": 0,
   "unexpectedStatusRate": 0,
   "droppedIterations": 0
