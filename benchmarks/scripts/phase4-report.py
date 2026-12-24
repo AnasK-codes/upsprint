@@ -21,8 +21,8 @@ METRICS = {
     "m4-daily-activity": ("M4 daily activity", "Precomputed streak and active-day ordering"),
     "m5-user-rank": ("M5 user rank", "ZREVRANK and ZCOUNT replace a SQL ranking window"),
     "m6-group": ("M6 group", "Group ZSETs or a single activity aggregate, with cached pages"),
-    "m9-connect": ("M9 connect", "The account API queues platform sync as in Phase 2"),
-    "m14-concurrent-connect": ("M14 concurrent connect", "The account API queues platform sync as in Phase 2"),
+    "m9-connect": ("M9 connect", "Connect returns 202 and starts no sync until ownership is verified"),
+    "m14-concurrent-connect": ("M14 concurrent connect", "Connect returns 202 and starts no sync until ownership is verified"),
 }
 
 
@@ -157,6 +157,8 @@ def build():
             after = measure(redis, path, p95)
             description, _ = METRICS[metric]
             outcome = compare(first, sql_measure, after, same_build)
+            if metric in ("m9-connect", "m14-concurrent-connect"):
+                outcome = "Not like-for-like with baseline: no sync runs before ownership is verified"
             lines.append(f"| {description} ({suffix}) | {format_measure(first)} | {format_measure(sql_measure)} | "
                          f"{format_measure(after)} | {outcome} |")
             if name == "m1-global.warm.hit.json" and first and after:
@@ -177,7 +179,7 @@ def build():
         "M11 also includes the configured platform polling interval, upstream sync, and any queue backlog. "
         "The table measures the downstream step.", "",
         "### Changes to check against the measurements", "",
-        *(f"- {title} uses {rationale}." for title, rationale in METRICS.values()), "",
+        *(f"- {title}: {rationale}." for title, rationale in METRICS.values()), "",
         "The shared privacy check queries PostgreSQL for displayed user IDs. Cold Redis calls, cache misses, and SQL "
         "fallback add work. Inspect the linked raw results before attributing regressions. "
         "[Leaderboard design](adr/0002-leaderboard-serving-and-caching.md)", "", END,

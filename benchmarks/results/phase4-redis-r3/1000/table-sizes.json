@@ -1,0 +1,247 @@
+{
+  "metric": "M12",
+  "tables": [
+    {
+      "table": "PlatformSnapshot",
+      "rows_est": 1141200,
+      "total_bytes": 321830912,
+      "heap_bytes": 230948864,
+      "index_bytes": 90791936,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "DailyStat",
+      "rows_est": 285300,
+      "total_bytes": 23715840,
+      "heap_bytes": 16949248,
+      "index_bytes": 6537216,
+      "toast_bytes": 0
+    },
+    {
+      "table": "DailyActivity",
+      "rows_est": 143874,
+      "total_bytes": 17653760,
+      "heap_bytes": 9822208,
+      "index_bytes": 7798784,
+      "toast_bytes": 0
+    },
+    {
+      "table": "RawPlatformArchive",
+      "rows_est": 1585,
+      "total_bytes": 2154496,
+      "heap_bytes": 1482752,
+      "index_bytes": 204800,
+      "toast_bytes": 434176
+    },
+    {
+      "table": "LinkedAccount",
+      "rows_est": 1585,
+      "total_bytes": 1015808,
+      "heap_bytes": 376832,
+      "index_bytes": 598016,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "CodeforcesAcceptedSubmission",
+      "rows_est": 5621,
+      "total_bytes": 835584,
+      "heap_bytes": 598016,
+      "index_bytes": 196608,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "User",
+      "rows_est": 1000,
+      "total_bytes": 729088,
+      "heap_bytes": 237568,
+      "index_bytes": 450560,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "ContestResult",
+      "rows_est": 1359,
+      "total_bytes": 311296,
+      "heap_bytes": 139264,
+      "index_bytes": 131072,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "Leaderboard",
+      "rows_est": 919,
+      "total_bytes": 303104,
+      "heap_bytes": 106496,
+      "index_bytes": 163840,
+      "toast_bytes": 0
+    },
+    {
+      "table": "GroupMember",
+      "rows_est": 1640,
+      "total_bytes": 294912,
+      "heap_bytes": 106496,
+      "index_bytes": 147456,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "TagStat",
+      "rows_est": 2606,
+      "total_bytes": 270336,
+      "heap_bytes": 122880,
+      "index_bytes": 106496,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "PlatformStatsCurrent",
+      "rows_est": 1585,
+      "total_bytes": 221184,
+      "heap_bytes": 122880,
+      "index_bytes": 57344,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "Group",
+      "rows_est": 68,
+      "total_bytes": 81920,
+      "heap_bytes": 8192,
+      "index_bytes": 32768,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "JobRun",
+      "rows_est": 1,
+      "total_bytes": 65536,
+      "heap_bytes": 8192,
+      "index_bytes": 16384,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "Notification",
+      "rows_est": 0,
+      "total_bytes": 40960,
+      "heap_bytes": 0,
+      "index_bytes": 32768,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "_prisma_migrations",
+      "rows_est": 28,
+      "total_bytes": 32768,
+      "heap_bytes": 8192,
+      "index_bytes": 16384,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "OAuthCode",
+      "rows_est": 0,
+      "total_bytes": 32768,
+      "heap_bytes": 0,
+      "index_bytes": 24576,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "Contest",
+      "rows_est": 0,
+      "total_bytes": 32768,
+      "heap_bytes": 0,
+      "index_bytes": 24576,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "OutboxEvent",
+      "rows_est": 0,
+      "total_bytes": 32768,
+      "heap_bytes": 0,
+      "index_bytes": 24576,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "ContestReminder",
+      "rows_est": 0,
+      "total_bytes": 24576,
+      "heap_bytes": 0,
+      "index_bytes": 24576,
+      "toast_bytes": 0
+    },
+    {
+      "table": "WeeklyDigest",
+      "rows_est": 0,
+      "total_bytes": 24576,
+      "heap_bytes": 0,
+      "index_bytes": 16384,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "Goal",
+      "rows_est": 0,
+      "total_bytes": 24576,
+      "heap_bytes": 0,
+      "index_bytes": 16384,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "CollegeInterest",
+      "rows_est": 0,
+      "total_bytes": 24576,
+      "heap_bytes": 0,
+      "index_bytes": 16384,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "Badge",
+      "rows_est": 0,
+      "total_bytes": 24576,
+      "heap_bytes": 0,
+      "index_bytes": 16384,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "UserBadge",
+      "rows_est": 0,
+      "total_bytes": 16384,
+      "heap_bytes": 0,
+      "index_bytes": 16384,
+      "toast_bytes": 0
+    },
+    {
+      "table": "NotificationPreference",
+      "rows_est": 0,
+      "total_bytes": 16384,
+      "heap_bytes": 0,
+      "index_bytes": 8192,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "ProcessedEvent",
+      "rows_est": 0,
+      "total_bytes": 16384,
+      "heap_bytes": 0,
+      "index_bytes": 8192,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "AccountQueueTask",
+      "rows_est": 0,
+      "total_bytes": 16384,
+      "heap_bytes": 0,
+      "index_bytes": 8192,
+      "toast_bytes": 8192
+    },
+    {
+      "table": "StreakFreeze",
+      "rows_est": 0,
+      "total_bytes": 8192,
+      "heap_bytes": 0,
+      "index_bytes": 8192,
+      "toast_bytes": 0
+    }
+  ],
+  "readModelBytes": 27508736,
+  "platformSnapshot": {
+    "rows": 1141200,
+    "accountsWithSnapshots": 1585,
+    "spanDays": 179.8,
+    "rowsPerAccountPerMonth": 121.9,
+    "totalBytes": 321830912,
+    "snapshotBytesPerAccountPerMonth": 34379,
+    "bytesPerRow": 282
+  }
+}

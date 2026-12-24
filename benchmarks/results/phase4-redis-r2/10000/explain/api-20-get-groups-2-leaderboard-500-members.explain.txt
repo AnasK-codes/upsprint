@@ -1,0 +1,7 @@
+Limit  (cost=0.29..8.30 rows=1 width=4) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using "GroupMember_userId_groupId_key" on "GroupMember"  (cost=0.29..8.30 rows=1 width=4) (actual time=0.002..0.002 rows=1 loops=1)
+        Index Cond: (("userId" = 2) AND ("groupId" = 2))
+        Buffers: shared hit=3
+Planning Time: 0.010 ms
+Execution Time: 0.004 ms
