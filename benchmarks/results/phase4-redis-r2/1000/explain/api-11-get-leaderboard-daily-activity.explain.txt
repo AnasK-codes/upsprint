@@ -1,9 +1,0 @@
-Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
-  Buffers: shared hit=1
-  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
-        Heap Fetches: 0
-        Buffers: shared hit=1
-Planning:
-  Buffers: shared hit=1
-Planning Time: 0.013 ms
-Execution Time: 0.004 ms

@@ -1,9 +1,0 @@
-Aggregate  (cost=9.55..9.56 rows=1 width=8) (actual time=0.008..0.008 rows=1 loops=1)
-  Buffers: shared hit=3
-  ->  Index Scan using "GroupMember_groupId_idx" on "GroupMember"  (cost=0.39..9.52 rows=3 width=4) (actual time=0.002..0.006 rows=45 loops=1)
-        Index Cond: ("groupId" = 1)
-        Filter: ("userId" = ANY ('{312,298,426,995,512,608,637,909,567,272,604,206,775,496,368,611,951,257,764,607,952,750,784,361,7,209,189,671,179,107,543,362,559,454,550,669,746,332,448,471,620,889,125,984,625}'::integer[]))
-        Rows Removed by Filter: 5
-        Buffers: shared hit=3
-Planning Time: 0.034 ms
-Execution Time: 0.010 ms

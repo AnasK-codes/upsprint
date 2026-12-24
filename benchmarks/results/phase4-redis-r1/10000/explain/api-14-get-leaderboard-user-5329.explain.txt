@@ -1,6 +1,0 @@
-Index Scan using "LinkedAccount_userId_platform_idx" on "LinkedAccount"  (cost=0.29..10.07 rows=2 width=28) (actual time=0.003..0.003 rows=3 loops=1)
-  Index Cond: ("userId" = 5329)
-  Filter: (("verifiedAt" IS NOT NULL) AND ("archivedAt" IS NULL))
-  Buffers: shared hit=3
-Planning Time: 0.018 ms
-Execution Time: 0.007 ms
