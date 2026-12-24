@@ -1,0 +1,26 @@
+{
+  "name": "m6-group",
+  "mode": "warm",
+  "config": {
+    "rate": 1,
+    "timeUnit": "5s",
+    "warmupS": 30,
+    "durationS": 120,
+    "groupId": 2,
+    "members": 500,
+    "metric": "score"
+  },
+  "latencyMs": {
+    "p50": 12.153500000000001,
+    "p95": 44.957649999999994,
+    "p99": 54.6556,
+    "avg": 20.265833333333333,
+    "min": 6.234,
+    "max": 57.112
+  },
+  "requests": 24,
+  "reqPerSec": 0.2,
+  "httpFailedRate": 0,
+  "unexpectedStatusRate": 0,
+  "droppedIterations": 0
+}

@@ -1,0 +1,10 @@
+Aggregate  (cost=210.23..210.24 rows=1 width=8) (actual time=0.040..0.040 rows=1 loops=1)
+  Buffers: shared hit=139
+  ->  Index Scan using "User_pkey" on "User"  (cost=0.29..209.67 rows=45 width=4) (actual time=0.004..0.038 rows=50 loops=1)
+        Index Cond: (id = ANY ('{5393,7991,6912,7000,5032,7467,2134,1254,9805,3463,8414,8394,6413,2191,1865,238,7960,216,1200,3156,7804,4926,552,6112,2976,7029,1241,8789,3717,6153,9790,2498,6441,5277,7470,8759,852,9771,9153,8234,3570,3350,5232,3559,5043,211,8754,122,636,6844}'::integer[]))
+        Filter: ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility")
+        Buffers: shared hit=139
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.027 ms
+Execution Time: 0.043 ms

@@ -1,0 +1,23 @@
+{
+  "name": "m5-user-rank",
+  "mode": "cold",
+  "config": {
+    "rate": 50,
+    "timeUnit": "1s",
+    "warmupS": 0,
+    "durationS": 30
+  },
+  "latencyMs": {
+    "p50": 29.896,
+    "p95": 31.882,
+    "p99": 33.332,
+    "avg": 30.134681545636166,
+    "min": 28.758,
+    "max": 61.674
+  },
+  "requests": 1501,
+  "reqPerSec": 50.03333333333333,
+  "httpFailedRate": 0,
+  "unexpectedStatusRate": 0,
+  "droppedIterations": 0
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "query": "WITH eligible AS MATERIALIZED ( SELECT a.id, a.\"userId\" FROM \"LinkedAccount\" a JOIN \"User\" u ON u.id = a.\"userId\" WHERE a.\"verifiedAt\" IS NOT NULL AND a.\"archivedAt\" IS NULL AND u.\"leaderboardVisibility\" = $1 ), accounts",
+    "calls": "12",
+    "mean_ms": "1.21",
+    "max_ms": "2.67",
+    "total_ms": "15",
+    "rows": "12"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$",
+    "calls": "27788",
+    "mean_ms": "0.16",
+    "max_ms": "0.37",
+    "total_ms": "4477",
+    "rows": "27788"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$",
+    "calls": "469",
+    "mean_ms": "0.15",
+    "max_ms": "0.32",
+    "total_ms": "69",
+    "rows": "469"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$",
+    "calls": "546",
+    "mean_ms": "0.14",
+    "max_ms": "0.27",
+    "total_ms": "78",
+    "rows": "546"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) AND \"public\"",
+    "calls": "527",
+    "mean_ms": "0.14",
+    "max_ms": "0.25",
+    "total_ms": "75",
+    "rows": "527"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) AND \"public\".\"User\".\"lea",
+    "calls": "1563",
+    "mean_ms": "0.14",
+    "max_ms": "0.26",
+    "total_ms": "219",
+    "rows": "1563"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$",
+    "calls": "533",
+    "mean_ms": "0.14",
+    "max_ms": "0.29",
+    "total_ms": "75",
+    "rows": "533"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25) AND \"pub",
+    "calls": "553",
+    "mean_ms": "0.14",
+    "max_ms": "0.19",
+    "total_ms": "77",
+    "rows": "553"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$",
+    "calls": "558",
+    "mean_ms": "0.14",
+    "max_ms": "0.27",
+    "total_ms": "78",
+    "rows": "558"
+  },
+  {
+    "query": "SELECT COUNT(*) AS \"_count$_all\" FROM (SELECT \"public\".\"User\".\"id\" FROM \"public\".\"User\" WHERE (\"public\".\"User\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$",
+    "calls": "530",
+    "mean_ms": "0.14",
+    "max_ms": "0.23",
+    "total_ms": "74",
+    "rows": "530"
+  }
+]

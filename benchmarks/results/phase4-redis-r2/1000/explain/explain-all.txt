@@ -1,0 +1,275 @@
+# EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) - 2026-12-24T14:24:40.572Z
+# vars: {"BATCH":"2025","BRANCH":"CSE","USER_ID":"363","G50":"1","G500":"2","DEEP_OFFSET_CF":"450"}
+# second (warm) execution of each statement
+
+## 01_fetch_latest_snapshots.sql
+Nested Loop Left Join  (cost=52.88..6547.70 rows=1585 width=17) (actual time=0.155..0.793 rows=1585 loops=1)
+  Filter: ((current_stats."linkedAccountId" IS NOT NULL) OR (s.id IS NOT NULL))
+  Buffers: shared hit=61
+  ->  Hash Left Join  (cost=50.66..116.68 rows=1585 width=25) (actual time=0.151..0.371 rows=1585 loops=1)
+        Hash Cond: (a.id = current_stats."linkedAccountId")
+        Buffers: shared hit=61
+        ->  Seq Scan on "LinkedAccount" a  (cost=0.00..61.85 rows=1585 width=17) (actual time=0.003..0.088 rows=1585 loops=1)
+              Buffers: shared hit=46
+        ->  Hash  (cost=30.85..30.85 rows=1585 width=8) (actual time=0.146..0.146 rows=1585 loops=1)
+              Buckets: 2048  Batches: 1  Memory Usage: 78kB
+              Buffers: shared hit=15
+              ->  Seq Scan on "PlatformStatsCurrent" current_stats  (cost=0.00..30.85 rows=1585 width=8) (actual time=0.001..0.072 rows=1585 loops=1)
+                    Buffers: shared hit=15
+  ->  Limit  (cost=2.22..4.04 rows=1 width=52) (actual time=0.000..0.000 rows=0 loops=1585)
+        ->  Incremental Sort  (cost=2.22..1313.49 rows=720 width=52) (actual time=0.000..0.000 rows=0 loops=1585)
+              Sort Key: s."createdAt" DESC, s.id DESC
+              Presorted Key: s."createdAt"
+              Full-sort Groups: 1585  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+              ->  Result  (cost=0.43..1281.09 rows=720 width=52) (actual time=0.000..0.000 rows=0 loops=1585)
+                    One-Time Filter: (current_stats."linkedAccountId" IS NULL)
+                    ->  Index Scan Backward using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" s  (cost=0.43..1281.09 rows=720 width=16) (never executed)
+                          Index Cond: ("linkedAccountId" = a.id)
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.097 ms
+Execution Time: 0.839 ms
+
+## api-1-get-leaderboard-global-page-1.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.019 ms
+Execution Time: 0.005 ms
+
+## api-2-get-leaderboard-global-page-1.sql
+Aggregate  (cost=52.19..52.20 rows=1 width=8) (actual time=0.075..0.075 rows=1 loops=1)
+  Buffers: shared hit=29
+  ->  Seq Scan on "User"  (cost=0.12..51.62 rows=45 width=4) (actual time=0.015..0.073 rows=50 loops=1)
+        Filter: ((id = ANY ('{923,537,552,232,799,761,312,927,100,298,699,77,430,920,726,259,285,805,674,730,523,81,117,964,423,806,940,277,426,953,745,478,432,291,58,790,360,995,715,697,135,881,665,947,932,771,485,395,670,256}'::integer[])) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+        Rows Removed by Filter: 950
+        Buffers: shared hit=29
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.035 ms
+Execution Time: 0.079 ms
+
+## api-3-get-leaderboard-batch-2025-branch-cse.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.016 ms
+Execution Time: 0.004 ms
+
+## api-4-get-leaderboard-batch-2025-branch-cse.sql
+Aggregate  (cost=52.19..52.20 rows=1 width=8) (actual time=0.068..0.068 rows=1 loops=1)
+  Buffers: shared hit=29
+  ->  Seq Scan on "User"  (cost=0.12..51.62 rows=45 width=4) (actual time=0.012..0.065 rows=50 loops=1)
+        Filter: ((id = ANY ('{920,940,426,360,771,663,888,240,893,967,522,475,701,159,703,843,257,329,901,904,785,186,434,118,549,577,358,42,749,121,741,316,10,137,355,973,918,29,315,414,704,441,464,393,902,102,175,834,471,370}'::integer[])) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+        Rows Removed by Filter: 950
+        Buffers: shared hit=29
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.034 ms
+Execution Time: 0.072 ms
+
+## api-5-get-leaderboard-platform-codeforces-page-1.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.011 ms
+Execution Time: 0.003 ms
+
+## api-6-get-leaderboard-platform-codeforces-page-1.sql
+Aggregate  (cost=52.19..52.20 rows=1 width=8) (actual time=0.074..0.074 rows=1 loops=1)
+  Buffers: shared hit=29
+  ->  Seq Scan on "User"  (cost=0.12..51.62 rows=45 width=4) (actual time=0.012..0.072 rows=50 loops=1)
+        Filter: ((id = ANY ('{796,742,286,537,308,923,100,32,882,389,349,552,749,770,488,134,420,312,776,634,454,558,13,232,187,663,779,210,297,621,756,432,270,58,868,510,665,938,587,302,231,95,355,767,918,681,135,28,290,85}'::integer[])) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+        Rows Removed by Filter: 950
+        Buffers: shared hit=29
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.035 ms
+Execution Time: 0.079 ms
+
+## api-7-get-leaderboard-platform-codeforces-deep.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.012 ms
+Execution Time: 0.003 ms
+
+## api-8-get-leaderboard-platform-codeforces-deep.sql
+Aggregate  (cost=25.28..25.29 rows=1 width=8) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=14
+  ->  Index Scan using "User_pkey" on "User"  (cost=0.28..25.21 rows=5 width=4) (actual time=0.002..0.005 rows=5 loops=1)
+        Index Cond: (id = ANY ('{511,568,678,614,89}'::integer[]))
+        Filter: ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility")
+        Buffers: shared hit=14
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.019 ms
+Execution Time: 0.008 ms
+
+## api-9-get-leaderboard-leetcode.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.010 ms
+Execution Time: 0.003 ms
+
+## api-10-get-leaderboard-leetcode.sql
+Aggregate  (cost=52.19..52.20 rows=1 width=8) (actual time=0.075..0.075 rows=1 loops=1)
+  Buffers: shared hit=29
+  ->  Seq Scan on "User"  (cost=0.12..51.62 rows=45 width=4) (actual time=0.012..0.074 rows=50 loops=1)
+        Filter: ((id = ANY ('{723,39,699,860,235,489,730,806,713,354,240,168,715,77,493,445,336,430,338,915,431,805,932,726,967,498,771,888,26,619,432,135,82,506,913,674,19,903,847,610,58,853,585,478,835,789,296,923,933,291}'::integer[])) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+        Rows Removed by Filter: 950
+        Buffers: shared hit=29
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.027 ms
+Execution Time: 0.078 ms
+
+## api-11-get-leaderboard-daily-activity.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.000..0.000 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.008 ms
+Execution Time: 0.002 ms
+
+## api-12-get-leaderboard-daily-activity.sql
+Aggregate  (cost=52.19..52.20 rows=1 width=8) (actual time=0.063..0.063 rows=1 loops=1)
+  Buffers: shared hit=29
+  ->  Seq Scan on "User"  (cost=0.12..51.62 rows=45 width=4) (actual time=0.010..0.061 rows=50 loops=1)
+        Filter: ((id = ANY ('{238,216,552,852,211,122,636,888,41,580,421,919,923,543,512,403,933,272,881,314,817,84,358,339,762,937,683,781,230,118,171,700,870,671,342,818,453,56,511,675,74,194,744,943,514,187,562,626,318,948}'::integer[])) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+        Rows Removed by Filter: 950
+        Buffers: shared hit=29
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.022 ms
+Execution Time: 0.065 ms
+
+## api-13-get-leaderboard-user-363.sql
+Limit  (cost=0.28..8.30 rows=1 width=62) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using "User_pkey" on "User"  (cost=0.28..8.30 rows=1 width=62) (actual time=0.002..0.002 rows=1 loops=1)
+        Index Cond: (id = 363)
+        Filter: ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility")
+        Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.015 ms
+Execution Time: 0.005 ms
+
+## api-14-get-leaderboard-user-363.sql
+Index Scan using "LinkedAccount_userId_platform_idx" on "LinkedAccount"  (cost=0.28..10.08 rows=2 width=27) (actual time=0.002..0.002 rows=2 loops=1)
+  Index Cond: ("userId" = 363)
+  Filter: (("verifiedAt" IS NOT NULL) AND ("archivedAt" IS NULL))
+  Buffers: shared hit=3
+Planning Time: 0.013 ms
+Execution Time: 0.004 ms
+
+## api-15-get-leaderboard-user-363.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.009 ms
+Execution Time: 0.002 ms
+
+## api-16-get-leaderboard-user-363.sql
+Aggregate  (cost=8.31..8.32 rows=1 width=8) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using "User_pkey" on "User"  (cost=0.28..8.30 rows=1 width=4) (actual time=0.002..0.002 rows=1 loops=1)
+        Index Cond: (id = 363)
+        Filter: ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility")
+        Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.018 ms
+Execution Time: 0.005 ms
+
+## api-17-get-groups-1-leaderboard-50-members.sql
+Limit  (cost=0.28..8.30 rows=1 width=4) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using "GroupMember_userId_groupId_key" on "GroupMember"  (cost=0.28..8.30 rows=1 width=4) (actual time=0.002..0.002 rows=1 loops=1)
+        Index Cond: (("userId" = 7) AND ("groupId" = 1))
+        Buffers: shared hit=3
+Planning Time: 0.011 ms
+Execution Time: 0.004 ms
+
+## api-18-get-groups-1-leaderboard-50-members.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.000..0.000 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.014 ms
+Execution Time: 0.002 ms
+
+## api-19-get-groups-1-leaderboard-50-members.sql
+Aggregate  (cost=9.55..9.56 rows=1 width=8) (actual time=0.009..0.009 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using "GroupMember_groupId_idx" on "GroupMember"  (cost=0.39..9.52 rows=3 width=4) (actual time=0.003..0.007 rows=45 loops=1)
+        Index Cond: ("groupId" = 1)
+        Filter: ("userId" = ANY ('{312,298,426,995,512,608,637,909,567,272,604,206,775,496,368,611,951,257,764,607,952,750,784,361,7,209,189,671,179,107,543,362,559,454,550,669,746,332,448,471,620,889,125,984,625}'::integer[]))
+        Rows Removed by Filter: 5
+        Buffers: shared hit=3
+Planning Time: 0.039 ms
+Execution Time: 0.012 ms
+
+## api-20-get-groups-2-leaderboard-500-members.sql
+Limit  (cost=0.28..8.30 rows=1 width=4) (actual time=0.001..0.001 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using "GroupMember_userId_groupId_key" on "GroupMember"  (cost=0.28..8.30 rows=1 width=4) (actual time=0.001..0.001 rows=1 loops=1)
+        Index Cond: (("userId" = 1) AND ("groupId" = 2))
+        Buffers: shared hit=3
+Planning Time: 0.009 ms
+Execution Time: 0.003 ms
+
+## api-21-get-groups-2-leaderboard-500-members.sql
+Limit  (cost=0.12..4.14 rows=1 width=4) (actual time=0.001..0.001 rows=0 loops=1)
+  Buffers: shared hit=1
+  ->  Index Only Scan using "User_ownershipProjection_pending_idx" on "User"  (cost=0.12..4.14 rows=1 width=4) (actual time=0.000..0.000 rows=0 loops=1)
+        Heap Fetches: 0
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.008 ms
+Execution Time: 0.002 ms
+
+## api-22-get-groups-2-leaderboard-500-members.sql
+Aggregate  (cost=27.05..27.06 rows=1 width=8) (actual time=0.037..0.037 rows=1 loops=1)
+  Buffers: shared hit=7
+  ->  Index Scan using "GroupMember_groupId_idx" on "GroupMember"  (cost=0.40..26.65 rows=32 width=4) (actual time=0.005..0.035 rows=50 loops=1)
+        Index Cond: ("groupId" = 2)
+        Filter: ("userId" = ANY ('{923,537,552,232,799,761,312,100,699,430,920,726,768,259,730,523,117,940,277,426,745,291,58,995,947,256,663,153,642,693,895,986,829,168,512,587,19,751,96,610,323,560,493,658,541,28,265,893,840,743}'::integer[]))
+        Rows Removed by Filter: 450
+        Buffers: shared hit=7
+Planning Time: 0.040 ms
+Execution Time: 0.040 ms
+

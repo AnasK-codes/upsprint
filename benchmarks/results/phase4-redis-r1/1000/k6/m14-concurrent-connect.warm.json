@@ -1,0 +1,22 @@
+{
+  "name": "m14-concurrent-connect",
+  "mode": "warm",
+  "config": {
+    "warmupS": 0,
+    "concurrency": 10,
+    "offset": 300
+  },
+  "latencyMs": {
+    "p50": 366.7555,
+    "p95": 377.6528,
+    "p99": 377.75936,
+    "avg": 369.2608,
+    "min": 361.671,
+    "max": 377.786
+  },
+  "requests": 10,
+  "httpFailedRate": 0,
+  "unexpectedStatusRate": 0,
+  "droppedIterations": 0,
+  "connectOk": 10
+}

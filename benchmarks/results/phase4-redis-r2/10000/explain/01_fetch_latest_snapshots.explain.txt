@@ -1,0 +1,26 @@
+Nested Loop Left Join  (cost=504.30..66732.43 rows=15958 width=17) (actual time=1.308..7.089 rows=15958 loops=1)
+  Filter: ((current_stats."linkedAccountId" IS NOT NULL) OR (s.id IS NOT NULL))
+  Buffers: shared hit=624
+  ->  Hash Left Join  (cost=502.06..1184.54 rows=15958 width=25) (actual time=1.305..3.240 rows=15958 loops=1)
+        Hash Cond: (a.id = current_stats."linkedAccountId")
+        Buffers: shared hit=624
+        ->  Seq Scan on "LinkedAccount" a  (cost=0.00..640.58 rows=15958 width=17) (actual time=0.002..0.697 rows=15958 loops=1)
+              Buffers: shared hit=481
+        ->  Hash  (cost=302.58..302.58 rows=15958 width=8) (actual time=1.300..1.300 rows=15958 loops=1)
+              Buckets: 16384  Batches: 1  Memory Usage: 743kB
+              Buffers: shared hit=143
+              ->  Seq Scan on "PlatformStatsCurrent" current_stats  (cost=0.00..302.58 rows=15958 width=8) (actual time=0.001..0.610 rows=15958 loops=1)
+                    Buffers: shared hit=143
+  ->  Limit  (cost=2.24..4.09 rows=1 width=52) (actual time=0.000..0.000 rows=0 loops=15958)
+        ->  Incremental Sort  (cost=2.24..1631.23 rows=884 width=52) (actual time=0.000..0.000 rows=0 loops=15958)
+              Sort Key: s."createdAt" DESC, s.id DESC
+              Presorted Key: s."createdAt"
+              Full-sort Groups: 15958  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+              ->  Result  (cost=0.43..1591.45 rows=884 width=52) (actual time=0.000..0.000 rows=0 loops=15958)
+                    One-Time Filter: (current_stats."linkedAccountId" IS NULL)
+                    ->  Index Scan Backward using "PlatformSnapshot_linkedAccountId_createdAt_idx" on "PlatformSnapshot" s  (cost=0.43..1591.45 rows=884 width=16) (never executed)
+                          Index Cond: ("linkedAccountId" = a.id)
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.094 ms
+Execution Time: 7.383 ms

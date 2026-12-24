@@ -1,0 +1,14 @@
+{
+  "metric": "M10",
+  "mode": "queued-sample-300",
+  "linkedAccountsTotal": 1686,
+  "accountsProcessed": 300,
+  "accountsSynced": 285,
+  "durationMs": 66584,
+  "jobsCompleted": 217,
+  "jobsFailed": 0,
+  "jobsPending": 0,
+  "mockRequests": 399,
+  "mockInjectedErrors": 11,
+  "note": "elapsed enqueue-to-terminal time for background jobs, with platform limits and retries"
+}

@@ -1,0 +1,10 @@
+Aggregate  (cost=52.19..52.20 rows=1 width=8) (actual time=0.062..0.062 rows=1 loops=1)
+  Buffers: shared hit=29
+  ->  Seq Scan on "User"  (cost=0.12..51.62 rows=45 width=4) (actual time=0.010..0.060 rows=50 loops=1)
+        Filter: ((id = ANY ('{238,216,552,852,211,122,636,888,41,580,421,919,923,543,512,403,933,272,881,314,817,84,358,339,762,937,683,781,230,118,171,700,870,671,342,818,453,56,511,675,74,194,744,943,514,187,562,626,318,948}'::integer[])) AND ("leaderboardVisibility" = ('GLOBAL_AND_GROUPS'::cstring)::"LeaderboardVisibility"))
+        Rows Removed by Filter: 950
+        Buffers: shared hit=29
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.024 ms
+Execution Time: 0.065 ms
