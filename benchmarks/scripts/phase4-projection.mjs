@@ -23,22 +23,23 @@ export async function measureProjection(prisma, projectUser, queueProjection, pu
     const before = await readRank(userId);
     if (before.score !== score) throw new Error("The active board is out of date before the timing run");
     try {
-      await prisma.leaderboard.update({ where: { userId }, data: { score: score + 1 } });
+      // Compare with what the database stored, which can differ from the JS sum in the last digit.
+      const bumped = await prisma.leaderboard.update({ where: { userId }, data: { score: score + 1 } });
       const updateStart = performance.now();
       await projectUser(userId);
       const m8UserMs = performance.now() - updateStart;
-      if ((await readRank(userId)).score !== score + 1) throw new Error("Redis did not serve the incremental score");
+      if ((await readRank(userId)).score !== bumped.score) throw new Error("Redis did not serve the incremental score");
 
-      const task = await prisma.$transaction(async (tx) => {
-        await tx.leaderboard.update({ where: { userId }, data: { score: score + 2 } });
-        return queueProjection(tx, userId);
+      const { stored, task } = await prisma.$transaction(async (tx) => {
+        const row = await tx.leaderboard.update({ where: { userId }, data: { score: score + 2 } });
+        return { stored: row.score, task: await queueProjection(tx, userId) };
       });
       if (!task) throw new Error("Redis is required to queue a leaderboard projection");
       const committedAt = performance.now();
       await publishTask(task);
       for (;;) {
         const row = await readRank(userId);
-        if (row.score === score + 2) break;
+        if (row.score === stored) break;
         if (performance.now() - committedAt > 15_000) throw new Error("Leaderboard update was not visible after 15 seconds");
         await delay(25);
       }
