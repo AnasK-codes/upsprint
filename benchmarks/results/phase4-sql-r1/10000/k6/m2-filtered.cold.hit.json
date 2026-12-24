@@ -1,0 +1,24 @@
+{
+  "name": "m2-filtered",
+  "mode": "cold",
+  "cache": "hit",
+  "config": {
+    "rate": 50,
+    "timeUnit": "1s",
+    "warmupS": 0,
+    "durationS": 30
+  },
+  "latencyMs": {
+    "p50": 4.698499999999999,
+    "p95": 6.963299999999999,
+    "p99": 17.63263999999999,
+    "avg": 5.016873333333332,
+    "min": 2.436,
+    "max": 35.902
+  },
+  "requests": 1500,
+  "reqPerSec": 50,
+  "httpFailedRate": 0,
+  "unexpectedStatusRate": 0,
+  "droppedIterations": 0
+}

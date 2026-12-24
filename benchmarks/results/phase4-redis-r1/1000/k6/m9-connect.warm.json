@@ -1,0 +1,25 @@
+{
+  "name": "m9-connect",
+  "mode": "warm",
+  "config": {
+    "rate": 1,
+    "timeUnit": "1s",
+    "warmupS": 30,
+    "durationS": 60,
+    "offset": 100
+  },
+  "latencyMs": {
+    "p50": 321.082,
+    "p95": 322.738,
+    "p99": 324.0712,
+    "avg": 320.578475409836,
+    "min": 314.711,
+    "max": 324.289
+  },
+  "requests": 61,
+  "reqPerSec": 1.0166666666666666,
+  "httpFailedRate": 0,
+  "unexpectedStatusRate": 0,
+  "droppedIterations": 0,
+  "connectOk": 91
+}

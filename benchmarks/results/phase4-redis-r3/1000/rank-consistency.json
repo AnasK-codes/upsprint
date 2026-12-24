@@ -1,0 +1,11 @@
+{
+  "metric": "M15",
+  "listedUsers": 827,
+  "checked": 827,
+  "sampled": false,
+  "mismatched": 0,
+  "mismatchPct": 0,
+  "notFoundOnUserEndpoint": 0,
+  "maxAbsRankDifference": 0,
+  "examples": []
+}

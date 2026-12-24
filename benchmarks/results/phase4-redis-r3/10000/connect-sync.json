@@ -1,0 +1,20 @@
+{
+  "m9": {
+    "candidates": 61,
+    "synced": 0,
+    "failed": 0,
+    "pendingOrRejected": 61,
+    "p50Ms": null,
+    "p95Ms": null,
+    "p99Ms": null
+  },
+  "m14": {
+    "candidates": 10,
+    "synced": 0,
+    "failed": 0,
+    "pendingOrRejected": 10,
+    "p50Ms": null,
+    "p95Ms": null,
+    "p99Ms": null
+  }
+}
