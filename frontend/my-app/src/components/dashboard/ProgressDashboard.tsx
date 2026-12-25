@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, CalendarCheck, CircleCheckBig, Crown, GitCompareArrows, Grid3x3, Layers, Medal, Minus, Shapes, Target, TrendingUp } from "lucide-react";
@@ -15,12 +16,16 @@ import { cn } from "@/utils/cn";
 import { platformName } from "@/utils/platforms";
 import Badges from "./Badges";
 import Goals from "./Goals";
-import { DifficultyChart, Heatmap, TopicRadar } from "./charts";
+import { Heatmap } from "./charts";
 import { BentoCard, BentoGrid, useReveal } from "./bento";
 import { RatingCard } from "./RatingCard";
 import { Ring, StreakCard } from "./Streak";
 import { CountUp } from "@/components/marketing/landing/CountUp";
 import { activityCoverage, combineDifficulty, daysBetween, percentChange, sumWindow } from "./derive";
+
+// recharts is large. Loading it on demand keeps it out of the chunks other pages prefetch for links to the dashboard.
+const DifficultyChart = dynamic(() => import("./RechartsPanels").then((m) => m.DifficultyChart), { ssr: false, loading: () => <Skeleton className="h-[330px] rounded-2xl" /> });
+const TopicRadar = dynamic(() => import("./RechartsPanels").then((m) => m.TopicRadar), { ssr: false, loading: () => <Skeleton className="h-[270px] rounded-2xl" /> });
 
 const glyphs: Record<string, typeof LeetCodeGlyph> = { leetcode: LeetCodeGlyph, codeforces: CodeforcesGlyph, codechef: CodeChefGlyph, atcoder: AtCoderGlyph };
 const ranges: Array<{ id: ProgressRange; label: string }> = [

@@ -195,6 +195,23 @@ The shared privacy check queries PostgreSQL for displayed user IDs. Cold Redis c
 
 <!-- phase4:end -->
 
+### Why cached leaderboard reads are slower than the baseline
+
+Measured on December 25, 2026 with 10,000 users (same seed checksum as the baseline runs), M1 warm cache at 50 req/s, Redis backend, median of three 30 s runs. Another project's dev servers and containers were also running on the laptop. Each variant switches off one per-request check in the built backend only. [Script](../benchmarks/scripts/cached-read-ablation.sh) · [summary](../benchmarks/results/cached-read-ablation/10000/summary.md) · [environment](../benchmarks/results/cached-read-ablation/10000/machine.txt)
+
+| Variant | Median (ms) | p95 (ms) |
+|---|---:|---:|
+| Current code | 4.66 | 6.62 |
+| Without the pending-ownership check | 4.34 | 6.40 |
+| Without the visibility check | 4.74 | 6.46 |
+| Without both database checks | 3.20 | 5.48 |
+| `/leaderboard/ping` (middleware only, no store access) | 1.17 | 1.85 |
+
+The baseline answered a cache hit from process memory. A cache hit now makes four sequential network calls: a PostgreSQL lookup for pending ownership changes, a Redis read of the cache revision, a Redis read of the page, and a PostgreSQL visibility check. PostgreSQL executes the two queries in 0.004 ms and 0.087 ms on average ([statements](../benchmarks/results/cached-read-ablation/10000/current/r2/pg-statements.txt)), while a single spaced round trip from the host takes a median 1.86 ms to Redis and 2.16 ms to PostgreSQL ([round trips](../benchmarks/results/cached-read-ablation/10000/roundtrip.json)). The cost is in reaching the stores, not in the queries.
+
+Removing both checks saves 1.46 ms at the median and still leaves the two Redis reads. Removing only one saves little; the reason has not been established. Round-trip times here include Docker port forwarding through a Colima VM, so the size of the effect on a deployed host is [MEASURE].
+
+
 ### Phase 4 local verification without k6
 
 One API instance served a synthetic leaderboard of 1,000 users backed by disposable
@@ -267,6 +284,61 @@ First-load HTML-referenced JavaScript remains above the original baseline on the
 ### Accessibility and viewport checks
 
 The [browser audit](../benchmarks/results/phase5/frontend-qa.json) covers 18 page states at 375, 768, 1280, and 1440 px in light and dark, plus the command menu, mobile navigation, account-disconnect confirmation, and college interest form. The 144 page checks and the four dialog checks reported zero axe WCAG 2.1 A/AA violations. Keyboard checks verified the skip link, focus restoration, theme selection, leaderboard tabs, unobscured rank-row focus, and jump-to-rank. The audit checked 24 text and control contrast pairs and reduced-motion states. Screenshots were reviewed across the four widths and both themes. Cases where axe requested manual contrast review are listed in the raw audit.
+
+### Redesigned frontend
+
+Measured on December 25, 2026. All three builds were run that day on the same Apple M4 laptop, with Lighthouse 13.6.0, Node 22.22.3, Chrome 159.0.8154.113, the mobile preset and three runs per page (median). The redesigned build is `dd25ef6`, after the landing, profile, leaderboard and dashboard redesigns. The baseline is `baseline-v1` and Phase 5 is `5adc2bf`, each installed from its own lockfile. Another project's dev servers were also running. The fixture gained empty notification and badge responses, which only the new pages request. [Baseline](../benchmarks/results/phase5-redesign/baseline-v1/lighthouse-summary.json) · [Phase 5](../benchmarks/results/phase5-redesign/phase5/lighthouse-summary.json) · [Redesign](../benchmarks/results/phase5-redesign/current/lighthouse-summary.json)
+
+| Page | Metric | Baseline | Phase 5 | Redesign |
+|---|---|---:|---:|---:|
+| `/` | Performance | 56 | 100 | 79 |
+| `/` | Accessibility | 94 | 100 | 95 |
+| `/` | LCP (ms) | 5,857 | 904 | 5,559 |
+| `/` | CLS | 0.5609 | 0.0001 | 0.0000 |
+| `/` | TBT (ms) | 0 | 0 | 17 |
+| `/` | JS transferred (KiB) | 255.4 | 252.0 | 279.2 |
+| `/leaderboard` | Performance | 54 | 91 | 83 |
+| `/leaderboard` | Accessibility | 92 | 100 | 100 |
+| `/leaderboard` | LCP (ms) | 5,556 | 3,440 | 4,748 |
+| `/leaderboard` | CLS | 1.3898 | 0.0000 | 0.0010 |
+| `/leaderboard` | TBT (ms) | 0 | 0 | 51 |
+| `/leaderboard` | JS transferred (KiB) | 260.4 | 235.2 | 320.1 |
+| `/profile` | Performance | 77 | 92 | 78 |
+| `/profile` | Accessibility | 92 | 100 | 99 |
+| `/profile` | LCP (ms) | 6,980 | 3,342 | 6,252 |
+| `/profile` | CLS | 0.0000 | 0.0000 | 0.0010 |
+| `/profile` | TBT (ms) | 10 | 0 | 26 |
+| `/profile` | JS transferred (KiB) | 256.7 | 213.9 | 476.7 |
+
+The redesign regressed performance and LCP on all three pages against Phase 5, and accessibility fell on `/` and `/profile`. The `/` report flags an element with an ARIA role that is missing its required children. The baseline and Phase 5 builds scored close to their December 14 results, so the change comes from the frontend code, not the machine or the Chrome version. Performance and LCP are still better than the baseline on all three pages, though only by one performance point on `/profile`.
+
+#### Fixes to the redesigned pages
+
+Measured on December 25, 2026 with the same fixture and settings, on the working tree based on `dd25ef6` before these changes were committed. [With fixes](../benchmarks/results/phase5-redesign/fixed/lighthouse-summary.json) · [No-fade experiment](../benchmarks/results/phase5-redesign/no-fade-experiment/lighthouse-summary.json)
+
+Two fixes were kept:
+
+- Pages that link to the dashboard prefetched the recharts library. The two charts that use it now load it on demand.
+- Platform logos and the leaderboard trophy are now requested at the size they are shown.
+
+A third change was measured and then reverted to keep the design. The main text on `/` and `/leaderboard` starts transparent and fades in, so it is not painted until the animation runs. The experiment moved it into place without fading.
+
+| Page | Metric | Redesign | With fixes (current) | Fixes plus no fade (reverted) |
+|---|---|---:|---:|---:|
+| `/` | Performance | 79 | 80 | 100 |
+| `/` | Accessibility | 95 | 95 | 95 |
+| `/` | LCP (ms) | 5,559 | 5,490 | 1,206 |
+| `/` | JS transferred (KiB) | 279.2 | 279.2 | 279.3 |
+| `/leaderboard` | Performance | 83 | 82 | 86 |
+| `/leaderboard` | Accessibility | 100 | 100 | 100 |
+| `/leaderboard` | LCP (ms) | 4,748 | 4,810 | 4,244 |
+| `/leaderboard` | JS transferred (KiB) | 320.1 | 320.2 | 320.3 |
+| `/profile` | Performance | 78 | 82 | 83 |
+| `/profile` | Accessibility | 99 | 99 | 99 |
+| `/profile` | LCP (ms) | 6,252 | 4,893 | 4,835 |
+| `/profile` | JS transferred (KiB) | 476.7 | 361.8 | 361.8 |
+
+The fade-in is the main reason for the slow LCP on `/`. `/leaderboard` and `/profile` remain slower than Phase 5 even without it. The redesign ships more JavaScript, CSS and fonts than Phase 5 did; how much of the remaining gap each accounts for has not been measured. The accessibility findings on `/` and `/profile` were not changed.
 
 ### Reproduce the local frontend measurements
 

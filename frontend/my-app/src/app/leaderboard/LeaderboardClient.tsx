@@ -267,11 +267,11 @@ export default function LeaderboardPage() {
         {activeTab !== "groups" && (
           <div aria-hidden className="rise pointer-events-none absolute top-0 right-0 hidden w-60 md:block lg:w-[31rem] [--d:0.15s]">
             <span className="absolute inset-6 rounded-full bg-[radial-gradient(circle,rgb(255_236_170/90%),transparent_68%)]" />
-            <Image src="/trophy-bolt.webp" alt="" width={1100} height={642} priority className="relative h-auto w-full drop-shadow-[0_24px_24px_rgb(120_53_15/45%)]" />
+            <Image src="/trophy-bolt.webp" alt="" width={1100} height={642} priority sizes="(min-width: 1024px) 496px, (min-width: 768px) 240px, 1px" className="relative h-auto w-full drop-shadow-[0_24px_24px_rgb(120_53_15/45%)]" />
           </div>
         )}
         <header className="relative max-md:pr-24">
-          <Image src="/trophy-bolt.webp" alt="" width={1100} height={642} className="rise pointer-events-none absolute top-1/2 -right-2 w-28 -translate-y-1/2 drop-shadow-[0_10px_10px_rgb(120_53_15/45%)] min-[420px]:w-44 md:hidden [--d:0.15s]" />
+          <Image src="/trophy-bolt.webp" alt="" width={1100} height={642} sizes="(min-width: 768px) 1px, 176px" className="rise pointer-events-none absolute top-1/2 -right-2 w-28 -translate-y-1/2 drop-shadow-[0_10px_10px_rgb(120_53_15/45%)] min-[420px]:w-44 md:hidden [--d:0.15s]" />
           <p className="rise mb-3 inline-flex items-center gap-2 rounded-full border border-white/80 bg-cream-high/80 px-3 py-1 text-xs font-bold tracking-wider text-muted uppercase shadow-sm">
             <span aria-hidden className="size-2 rounded-full bg-success" />Verified rankings
           </p>

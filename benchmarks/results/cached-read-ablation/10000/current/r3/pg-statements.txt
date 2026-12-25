@@ -1,0 +1,4 @@
+2001 | 0.003 | SELECT "public"."User"."id" FROM "public"."User" WHERE "public"."User"."ownershipProjection" IS NOT NULL LIMIT $1 OFFSET $2
+2001 | 0.086 | SELECT COUNT(*) AS "_count$_all" FROM (SELECT "public"."User"."id" FROM "public"."User" WHERE ("public"."User"."id" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$
+3 | 0.093 | SELECT "public"."User"."id", "public"."User"."name", "public"."User"."avatarUrl", "public"."User"."batch", "public"."User"."branch", "public"."User"."leaderboar
+3 | 35.041 | WITH candidates AS (SELECT u.id, round(COALESCE(l.score, $6) * $1)::bigint * $2::bigint + LEAST($3::bigint, solved.total) AS points FROM "Leaderboard" l JOIN "U

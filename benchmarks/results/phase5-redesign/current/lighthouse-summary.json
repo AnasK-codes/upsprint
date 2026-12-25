@@ -1,0 +1,116 @@
+{
+  "runsPerPage": {
+    "home": 3,
+    "leaderboard": 3,
+    "profile": 3
+  },
+  "pages": {
+    "home": {
+      "performance": 79,
+      "accessibility": 95,
+      "lcpMs": 5558.893050000001,
+      "cls": 0,
+      "tbtMs": 17,
+      "scriptTransferKB": 279.25,
+      "finalUrls": [
+        "http://localhost:4356/"
+      ]
+    },
+    "leaderboard": {
+      "performance": 83,
+      "accessibility": 100,
+      "lcpMs": 4747.6635,
+      "cls": 0.0009863987882614933,
+      "tbtMs": 51,
+      "scriptTransferKB": 320.07421875,
+      "finalUrls": [
+        "http://localhost:4356/leaderboard"
+      ]
+    },
+    "profile": {
+      "performance": 78,
+      "accessibility": 99,
+      "lcpMs": 6252.409599999999,
+      "cls": 0.0009863987882614933,
+      "tbtMs": 26,
+      "scriptTransferKB": 476.7421875,
+      "finalUrls": [
+        "http://localhost:4356/profile"
+      ]
+    }
+  },
+  "firstLoadJS": {
+    "/": {
+      "scripts": 19,
+      "missingFiles": 0,
+      "rawKB": 990,
+      "gzipKB": 310.9
+    },
+    "/contests": {
+      "scripts": 19,
+      "missingFiles": 0,
+      "rawKB": 807.2,
+      "gzipKB": 252.7
+    },
+    "/dashboard": {
+      "scripts": 22,
+      "missingFiles": 0,
+      "rawKB": 1438.8,
+      "gzipKB": 442.1
+    },
+    "/design": {
+      "scripts": 9,
+      "missingFiles": 0,
+      "rawKB": 542.4,
+      "gzipKB": 165.5
+    },
+    "/leaderboard": {
+      "scripts": 21,
+      "missingFiles": 0,
+      "rawKB": 1000.4,
+      "gzipKB": 316.9
+    },
+    "/login": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 773.7,
+      "gzipKB": 242.3
+    },
+    "/notifications": {
+      "scripts": 19,
+      "missingFiles": 0,
+      "rawKB": 812.7,
+      "gzipKB": 254.1
+    },
+    "/oauth-success": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 766,
+      "gzipKB": 239.3
+    },
+    "/onboarding": {
+      "scripts": 18,
+      "missingFiles": 0,
+      "rawKB": 819.8,
+      "gzipKB": 256
+    },
+    "/profile": {
+      "scripts": 21,
+      "missingFiles": 0,
+      "rawKB": 1001.7,
+      "gzipKB": 315.9
+    },
+    "/signup": {
+      "scripts": 17,
+      "missingFiles": 0,
+      "rawKB": 773.7,
+      "gzipKB": 242.3
+    },
+    "/user/1": {
+      "scripts": 22,
+      "missingFiles": 0,
+      "rawKB": 1448.9,
+      "gzipKB": 444.8
+    }
+  }
+}

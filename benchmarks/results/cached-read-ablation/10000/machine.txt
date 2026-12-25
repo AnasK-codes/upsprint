@@ -1,0 +1,13 @@
+date_utc: 2026-12-25T06:31:37Z
+git_sha: dd25ef679b0c60db34dc8ec004870438957366be
+git_dirty_files: 0
+cpu_model: Apple M4
+os: macOS 27.0.1
+node: v22.22.3
+k6: k6 v2.3.0 (commit/devel, go1.27.1, darwin/arm64)
+docker_vm: cpus=4 mem_bytes=6198632448
+other_containers: 4 containers from an unrelated project (names removed)
+power: Now drawing from 'AC Power'
+users: 10000
+leaderboard_backend: redis
+knobs: ROUNDS=3 WARMUP_S=10 DURATION_S=30

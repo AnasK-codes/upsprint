@@ -1,0 +1,23 @@
+{
+  "name": "ping",
+  "mode": "warm",
+  "config": {
+    "rate": 50,
+    "timeUnit": "1s",
+    "warmupS": 10,
+    "durationS": 30
+  },
+  "latencyMs": {
+    "p50": 1.396,
+    "p95": 1.847,
+    "p99": 2.048,
+    "avg": 1.2382778147901392,
+    "min": 0.285,
+    "max": 4.843
+  },
+  "requests": 1501,
+  "reqPerSec": 50.03333333333333,
+  "httpFailedRate": 0,
+  "unexpectedStatusRate": 0,
+  "droppedIterations": 0
+}

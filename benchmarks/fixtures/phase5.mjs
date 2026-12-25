@@ -44,6 +44,9 @@ createServer((req, res) => {
   }
   if (pathname === "/auth/exchange") return send({ message: "Invalid or expired sign-in link" }, 400);
   if (pathname === "/users/activity") return send(activity);
+  if (pathname === "/notifications") return send({ notifications: [], nextCursor: null, unread: 0 });
+  if (pathname === "/notifications/stream") return res.writeHead(200, { "content-type": "text/event-stream" }).end("event: end\ndata: {}\n\n");
+  if (pathname === "/users/5/badges") return send({ earned: [], locked: [] });
   if (pathname === "/groups/me") return send([group]);
   if (pathname === "/groups/1/members") return send([
     { id: 1, role: "ADMIN", joinedAt: verifiedAt, user: profile },
