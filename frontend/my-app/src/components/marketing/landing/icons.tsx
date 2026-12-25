@@ -4,8 +4,7 @@ import Image from "next/image";
 type GlyphProps = { size?: number; className?: string };
 
 export function LeetCodeGlyph({ size = 16, className }: GlyphProps) {
-  // eslint-disable-next-line @next/next/no-img-element -- tiny fixed-size logo
-  return <img src="/logos/leetcode.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
+  return <Image src="/logos/leetcode.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
 }
 
 export function CodeforcesGlyph({ size = 16, className }: GlyphProps) {
@@ -19,13 +18,11 @@ export function CodeforcesGlyph({ size = 16, className }: GlyphProps) {
 }
 
 export function CodeChefGlyph({ size = 16, className }: GlyphProps) {
-  // eslint-disable-next-line @next/next/no-img-element -- tiny fixed-size logo
-  return <img src="/logos/codechef.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
+  return <Image src="/logos/codechef.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
 }
 
 export function AtCoderGlyph({ size = 16, className }: GlyphProps) {
-  // eslint-disable-next-line @next/next/no-img-element -- tiny fixed-size logo
-  return <img src="/logos/atcoder.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
+  return <Image src="/logos/atcoder.png" alt="" width={size} height={size} aria-hidden="true" className={className} />;
 }
 
 export function BoltMark({ size = 36, className }: { size?: number; className?: string }) {
