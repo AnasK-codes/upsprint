@@ -1,19 +1,38 @@
+<div align="center">
+
+<img src="frontend/my-app/public/logo.png" width="88" alt="">
+
 # UpSprint
 
-UpSprint brings your LeetCode, Codeforces and CodeChef progress into one place, with shared leaderboards, streaks and study groups. It rewards consistency through daily activity tracking. AtCoder accounts can be linked too.
+**Your LeetCode, Codeforces and CodeChef progress, in one race.**
 
-UpSprint is an independent project. It is not affiliated with or endorsed by any of these platforms.
+[**Try it at upsprint.dev**](https://upsprint.dev) · [Benchmarks](#benchmarks) · [Architecture](#architecture) · [Run it locally](#run-it-locally)
+
+<img src="docs/images/home.jpg" width="900" alt="UpSprint home page with a sample leaderboard comparing four coders across three platforms">
+
+</div>
+
+Comparing coding progress with friends usually means opening a tab per person, per site. UpSprint puts everyone on one board, with verified handles, streaks and private study groups.
+
+It is an independent project, not affiliated with or endorsed by any of these platforms.
 
 ## Features
 
-- **Verified accounts**: link a handle, then prove you own it by pasting a one-time code into your public profile. Syncing starts after verification.
-- **Leaderboards**: global score, platform, streak and group boards, with batch and branch filters, search and live updates over Server-Sent Events.
-- **Progress dashboard**: history charts, goals and streaks. Codeforces submissions are bucketed in your own timezone.
-- **Groups**: private boards with invite codes, plus a groups-only visibility setting that keeps you off public boards.
-- **Contests**: a contest list with calendar (`.ics`) export.
-- **Notifications, badges and weekly digest**: badges and activity notifications need the event backbone (`EVENT_BACKBONE=on`). Email needs a Resend API key.
+| | |
+|---|---|
+| **Verified accounts** | Prove a handle is yours by pasting a one-time code into your public profile. Syncing starts after that. AtCoder can be linked too. |
+| **Leaderboards** | Global, platform, streak and group boards, with batch and branch filters, search and live updates. |
+| **Study groups** | Private boards with invite codes. A groups-only setting keeps you off public boards. |
+| **Progress dashboard** | History charts, goals and streaks, with Codeforces activity counted in your timezone. |
+| **Contests** | A contest list with calendar (`.ics`) export. |
+| **Notifications and digest** | Badges and activity notifications need `EVENT_BACKBONE=on`. Email needs a Resend API key. |
 
-The global score is based on ratings, with a maximum of 800 points from LeetCode and 600 each from Codeforces and CodeChef. AtCoder does not count towards it.
+The global score is based on ratings: up to 800 points from LeetCode and 600 each from Codeforces and CodeChef. AtCoder does not count towards it.
+
+<div align="center">
+<img src="docs/images/group-board.jpg" width="900" alt="Sample study group leaderboard">
+<br><sub>Screenshots show sample data.</sub>
+</div>
 
 ## Engineering highlights
 
@@ -47,22 +66,9 @@ These runs used one laptop (Apple M4, 16 GB), synthetic data and mock platforms,
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  web[Next.js web app] -->|REST, SSE| api[Express API]
-  api --> pg[(PostgreSQL)]
-  api --> redis[(Redis)]
-  redis -->|BullMQ jobs| worker[Worker]
-  worker --> platforms[Coding platforms]
-  worker --> pg
-  worker --> redis
-  pg -.->|outbox events| bus[Kafka or in-process]
-  bus -.-> consumers[Leaderboard, badge and notification consumers]
-  consumers -.-> pg
-  consumers -.-> redis
-```
+<img src="docs/images/architecture.webp" alt="UpSprint architecture: a Next.js web app calls an Express API; a BullMQ worker syncs LeetCode, Codeforces and CodeChef; data is kept in PostgreSQL and Redis; an optional event backbone feeds leaderboard, badge and notification consumers">
 
-Dotted lines are active with `EVENT_BACKBONE=on`.
+Dashed lines are active with `EVENT_BACKBONE=on`.
 
 1. A verified account is queued for sync, and a repeating job queues all of them every `SYNC_INTERVAL_HOURS` (default 6).
 2. A worker fetches the platform data and writes current stats and daily history to PostgreSQL.
@@ -102,6 +108,9 @@ Optional settings:
 - **Redis leaderboards**: set `LEADERBOARD_BACKEND=redis` in `.env`. The default is `sql`.
 - **Event backbone**: set `EVENT_BACKBONE=on` and `KAFKA_BROKERS=redpanda:9092`, then add `--profile events`.
 - **Tracing**: set `OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318`, then add `--profile tracing`.
+
+<details>
+<summary><b>Without Docker, and upgrading an existing database</b></summary>
 
 ### Without Docker
 
@@ -143,6 +152,8 @@ npm run build && npm run backfill:stats
 
 See the [migration guide](docs/adr/0001-postgres-monthly-partitions.md).
 
+</details>
+
 ## Checks
 
 There is no hosted CI. Run these locally in `backend/` and `frontend/my-app/`:
@@ -166,11 +177,16 @@ The backend tests start disposable containers, so Docker must be running.
 
 ## Deployment notes
 
+<details>
+<summary><b>Cookie, origin and environment settings</b></summary>
+
 - **Same site (recommended)**: host the web app and API under one domain (such as `app.example.com` and `api.example.com`) with `COOKIE_SAMESITE=lax` and `COOKIE_DOMAIN=.example.com`.
 - **Cross-site**: production defaults to `SameSite=None; Secure`. Browsers that block third-party cookies, including Safari by default, will not keep you signed in.
 - Set `FRONTEND_URL` to the exact frontend origin, `NODE_ENV=production`, and register `GOOGLE_CALLBACK_URL` in Google Cloud.
 - On the frontend, set `NEXT_PUBLIC_API_URL` to the API and `NEXT_PUBLIC_SITE_URL` to the canonical site origin.
 - Testimonials appear only once approved ones are added to [testimonials.ts](frontend/my-app/src/components/marketing/testimonials.ts).
+
+</details>
 
 ## More documentation
 
