@@ -1,7 +1,8 @@
 import crypto from "crypto";
 import bcrypt from "bcrypt";
 import prisma from "../config/db.js";
-import { emailConfigured, escapeHtml, sendEmail } from "../notifications/email.js";
+import { emailConfigured, sendEmail } from "../notifications/email.js";
+import { brandedHtml } from "../notifications/layout.js";
 import logger from "../utils/logger.js";
 import { primaryFrontendUrl } from "../utils/origins.js";
 import { forgetSessionVersion } from "./session.service.js";
@@ -10,18 +11,16 @@ export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 
 const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 
-function resetMessage(link: string) {
-  const intro = "Someone asked to reset the password for your UpSprint account. The link works once and expires in 30 minutes.";
-  const ignore = "If this wasn't you, ignore this email. Your password has not changed.";
+export function resetMessage(link: string) {
+  const siteUrl = primaryFrontendUrl();
+  const title = "Reset your password";
+  const body = "Someone asked to reset the password for your UpSprint account. The link works once and expires in 30 minutes.";
+  const note = "If this wasn't you, ignore this email. Your password has not changed.";
+  const footer = "You received this because a password reset was requested for this address.";
   return {
     subject: "Reset your UpSprint password",
-    text: `${intro}\n\n${link}\n\n${ignore}\n`,
-    html: `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#2b1710;max-width:560px;margin:auto;padding:24px">
-<h1 style="font-size:20px;margin:0 0 12px">Reset your password</h1>
-<p style="font-size:15px;line-height:1.5">${escapeHtml(intro)}</p>
-<p><a href="${escapeHtml(link)}" style="background:#2b1710;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none">Set a new password</a></p>
-<p style="font-size:12px;color:#7a6358">${escapeHtml(ignore)}</p>
-</body></html>`,
+    text: `${title}\n\n${body}\n\n${link}\n\n${note}\n\n${footer}\nUpSprint: ${siteUrl}\n`,
+    html: brandedHtml({ siteUrl, preview: "Your link to set a new password. It expires in 30 minutes.", title, body, action: { label: "Set a new password", url: link }, note, footer, art: "lock-shield.png" }),
   };
 }
 
