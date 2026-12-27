@@ -20,7 +20,7 @@ export function Finale() {
   const art = "h-auto w-20 select-none drop-shadow-[0_28px_22px_rgb(0_0_0/0.5)] sm:w-28 lg:w-40";
   return (
     <section ref={section} aria-labelledby="cta-title" className="relative flex min-h-dvh flex-col overflow-hidden rounded-t-[2rem] bg-[#2b0f15] sm:rounded-t-[3.5rem]">
-      <span aria-hidden className="pointer-events-none absolute bottom-[-30%] left-1/2 h-[70%] w-[90%] -translate-x-1/2 rounded-full bg-[#f97316]/30 blur-[100px]" />
+      <span aria-hidden className="pointer-events-none absolute bottom-[-30%] left-1/2 h-[70%] w-[90%] -translate-x-1/2 rounded-full bg-[#f97316]/30 blur-[100px] will-change-transform" />
       <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-4 py-14 text-center">
         <motion.h2 id="cta-title" style={{ scale: still ? 1 : scale }}
           className="font-display text-[min(13vw,22vh)] leading-[0.9] font-extrabold tracking-[-0.05em] whitespace-nowrap text-[#fff4e2] max-sm:whitespace-normal max-sm:text-[5rem]">

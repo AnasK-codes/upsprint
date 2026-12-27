@@ -70,7 +70,7 @@ export function PrivacyChoice() {
     <section aria-labelledby="privacy-title" className="mx-auto w-full max-w-6xl px-3 py-16 sm:px-6">
       <BlurFade inView>
         <div className="relative grid items-center gap-10 overflow-hidden rounded-[2rem] bg-[#2b0f15] p-6 shadow-[0_50px_80px_-40px_rgb(43_15_21/0.8)] sm:rounded-[2.75rem] sm:p-12 lg:grid-cols-2">
-          <span aria-hidden className="pointer-events-none absolute -top-40 -left-40 size-[28rem] rounded-full bg-[#f97316]/25 blur-3xl" />
+          <span aria-hidden className="pointer-events-none absolute -top-40 -left-40 size-[28rem] rounded-full bg-[#f97316]/25 blur-3xl will-change-transform" />
           <div className="relative grid justify-items-start gap-6">
             <Image src="/art/lock-shield.webp" alt="" width={640} height={571} sizes="130px" draggable={false} className="h-auto w-28 -rotate-6 select-none drop-shadow-[0_16px_20px_rgb(0_0_0/0.5)]" />
             <h2 id="privacy-title" className="font-display text-[2.25rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance text-[#fff4e2] sm:text-[3.25rem]">
@@ -92,7 +92,7 @@ export function PrivacyChoice() {
             {places.map((place) => {
               const visible = place.always || choice === "public";
               return (
-                <li key={place.name} className={cn("grid gap-3 rounded-3xl p-3 ring-1 transition-colors duration-500 sm:p-4", visible ? "bg-[#fff4e2] ring-[#fff4e2]" : "bg-white/[0.06] ring-white/15")}>
+                <li key={place.name} className={cn("grid grid-cols-1 gap-3 rounded-3xl p-3 ring-1 transition-colors duration-500 sm:p-4", visible ? "bg-[#fff4e2] ring-[#fff4e2]" : "bg-white/[0.06] ring-white/15")}>
                   <div className="relative h-28">
                     <div aria-hidden className={cn("h-full content-center transition-[filter,opacity] duration-500", !visible && "opacity-30 blur-[6px]")}>{place.mock}</div>
                     {!visible && <span className="absolute inset-0 m-auto flex size-11 items-center justify-center rounded-full bg-[#fff4e2] text-[#2b0f15] shadow-lg"><EyeOff className="size-5" aria-hidden /></span>}
