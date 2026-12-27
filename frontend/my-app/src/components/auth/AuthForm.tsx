@@ -120,6 +120,12 @@ export function AuthForm({ mode, oauthError = false }: { mode: "login" | "signup
           </Button>
         </div>
 
+        <p className="mt-4 text-center text-xs text-muted">
+          By continuing, you agree to our{" "}
+          <Link href="/terms" className="font-semibold underline underline-offset-4">Terms</Link> and{" "}
+          <Link href="/privacy" className="font-semibold underline underline-offset-4">Privacy Policy</Link>.
+        </p>
+
         <p className="mt-6 text-center text-sm text-ink/80">
           {signup ? "Already have an account?" : "Don’t have an account?"}{" "}
           <Link href={signup ? "/login" : "/signup"} className="font-semibold text-ink underline-offset-4 hover:underline">
