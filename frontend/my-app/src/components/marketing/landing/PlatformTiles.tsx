@@ -26,7 +26,7 @@ function Art({ name, className }: { name: keyof typeof ART; className: string })
       width={w}
       height={h}
       sizes="140px"
-      priority
+      loading="eager"
       draggable={false}
       className={cn("tile-art pointer-events-none absolute z-10 h-auto select-none drop-shadow-[0_10px_8px_rgb(124_45_8/0.28)]", className)}
     />
@@ -59,7 +59,7 @@ export function PlatformTiles() {
       <h2 id="highlights-title" className="font-display mx-auto mb-10 max-w-3xl text-center text-[2.25rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance text-ink sm:text-[3.5rem]">
         Every number that matters, side by side.
       </h2>
-      <ul tabIndex={0} aria-label="Sample stats, swipe sideways on small screens" className="mx-auto grid list-none items-stretch gap-x-6 gap-y-9 rounded-3xl focus-visible:outline-2 focus-visible:outline-accent max-[30rem]:-mx-4 max-[30rem]:flex max-[30rem]:snap-x max-[30rem]:snap-mandatory max-[30rem]:gap-x-4 max-[30rem]:overflow-x-auto max-[30rem]:px-8 max-[30rem]:py-4 max-[30rem]:[scrollbar-width:none] max-[30rem]:[&>li]:w-[78%] max-[30rem]:[&>li]:shrink-0 max-[30rem]:[&>li]:snap-center min-[30rem]:grid-cols-2 lg:grid-cols-6 lg:gap-x-9 xl:grid-cols-5 [&>li]:lg:col-span-2 [&>li:nth-child(4)]:lg:col-start-2 [&>li]:xl:col-span-1 [&>li:nth-child(4)]:xl:col-start-auto">
+      <ul tabIndex={0} aria-label="Sample stats, swipe sideways on small screens" className="mx-auto grid list-none items-stretch gap-x-6 gap-y-9 rounded-3xl focus-visible:outline-2 focus-visible:outline-accent max-[30rem]:mx-[calc(-3vw-1rem)] max-[30rem]:-mt-6 max-[30rem]:-mb-12 max-[30rem]:flex max-[30rem]:snap-x max-[30rem]:snap-mandatory max-[30rem]:gap-x-4 max-[30rem]:overflow-x-auto max-[30rem]:overflow-y-hidden max-[30rem]:rounded-none max-[30rem]:px-[calc(3vw+2rem)] max-[30rem]:pt-10 max-[30rem]:pb-16 max-[30rem]:[scrollbar-width:none] max-[30rem]:[&>li]:w-[78%] max-[30rem]:[&>li]:shrink-0 max-[30rem]:[&>li]:snap-center min-[30rem]:grid-cols-2 lg:grid-cols-6 lg:gap-x-9 xl:grid-cols-5 [&>li]:lg:col-span-2 [&>li:nth-child(4)]:lg:col-start-2 [&>li]:xl:col-span-1 [&>li:nth-child(4)]:xl:col-start-auto">
         <li className="@container">
           <div className={cn(base, "tile-lc h-full")}>
             <Head icon={<LeetCodeGlyph size={30} />} name="LeetCode" />

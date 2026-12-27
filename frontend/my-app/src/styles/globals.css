@@ -193,7 +193,14 @@ body {
 }
 
 /* Landing page only: the hero artwork covers the first screen and fades into a gradient with soft waves. */
-.solar-canvas.landing-canvas { background: #fec577 url("/landing-bg.svg") top center / 100% 100% no-repeat; }
+/* Its grain is blended into the background layers when they are painted, not by a page-tall
+   mix-blend overlay that phones have to recomposite on every animation frame. Same result. */
+.solar-canvas.landing-canvas {
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' opacity='0.5' filter='url(%23n)'/></svg>");
+  background: var(--grain) 0 0 / 200px 200px, url("/landing-bg.svg") top center / 100% 100% no-repeat, #fec577;
+  background-blend-mode: overlay, normal;
+}
+.solar-canvas.landing-canvas::after { content: none; }
 .landing-canvas::before {
   content: "";
   position: absolute;
@@ -201,7 +208,8 @@ body {
   height: max(100vh, 52rem);
   z-index: -1;
   pointer-events: none;
-  background: url("/hero-bg.webp") top center / 100% 100% no-repeat;
+  background: var(--grain) 0 0 / 200px 200px, url("/hero-bg.webp") top center / 100% 100% no-repeat;
+  background-blend-mode: overlay, normal;
   mask-image: linear-gradient(180deg, #000 calc(100% - 16rem), transparent);
 }
 
@@ -301,6 +309,13 @@ body {
 .tile-gr { --tile-bg: linear-gradient(135deg, rgb(244 246 226 / 86%) 0%, rgb(214 236 184 / 74%) 60%, rgb(166 214 140 / 70%) 100%); }
 
 
+
+/* Touch devices: live backdrop blur over the soft landing gradient is costly and barely visible. */
+@media (pointer: coarse) {
+  .landing-canvas .glass-window,
+  .landing-canvas .platform-tile::before,
+  .landing-canvas header [class*="backdrop-blur"] { backdrop-filter: none; }
+}
 
 /* Solar Tactile: shared surfaces for every app page */
 .solar-app { min-height: 100dvh; }

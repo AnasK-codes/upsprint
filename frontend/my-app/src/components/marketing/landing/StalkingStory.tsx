@@ -60,7 +60,7 @@ function Chip({ index, progress, layout }: { index: number; progress: MotionValu
   const scoreOpacity = useTransform(progress, [range[2] + 0.08, range[2] + 0.14], [0, 1], clamp);
   return (
     <motion.div style={{ x, y, rotate, width, height, opacity }}
-      className="absolute top-0 left-0 overflow-hidden rounded-xl border border-white/90 bg-cream-high/95 shadow-[0_12px_22px_-10px_rgb(124_45_8/0.45)]">
+      className="absolute top-0 left-0 overflow-hidden [contain:layout_style] will-change-transform rounded-xl border border-white/90 bg-cream-high/95 shadow-[0_12px_22px_-10px_rgb(124_45_8/0.45)]">
       <motion.span style={{ opacity: urlOpacity }} className="absolute inset-0 flex items-center gap-2 px-2.5 font-mono text-[0.625rem] font-semibold text-ink sm:text-[0.6875rem]">
         <Glyph size={14} className="shrink-0" /><span className="truncate">{layout === narrow ? short : base}{handles[row]}</span>
       </motion.span>
@@ -193,8 +193,8 @@ function Chapter({ index, progress }: { index: number; progress: MotionValue<num
 }
 
 function ProgressBar({ index, progress }: { index: number; progress: MotionValue<number> }) {
-  const width = useTransform(progress, chapterTiming[index].bar, ["0%", "100%"], clamp);
-  return <span className="h-1 w-12 overflow-hidden rounded-full bg-ink/15"><motion.span style={{ width }} className="block h-full bg-ink" /></span>;
+  const scaleX = useTransform(progress, chapterTiming[index].bar, [0, 1], clamp);
+  return <span className="h-1 w-12 overflow-hidden rounded-full bg-ink/15"><motion.span style={{ scaleX }} className="block h-full origin-left bg-ink" /></span>;
 }
 
 export function StalkingStory() {
