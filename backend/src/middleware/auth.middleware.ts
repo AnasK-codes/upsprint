@@ -1,11 +1,11 @@
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
+import { readSession } from "../services/session.service.js";
 
 export interface AuthRequest extends Request {
   userId?: number;
 }
 
-export const authenticate = (
+export const authenticate = async (
   req: AuthRequest,
   res: Response,
   next: NextFunction
@@ -17,27 +17,18 @@ export const authenticate = (
     return res.status(401).json({ message: "Unauthorized" });
   }
 
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as {
-      userId: number;
-    };
-
-    req.userId = decoded.userId;
-    next();
-  } catch (err) {
+  const session = await readSession(token);
+  if (!session) {
     return res.status(401).json({ message: "Invalid or expired token" });
   }
+  req.userId = session.userId;
+  next();
 };
 
 /** Sets req.userId when a valid cookie is present, and carries on anonymously otherwise. */
-export const optionalAuthenticate = (req: AuthRequest, _res: Response, next: NextFunction) => {
+export const optionalAuthenticate = async (req: AuthRequest, _res: Response, next: NextFunction) => {
   const token: string = req.cookies?.token || "";
-  if (token) {
-    try {
-      req.userId = (jwt.verify(token, process.env.JWT_SECRET!) as { userId: number }).userId;
-    } catch {
-      // An expired cookie on a public page behaves like a signed-out visitor.
-    }
-  }
+  // An expired or revoked cookie on a public page behaves like a signed-out visitor.
+  if (token) req.userId = (await readSession(token))?.userId;
   next();
 };

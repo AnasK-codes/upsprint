@@ -16,6 +16,8 @@ model User {
   ownershipProjection String?
   onboardingStep Int          @default(0)
   password    String?
+  /// Bumped to sign out every existing session (password reset, first Google link).
+  sessionVersion Int       @default(0)
   name        String?
   batch       String?
   branch      String?
@@ -26,6 +28,7 @@ model User {
   leaderboard Leaderboard?
   accounts    LinkedAccount[]
   oauthCodes  OAuthCode[]
+  passwordResetTokens PasswordResetToken[]
   leaderboardVisibility LeaderboardVisibility @default(GLOBAL_AND_GROUPS)
   goals       Goal[]
   badges      UserBadge[]
@@ -170,6 +173,19 @@ model OAuthCode {
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([expiresAt])
+}
+
+/// Password reset links. Only the SHA-256 hash of the token is stored; single use.
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
   @@index([expiresAt])
 }
 

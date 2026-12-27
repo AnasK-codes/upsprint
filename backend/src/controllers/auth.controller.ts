@@ -29,7 +29,7 @@ export const register = async (req: Request, res: Response) => {
       },
     });
 
-    const token = generateToken(user.id);
+    const token = generateToken(user.id, user.sessionVersion);
     res.cookie("token", token, COOKIE_OPTIONS);
 
     // The JWT is only delivered via the httpOnly cookie, never in the body.
@@ -43,8 +43,8 @@ export const register = async (req: Request, res: Response) => {
   }
 };
 
-export const generateToken = (userId: number | string) => {
-  return jwt.sign({ userId }, process.env.JWT_SECRET!, {
+export const generateToken = (userId: number | string, sessionVersion = 0) => {
+  return jwt.sign({ userId, v: sessionVersion }, process.env.JWT_SECRET!, {
     expiresIn: "7d",
   });
 };
@@ -71,7 +71,7 @@ export const login = async (req: Request, res: Response) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const token = generateToken(user.id);
+    const token = generateToken(user.id, user.sessionVersion);
     res.cookie("token", token, COOKIE_OPTIONS);
 
     res.json({
@@ -101,14 +101,15 @@ export const exchangeCode = async (req: Request, res: Response) => {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true },
+      select: { id: true, email: true, name: true, sessionVersion: true },
     });
     if (!user) {
       return res.status(400).json({ message: "Invalid or expired code" });
     }
 
-    res.cookie("token", generateToken(user.id), COOKIE_OPTIONS);
-    res.json({ message: "Login successful", user });
+    const { sessionVersion, ...publicUser } = user;
+    res.cookie("token", generateToken(user.id, sessionVersion), COOKIE_OPTIONS);
+    res.json({ message: "Login successful", user: publicUser });
   } catch (err) {
     logger.error("Authentication request failed", { error: err });
     res.status(500).json({ message: "Server error" });

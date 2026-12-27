@@ -32,6 +32,15 @@ export const loginBody = z.object({
   password: z.string({ error: "Email and password required" }).min(1, "Email and password required").max(128),
 });
 
+export const forgotPasswordBody = z.object({
+  email: z.string({ error: "Email is required" }).trim().min(1, "Email is required").max(254),
+});
+
+export const resetPasswordBody = z.object({
+  token: z.string({ error: "Reset link is invalid" }).min(1, "Reset link is invalid").max(200),
+  password: registerBody.shape.password,
+});
+
 export const exchangeBody = z.object({
   code: z.string({ error: "Code is required" }).min(1, "Code is required").max(200),
 });
