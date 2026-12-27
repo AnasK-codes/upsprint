@@ -9,7 +9,9 @@ export function LandingFooter() {
         <Link href="/" className="flex shrink-0 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f9a825]">
           <span className="rounded-full ring-1 ring-white/30"><BoltMark size={28} /></span><span className="font-display text-sm font-bold">UpSprint</span>
         </Link>
-        <nav aria-label="Footer">
+        <nav aria-label="Footer" className="flex items-center gap-4">
+          <Link href="/privacy" className="hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f9a825]">Privacy</Link>
+          <Link href="/terms" className="hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f9a825]">Terms</Link>
           <a href="https://github.com/AnasK-codes/upsprint" aria-label="UpSprint on GitHub" rel="noopener noreferrer" target="_blank" className="hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f9a825]"><GitHubGlyph /></a>
         </nav>
       </div>
