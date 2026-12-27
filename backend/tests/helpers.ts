@@ -1,6 +1,7 @@
 import request from "supertest";
 import prisma from "../src/config/db.js";
 import app from "../src/app.js";
+import { clearSessionCache } from "../src/services/session.service.js";
 import { generateToken } from "../src/controllers/auth.controller.js";
 
 export { app, prisma };
@@ -16,6 +17,8 @@ export async function createUserWithCookie(email = "user@example.test") {
 
 /** Empty every table (except Prisma's migration table). */
 export async function resetDb() {
+  // Ids restart from 1, so cached session versions must not survive a reset.
+  clearSessionCache();
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
     WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'

@@ -156,6 +156,7 @@ The backend tests start disposable containers, so Docker must be running.
 ## Security and privacy
 
 - **Sessions**: the JWT lives only in an `httpOnly` cookie. It is never returned in a JSON body or put in a URL, and there is no Bearer-header login.
+- **Password reset**: emailed links work once and expire after 30 minutes; only their hash is stored. A reset signs out every session, within 10 seconds on other API replicas. Needs `RESEND_API_KEY` and `EMAIL_FROM`.
 - **Google sign-in**: the callback hands the frontend a random single-use code (stored hashed, about 60 seconds), which `POST /auth/exchange` swaps for the cookie. The OAuth `state` is checked too.
 - **CSRF**: state-changing requests are checked by `Origin` (or `Referer`) against `FRONTEND_URL`.
 - **Validation**: request bodies, queries and params are validated with zod.

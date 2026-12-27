@@ -13,7 +13,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const notFound = useSelectedLayoutSegment() === "/_not-found";
   const landing = pathname === "/";
-  const auth = pathname === "/login" || pathname === "/signup";
+  const auth = ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname);
   // Picks the page's highlight pattern (see globals.css).
   const bg = pathname.split("/")[1];
   if (landing) return <main id="main-content" tabIndex={-1} className="w-full flex-1 scroll-mt-20">{children}</main>;

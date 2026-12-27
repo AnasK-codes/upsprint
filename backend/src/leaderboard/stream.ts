@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { Redis } from "ioredis";
-import jwt from "jsonwebtoken";
+import { readSession } from "../services/session.service.js";
 import { Gauge } from "prom-client";
 import prisma from "../config/db.js";
 import { getConnectedRedis } from "../config/redis.js";
@@ -63,18 +63,6 @@ function compare(a: string, b: string) {
   return at === bt ? (as === bs ? 0 : as > bs ? 1 : -1) : at > bt ? 1 : -1;
 }
 
-function credentials(req: Request) {
-  try {
-    const claims = jwt.verify(req.cookies?.token ?? "", process.env.JWT_SECRET!);
-    if (typeof claims !== "string" && typeof claims.userId === "number") {
-      return { userId: claims.userId, expires: (claims.exp ?? 0) * 1000 };
-    }
-  } catch {
-    // Public board streams do not need a signed-in user.
-  }
-  return null;
-}
-
 async function canReadGroup(userId: number, groupId: number) {
   return Boolean(await prisma.groupMember.findUnique({
     where: { userId_groupId: { userId, groupId } }, select: { id: true },
@@ -90,7 +78,8 @@ export async function leaderboardStream(req: Request, res: Response) {
   const group = typeof requested === "string" ? /^group:([1-9]\d{0,9})$/.exec(requested) : null;
   const groupId = group ? Number(group[1]) : 0;
   const accounts = req.query.accounts === "1";
-  const auth = accounts || groupId ? credentials(req) : null;
+  const token: string = req.cookies?.token ?? "";
+  const auth = accounts || groupId ? await readSession(token) : null;
   const lastId = req.get("Last-Event-ID");
   if ((lastId && !idPattern.test(lastId)) || groupId > 2147483647 ||
       (!accounts && !groupId && !["global", "platform", "streak"].includes(requested))) {
@@ -156,7 +145,7 @@ export async function leaderboardStream(req: Request, res: Response) {
       if (checking) return;
       checking = true;
       try {
-        if ((auth && auth.expires <= Date.now()) || (groupId && !await canReadGroup(auth!.userId, groupId))) {
+        if ((auth && (auth.expires <= Date.now() || !await readSession(token))) || (groupId && !await canReadGroup(auth!.userId, groupId))) {
           send('event: end\ndata: {}\n\n');
           close();
         } else {

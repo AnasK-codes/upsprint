@@ -49,6 +49,24 @@ export const authLimiter = rateLimit({
   passOnStoreError: true,
 });
 
+export const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  max: 10,
+  message: { message: "Too many password reset attempts, please try again later" },
+  store: store("password-reset"),
+  passOnStoreError: true,
+});
+
+/** Stops one inbox being flooded from many addresses. Mount after body validation. */
+export const resetEmailLimiter = rateLimit({
+  windowMs: 60 * 60_000,
+  max: 3,
+  keyGenerator: (req) => String(req.body.email).toLowerCase(),
+  message: { message: "Too many reset emails requested. Try again in an hour." },
+  store: store("reset-email"),
+  passOnStoreError: true,
+});
+
 export const snapshotLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 5,

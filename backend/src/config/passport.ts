@@ -1,6 +1,6 @@
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import prisma from "./db.js";
+import { findOrCreateGoogleUser } from "../services/googleUser.service.js";
 
 passport.use(
   new GoogleStrategy(
@@ -16,26 +16,12 @@ passport.use(
           return done(new Error("No email from Google"), undefined);
         }
 
-        let user = await prisma.user.findUnique({
-          where: { email },
+        const user = await findOrCreateGoogleUser({
+          email,
+          googleId: profile.id,
+          name: profile.displayName || null,
+          avatarUrl: profile.photos?.[0]?.value || null,
         });
-
-        if (!user) {
-          const userData = {
-            email,
-            name: profile.displayName || null,
-            avatarUrl: profile.photos?.[0]?.value || null,
-            googleId: profile.id || null,
-          };
-          user = await prisma.user.create({
-            data: userData,
-          });
-        } else if (!user.googleId) {
-          user = await prisma.user.update({
-            where: { id: user.id },
-            data: { googleId: profile.id },
-          });
-        }
 
         return done(null, user);
       } catch (err) {

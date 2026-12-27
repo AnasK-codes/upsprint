@@ -23,7 +23,7 @@ function GoogleMark() {
 }
 
 /** Icon-led input; the visible label is the placeholder, the real label is for screen readers. */
-function Field({ id, label, icon: Icon, className, children }: {
+export function Field({ id, label, icon: Icon, className, children }: {
   id: string; label: string; icon: LucideIcon; className?: string; children: ReactNode;
 }) {
   return (
@@ -35,9 +35,9 @@ function Field({ id, label, icon: Icon, className, children }: {
   );
 }
 
-const inputClass = "h-14 rounded-2xl border-white/70 bg-white/55 pl-12 text-[0.9375rem] shadow-[inset_0_1px_2px_rgb(120_53_15/6%),0_4px_12px_rgb(120_53_15/5%)] placeholder:text-ink/55";
+export const inputClass = "h-14 rounded-2xl border-white/70 bg-white/55 pl-12 text-[0.9375rem] shadow-[inset_0_1px_2px_rgb(120_53_15/6%),0_4px_12px_rgb(120_53_15/5%)] placeholder:text-ink/55";
 
-function PasswordInput({ id, name, placeholder, ...props }: React.ComponentProps<"input"> & { id: string; name: string }) {
+export function PasswordInput({ id, name, placeholder, ...props }: React.ComponentProps<"input"> & { id: string; name: string }) {
   const [shown, setShown] = useState(false);
   return (
     <>
@@ -104,6 +104,7 @@ export function AuthForm({ mode, oauthError = false }: { mode: "login" | "signup
             <PasswordInput id="password" name="password" placeholder="Password" autoComplete={signup ? "new-password" : "current-password"}
               minLength={signup ? 6 : undefined} maxLength={signup ? 72 : 128} aria-describedby={signup ? "password-hint" : undefined} required />
           </Field>
+          {!signup && <Link href="/forgot-password" className="-mt-1 justify-self-end px-1 text-sm font-semibold text-ink underline-offset-4 hover:underline">Forgot password?</Link>}
           {signup && <p id="password-hint" className="-mt-1 px-1 text-xs text-muted">Use at least 6 characters.</p>}
           {signup && <Field id="confirm-password" label="Confirm password" icon={Lock}><PasswordInput id="confirm-password" name="confirmPassword" placeholder="Confirm password" autoComplete="new-password" maxLength={72} required /></Field>}
           <Button className="mt-2 h-14 w-full text-base" type="submit" disabled={busy}>
