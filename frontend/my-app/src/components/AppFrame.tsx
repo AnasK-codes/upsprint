@@ -11,8 +11,11 @@ import { MarketingFooter } from "@/components/MarketingFooter";
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const notFound = useSelectedLayoutSegment() === "/_not-found";
-  const landing = pathname === "/";
+  const segment = useSelectedLayoutSegment();
+  const notFound = segment === "/_not-found";
+  // Not the pathname: when Vercel regenerates the cached home page it reports "/index", which
+  // rendered the app navigation into the landing page and broke hydration.
+  const landing = segment === null;
   const auth = ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname);
   // Picks the page's highlight pattern (see globals.css).
   const bg = pathname.split("/")[1];
