@@ -1,5 +1,6 @@
 "use client";
 
+import { RowsSkeleton } from "@/components/skeletons";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
@@ -41,7 +42,7 @@ export function NotificationBell() {
           {unread > 0 && <button className="text-xs font-semibold text-muted underline hover:text-ink" onClick={() => { void api.markNotificationsRead({ all: true }).then((r) => { setUnread(r.unread); load(); }); }}>Mark all read</button>}
         </div>
         <DropdownMenuSeparator />
-        {items === null ? <p className="px-3 py-4 text-sm text-muted">Loading…</p>
+        {items === null ? <RowsSkeleton label="Loading notifications" className="p-1" />
           : items.length === 0 ? <p className="px-3 py-4 text-sm text-muted">You’re all caught up.</p>
           : <ul className="max-h-80 overflow-y-auto">{items.map((item) => (
             <li key={item.id}>

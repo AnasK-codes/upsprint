@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cn } from "@/utils/cn"
 import { Tabs as TabsPrimitive } from "radix-ui"
+import { SlidingPill } from "./sliding-pill"
 
 function Tabs({
   className,
@@ -26,6 +27,7 @@ function Tabs({
 function TabsList({
   className,
   variant = "default",
+  children,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
   { variant?: "default" | "line" }) {
@@ -33,9 +35,12 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn("group/tabs-list inline-flex w-fit items-center gap-1 rounded-full p-1 text-muted", variant === "default" && "border border-white/60 bg-cream/65 shadow-sm backdrop-blur-[3px]", className)}
+      className={cn("group/tabs-list relative inline-flex w-fit items-center gap-1 rounded-full p-1 text-muted", variant === "default" && "border border-white/60 bg-cream/65 shadow-sm backdrop-blur-[3px]", className)}
       {...props}
-    />
+    >
+      {variant === "default" && <SlidingPill className="rounded-full bg-accent shadow-[0_4px_10px_rgb(55_14_19/25%)]" />}
+      {children}
+    </TabsPrimitive.List>
   )
 }
 

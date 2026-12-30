@@ -7,7 +7,7 @@ import { api, ApiError, type Goal, type GoalDifficulty, type GoalPeriod, type Go
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TilesSkeleton } from "@/components/skeletons";
 import { cn } from "@/utils/cn";
 import { BentoCard } from "./bento";
 import { Ring } from "./Streak";
@@ -117,7 +117,7 @@ export default function Goals() {
 
   return (
     <BentoCard name="Goals" Icon={Flag} description={`Daily and weekly targets${data ? `, counted in ${data.timezone}. Weeks run Monday to Sunday.` : "."}`}>
-      {query.isPending ? <Skeleton className="h-24 rounded-2xl" />
+      {query.isPending ? <TilesSkeleton label="Loading goals" />
         : query.isError || !data ? (
           <p role="alert" className="text-sm text-danger">Couldn’t load your goals. <button className="underline" onClick={() => void query.refetch()}>Try again</button></p>
         ) : (

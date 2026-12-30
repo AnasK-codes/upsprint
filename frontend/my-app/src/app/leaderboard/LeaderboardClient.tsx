@@ -279,7 +279,7 @@ export default function LeaderboardPage() {
           <p className="rise mt-3 text-base text-ink/80 [--d:0.1s] sm:text-lg">{description}</p>
         </header>
 
-        <PillTabs tone="dark" label="Leaderboard type" value={activeTab}
+        <PillTabs tone="dark" jelly label="Leaderboard type" value={activeTab}
           items={Object.entries(boards).map(([value, label]) => ({ value: value as BoardTab, label }))}
           className="rise [--d:0.15s] relative max-w-full justify-self-start overflow-x-auto [scrollbar-width:none] max-[399px]:grid max-[399px]:w-full max-[399px]:grid-cols-2 max-[399px]:rounded-3xl"
           onValueChange={(value) => {

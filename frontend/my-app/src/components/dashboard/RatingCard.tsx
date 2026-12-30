@@ -13,7 +13,6 @@ const PAD = { top: 20, right: 14, bottom: 30, left: 56 };
 const stamp = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 const date = (iso: string, year = false) =>
   new Date(stamp(iso)).toLocaleDateString("en", { month: "short", day: "numeric", year: year ? "numeric" : undefined, timeZone: "UTC" });
-const compact = new Intl.NumberFormat("en", { notation: "compact", maximumSignificantDigits: 4 });
 const signed = (value: number) => `${value > 0 ? "+" : ""}${value.toLocaleString()}`;
 
 /**
@@ -45,7 +44,9 @@ export function RatingCard({ data, platforms, description, className, children }
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(p.date)},${y(p.rating)}`).join(" ");
   const gridLines = [0, 1, 2, 3].map((i) => yMin + ((yMax - yMin) * (i + 0.5)) / 4);
   const tickCount = Math.min(points.length, width < 500 ? 3 : 5);
-  const ticks = [...new Set(Array.from({ length: tickCount }, (_, i) => points[Math.round((i * (points.length - 1)) / Math.max(1, tickCount - 1))].date))];
+  const sampled = [...new Set(Array.from({ length: tickCount }, (_, i) => points[Math.round((i * (points.length - 1)) / Math.max(1, tickCount - 1))].date))];
+  // Dates are spaced by time, so two sampled days can land on top of each other. Keep the latest of each cluster.
+  const ticks = sampled.reduceRight<string[]>((kept, tick) => (kept.length && x(kept[0]) - x(tick) < 76 ? kept : [tick, ...kept]), []);
   const current = active === undefined ? undefined : points[Math.min(active, points.length - 1)];
   const contest = current && rating.contests.find((c) => c.date === current.date);
   const marked = [...new Set([values.indexOf(high), values.lastIndexOf(low), points.length - 1])];
@@ -100,7 +101,7 @@ export function RatingCard({ data, platforms, description, className, children }
             {gridLines.map((value) => (
               <g key={value}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(value)} y2={y(value)} stroke="#78350f" strokeOpacity=".14" strokeDasharray="4 8" />
-                <text x={PAD.left - 10} y={y(value) + 4} textAnchor="end" className="fill-muted text-[11px]">{compact.format(Math.round(value))}</text>
+                <text x={PAD.left - 10} y={y(value) + 4} textAnchor="end" className="fill-muted text-[11px]">{Math.round(value)}</text>
               </g>
             ))}
             {ticks.map((tick, i) => (

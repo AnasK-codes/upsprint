@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ProfileSkeleton } from "@/components/skeletons";
 import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
 import ProfileCard from "@/components/ProfileCard";
 import { StandaloneBadges } from "@/components/dashboard/Badges";
@@ -164,10 +164,7 @@ export default function ProfilePage() {
   }
 
   if (loading) return (
-    <div role="status" aria-label="Loading profile" className="mx-auto grid max-w-6xl gap-5 px-4 py-8 sm:px-6">
-      <Skeleton className="h-60 rounded-panel" />
-      <div className="grid gap-3 sm:grid-cols-3">{[1, 2, 3].map((index) => <Skeleton key={index} className="h-32 rounded-panel" />)}</div>
-    </div>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10"><ProfileSkeleton label="Loading profile" /></div>
   );
   if (!user) return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">

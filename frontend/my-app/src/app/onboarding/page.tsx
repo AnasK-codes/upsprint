@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CardSkeleton } from "@/components/skeletons";
 import { PlatformSetup } from "@/components/onboarding/PlatformSetup";
 import { GroupSetup } from "@/components/onboarding/GroupSetup";
 import { cn } from "@/utils/cn";
@@ -51,7 +52,10 @@ export default function OnboardingPage() {
   if (loading || (user && !complete && !profile && !loadError)) {
     return (
       <div role="status" aria-label="Loading onboarding" className="mx-auto max-w-5xl px-4 py-12">
-        <Skeleton className="h-64 w-full rounded-panel" />
+        <div className="grid gap-5">
+          <div className="grid grid-cols-4 gap-2">{[1, 2, 3, 4].map((step) => <Skeleton key={step} className="h-2 rounded-full" />)}</div>
+          <CardSkeleton body="h-64" />
+        </div>
       </div>
     );
   }

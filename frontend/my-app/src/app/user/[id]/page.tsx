@@ -11,7 +11,7 @@ import ProgressDashboard from "@/components/dashboard/ProgressDashboard";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ProfileSkeleton } from "@/components/skeletons";
 
 export default function UserRankPage() {
   const { id } = useParams();
@@ -43,7 +43,7 @@ export default function UserRankPage() {
       <div className="mx-auto grid max-w-5xl gap-5">
         <Button asChild variant="outline" size="sm" className="justify-self-start"><Link href="/leaderboard"><ArrowLeft /> Leaderboard</Link></Button>
 
-        {loading ? <div role="status" aria-label="Loading coder profile"><Skeleton className="h-56 rounded-panel" /></div> : data ? (
+        {loading ? <ProfileSkeleton label="Loading coder profile" /> : data ? (
           <>
             <div className="grid gap-5 solar-panel p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.6fr)]">
               <ProfileIdentity name={name} avatarUrl={data.user.avatarUrl} batch={data.user.batch} branch={data.user.branch} accounts={accounts} />

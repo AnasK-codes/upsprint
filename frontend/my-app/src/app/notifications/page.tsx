@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import LeaderboardQueryProvider from "@/app/leaderboard/LeaderboardQueryProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardSkeleton, RowsSkeleton } from "@/components/skeletons";
 import { useAuth } from "@/hooks/useAuth";
 import { api, ApiError, type NotificationPreferences, type NotificationType } from "@/services/api";
 import { platformName, platforms } from "@/utils/platforms";
@@ -26,7 +26,7 @@ function Check({ label, checked, onChange, disabled }: { label: string; checked:
 
 function Settings() {
   const query = useQuery({ queryKey: ["notification-prefs"], queryFn: ({ signal }) => api.getNotificationPreferences(signal), staleTime: Infinity });
-  if (query.isPending) return <Skeleton className="h-64 rounded-panel" />;
+  if (query.isPending) return <div role="status" aria-label="Loading notification settings"><CardSkeleton body="h-64" /></div>;
   if (query.isError) return <p role="alert" className="solar-panel p-5 text-sm text-danger">Couldn’t load your settings. <button className="underline" onClick={() => void query.refetch()}>Try again</button></p>;
   return <SettingsForm initial={query.data} />;
 }
@@ -93,7 +93,7 @@ function Inbox() {
     <section aria-labelledby="inbox" className="solar-panel grid gap-3 p-5">
       <div className="flex items-center justify-between gap-3"><h2 id="inbox" className="text-xl font-bold text-ink">Inbox</h2>
         {(first.data?.unread ?? 0) > 0 && <Button variant="outline" size="sm" onClick={() => readAll.mutate()}>Mark all read</Button>}</div>
-      {first.isPending ? <Skeleton className="h-24 rounded-2xl" /> : items.length === 0 ? <p className="text-sm text-muted">Nothing here yet.</p> : (
+      {first.isPending ? <RowsSkeleton label="Loading notifications" /> : items.length === 0 ? <p className="text-sm text-muted">Nothing here yet.</p> : (
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">{items.map((item) => (
           <li key={item.id} className="min-w-0 rounded-2xl solar-inset p-3">
             <Link href={item.url ?? "#"} className="block min-w-0 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-accent">
@@ -115,7 +115,7 @@ export default function NotificationsPage() {
     <div className="px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto grid max-w-3xl gap-5">
         <header><h1 className="text-4xl font-bold text-ink sm:text-5xl">Notifications</h1><p className="mt-1 text-muted">Badges, leaderboard moves, rating changes and contest reminders.</p></header>
-        {user ? <LeaderboardQueryProvider><Inbox /><Settings /></LeaderboardQueryProvider> : <Skeleton className="h-64 rounded-panel" />}
+        {user ? <LeaderboardQueryProvider><Inbox /><Settings /></LeaderboardQueryProvider> : <div role="status" aria-label="Loading notifications"><CardSkeleton body="h-48" /></div>}
       </div>
     </div>
   );

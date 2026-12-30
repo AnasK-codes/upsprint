@@ -58,8 +58,6 @@ export function Heatmap({ data, platforms, coverage }: {
   const active = [...counts.values()].filter((count) => count > 0).length;
   const unavailable = (date: string) => !coverage.supported || (coverage.from !== null && date < coverage.from);
 
-  useEffect(() => { scroller.current?.scrollTo({ left: scroller.current.scrollWidth }); }, [columns]);
-
   const months = cells.filter((cell) => cell.row === 0 || cell.date === from).reduce<Array<{ column: number; label: string }>>((list, cell) => {
     const label = new Date(stamp(cell.date)).toLocaleDateString("en", { month: "short", timeZone: "UTC" });
     if (list.at(-1)?.label !== label && (list.at(-1) === undefined || cell.column - list.at(-1)!.column >= 3)) list.push({ column: cell.column, label });
@@ -70,6 +68,8 @@ export function Heatmap({ data, platforms, coverage }: {
   const CELL = available ? Math.min(32, Math.max(11, Math.floor((available - LEFT) / columns) - GAP)) : 12;
   const width = LEFT + columns * (CELL + GAP);
   const height = TOP + 7 * (CELL + GAP);
+  // Keep the latest days in view, including after the panel is measured or resized.
+  useEffect(() => { scroller.current?.scrollTo({ left: scroller.current.scrollWidth }); }, [available, width]);
   return (
     <div ref={wrap}>
       <div ref={scroller} className="relative overflow-x-auto pb-1" tabIndex={0} aria-label="Activity calendar, scrollable">

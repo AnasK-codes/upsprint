@@ -42,13 +42,13 @@ export function StreakCard({ current, longest, week, className }: { current: num
   const today = week.at(-1)?.count;
   const reveal = useReveal();
   return (
-    <motion.section {...reveal} aria-labelledby="panel-streak" className={cn("relative flex min-w-0 flex-col gap-5 overflow-hidden rounded-panel bg-[linear-gradient(140deg,#5a1a14,#370e13_55%,#7a2a10)] p-5 text-[#fff4e2] shadow-[0_18px_40px_-14px_rgb(87_32_9/55%)] sm:p-6", className)}>
+    <motion.section {...reveal} aria-labelledby="panel-streak" className={cn("group/streak relative flex min-w-0 md:transition-[translate,box-shadow] md:duration-300 md:hover:shadow-[0_26px_50px_-16px_rgb(87_32_9/70%)] md:motion-safe:hover:-translate-y-1 flex-col gap-5 overflow-hidden rounded-panel bg-[linear-gradient(140deg,#5a1a14,#370e13_55%,#7a2a10)] p-5 text-[#fff4e2] shadow-[0_18px_40px_-14px_rgb(87_32_9/55%)] sm:p-6", className)}>
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 id="panel-streak" className="text-sm font-semibold text-[#ffd9a8]">Current streak</h3>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
             <span className="font-display text-6xl leading-none font-extrabold tabular-nums">{current.toLocaleString()}</span>
-            <Flame aria-hidden className="size-8 self-center fill-[#f9a825] text-[#ffd45a]" />
+            <Flame aria-hidden className="size-8 origin-bottom self-center fill-[#f9a825] text-[#ffd45a] md:motion-safe:group-hover/streak:animate-[flame-flicker_0.8s_ease-in-out_infinite]" />
             <span className="text-sm font-semibold text-[#ffd9a8]">day{current === 1 ? "" : "s"}</span>
           </p>
         </div>
@@ -61,8 +61,11 @@ export function StreakCard({ current, longest, week, className }: { current: num
         </p>
         <ul className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
           {week.map((day, index) => (
-            <li key={day.date} className="grid min-w-0 gap-1.5 text-center">
-              <div className="flex h-24 items-end overflow-hidden rounded-xl bg-white/10">
+            <li key={day.date} className="group/day grid min-w-0 gap-1.5 text-center">
+              <div className="relative flex h-24 items-end overflow-hidden rounded-xl bg-white/10 md:transition-[translate,background-color] md:duration-200 md:group-hover/day:bg-white/20 md:motion-safe:group-hover/day:-translate-y-1.5">
+                {day.count !== null && (
+                  <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1.5 z-10 mx-auto hidden w-fit rounded-full bg-[#370e13] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#fff4e2] opacity-0 transition-opacity duration-200 md:block md:group-hover/day:opacity-100">{day.count.toLocaleString()}</span>
+                )}
                 <motion.span aria-hidden className={cn("block w-full rounded-xl", index === week.length - 1 ? "bg-[linear-gradient(#ffd45a,#f9a825)]" : "bg-[linear-gradient(#fff4e2,#ffd9a8)]")}
                   style={{ height: day.count ? `${Math.max(10, (day.count / max) * 100)}%` : 0, transformOrigin: "bottom" }}
                   initial={false} animate={animate ? { scaleY: [0, 1] } : undefined} transition={{ duration: 0.6, delay: index * 0.07, ease: "easeOut" }} />
