@@ -9,7 +9,7 @@ import { groupInviteHref } from "@/utils/groupInvite";
 import { CoderAvatar } from "@/components/CoderAvatar";
 import { ConfirmAction } from "@/components/ConfirmAction";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { RowsSkeleton } from "@/components/skeletons";
 import { cn } from "@/utils/cn";
 
 const MEMBER_BATCH = 100;
@@ -108,9 +108,7 @@ export default function GroupDetails({ group, viewerId, onLeave, onRestoreFocus 
 
       <div className="flex min-w-0 flex-col border-t border-line p-4 sm:p-6 lg:border-t-0 lg:border-l">
         <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-ink"><Users size={18} aria-hidden="true" /> Members</h3>
-        {members.isPending && <div role="status" aria-label="Loading members" className="grid gap-2">
-          {[1, 2, 3, 4].map((index) => <Skeleton key={index} className="h-12" />)}
-        </div>}
+        {members.isPending && <RowsSkeleton rows={4} label="Loading members" />}
         {members.isError && <div className="flex flex-wrap items-center gap-2 text-sm">
           <p role="alert" className="text-danger">Couldn’t load members.</p>
           <Button variant="outline" size="sm" onClick={() => void members.refetch()}>Retry</Button>

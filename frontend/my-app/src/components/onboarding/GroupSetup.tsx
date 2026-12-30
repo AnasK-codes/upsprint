@@ -1,5 +1,6 @@
 "use client";
 
+import { RowsSkeleton } from "@/components/skeletons";
 import { useEffect, useState, type FormEvent } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,7 @@ export function GroupSetup({ disabled, onSaving, onMembership }: {
           <Button variant="outline" size="sm" onClick={() => { setLoadError(false); setAttempt((value) => value + 1); }}>Retry</Button>
         </div>
       ) : !groups ? (
-        <p role="status" className="text-sm text-muted">Loading your groups…</p>
+        <RowsSkeleton rows={2} label="Loading your groups" />
       ) : groups.length ? (
         <ul aria-label="Your groups" className="divide-y divide-line/60 solar-inset">
           {groups.map((group) => <li key={group.id} className="break-words px-4 py-3 text-sm font-medium text-ink">{group.name}</li>)}

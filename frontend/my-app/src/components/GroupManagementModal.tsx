@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api, type Group } from "@/services/api";
+import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -54,29 +55,31 @@ export default function GroupManagementModal({ invite, onClose, onGroupJoined, o
             <TabsTrigger value="create" disabled={loading}>Create</TabsTrigger>
             <TabsTrigger value="join" disabled={loading}>Join</TabsTrigger>
           </TabsList>
-          <TabsContent value="create">
-            <form id="create-group" onSubmit={(event) => void submit(event, "create")} onChange={() => setError("")}>
-              <fieldset disabled={loading} className="grid min-w-0 gap-4 pt-3">
-                <div className="grid gap-1.5"><Label htmlFor="group-name-input">Group name</Label><Input id="group-name-input" name="value" minLength={3} maxLength={50} required /></div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="group-description-input">Description (optional)</Label>
-                  <textarea id="group-description-input" name="description" maxLength={200} rows={3} className="w-full rounded-xl border border-control-line/70 bg-cream-high/70 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent" />
-                </div>
-              </fieldset>
-              <DialogFooter className="mt-4"><Button type="submit" disabled={loading}>{loading ? "Creating…" : "Create group"}</Button></DialogFooter>
-            </form>
-          </TabsContent>
-          <TabsContent value="join">
-            <form id="join-group" onSubmit={(event) => void submit(event, "join")} onChange={() => setError("")}>
-              <fieldset disabled={loading} className="grid min-w-0 gap-1.5 pt-3">
-                <Label htmlFor="group-invite-input">Invite code</Label>
-                <Input id="group-invite-input" name="value" maxLength={50} defaultValue={invite ?? ""} autoComplete="off" required />
-              </fieldset>
-              <DialogFooter className="mt-4"><Button type="submit" disabled={loading}>{loading ? "Joining…" : "Join group"}</Button></DialogFooter>
-            </form>
-          </TabsContent>
+          <AutoHeight>
+            <TabsContent value="create" className="swap-in">
+              <form id="create-group" onSubmit={(event) => void submit(event, "create")} onChange={() => setError("")}>
+                <fieldset disabled={loading} className="grid min-w-0 gap-4 pt-3">
+                  <div className="grid gap-1.5"><Label htmlFor="group-name-input">Group name</Label><Input id="group-name-input" name="value" minLength={3} maxLength={50} required /></div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="group-description-input">Description (optional)</Label>
+                    <textarea id="group-description-input" name="description" maxLength={200} rows={3} className="w-full rounded-xl border border-control-line/70 bg-cream-high/70 p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent" />
+                  </div>
+                </fieldset>
+                <DialogFooter className="mt-4"><Button type="submit" disabled={loading}>{loading ? "Creating…" : "Create group"}</Button></DialogFooter>
+              </form>
+            </TabsContent>
+            <TabsContent value="join" className="swap-in">
+              <form id="join-group" onSubmit={(event) => void submit(event, "join")} onChange={() => setError("")}>
+                <fieldset disabled={loading} className="grid min-w-0 gap-1.5 pt-3">
+                  <Label htmlFor="group-invite-input">Invite code</Label>
+                  <Input id="group-invite-input" name="value" maxLength={50} defaultValue={invite ?? ""} autoComplete="off" required />
+                </fieldset>
+                <DialogFooter className="mt-4"><Button type="submit" disabled={loading}>{loading ? "Joining…" : "Join group"}</Button></DialogFooter>
+              </form>
+            </TabsContent>
+            {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+          </AutoHeight>
         </Tabs>
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </DialogContent>
     </Dialog>
   );

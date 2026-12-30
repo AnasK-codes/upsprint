@@ -6,7 +6,7 @@ import { CalendarPlus, Download, ExternalLink } from "lucide-react";
 import LeaderboardQueryProvider from "@/app/leaderboard/LeaderboardQueryProvider";
 import { CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/components/marketing/landing/icons";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ContestsSkeleton } from "@/components/skeletons";
 import { useAuth } from "@/hooks/useAuth";
 import { API_BASE, api, type ContestItem } from "@/services/api";
 import { cn } from "@/utils/cn";
@@ -67,7 +67,7 @@ function Calendar() {
           <Button asChild variant="outline" size="sm"><a href={feed}><Download aria-hidden /> Calendar feed (.ics)</a></Button>
         </div>
 
-        {query.isPending ? <Skeleton className="h-64 rounded-panel" />
+        {query.isPending ? <ContestsSkeleton />
           : query.isError ? <p role="alert" className="solar-panel p-5 text-sm text-danger">Couldn’t load contests. <button className="underline" onClick={() => void query.refetch()}>Try again</button></p>
           : groups.length === 0 ? <p className="solar-panel p-5 text-sm text-muted">No upcoming contests listed yet. The list refreshes every few hours.</p>
           : groups.map((group) => (

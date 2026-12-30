@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Award, Check, Flame, Layers, Lock, Medal, Trophy, TrendingUp, type LucideIcon } from "lucide-react";
 import { api, ApiError, type BadgeInfo } from "@/services/api";
 import LeaderboardQueryProvider from "@/app/leaderboard/LeaderboardQueryProvider";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TilesSkeleton } from "@/components/skeletons";
 import { cn } from "@/utils/cn";
 import { BentoCard } from "./bento";
 
@@ -32,7 +32,7 @@ function BadgesPanel({ userId, owner }: { userId: number; owner: boolean }) {
   if (!owner && (query.isError || (data && !data.earned.length))) return null;
   return (
     <BentoCard name="Badges" Icon={Award} description={owner ? "Earned from your verified platforms. Locked badges show what to aim for." : "Earned from verified platforms."}>
-      {query.isPending ? <Skeleton className="h-24 rounded-2xl" />
+      {query.isPending ? <TilesSkeleton label="Loading badges" />
         : query.isError || !data ? <p role="alert" className="text-sm text-danger">Couldn’t load badges. <button className="underline" onClick={() => void query.refetch()}>Try again</button></p>
         : (
           <div className="grid gap-3">

@@ -370,3 +370,31 @@ body {
   .rise { animation: rise-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
 }
 @keyframes board-shimmer { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* Loading placeholders: a soft pulse, and on desktop a light sweep instead. */
+@layer components {
+  .skeleton { position: relative; overflow: hidden; background-color: rgb(120 53 15 / 10%); }
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton { animation: board-shimmer 1.4s ease-in-out infinite; }
+    @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+      .skeleton { animation: none; }
+      .skeleton::after { content: ""; position: absolute; inset: 0; translate: -100% 0; background: linear-gradient(100deg, transparent 25%, rgb(255 252 244 / 80%) 50%, transparent 75%); animation: skeleton-sweep 1.5s ease-in-out infinite; }
+    }
+  }
+}
+@keyframes skeleton-sweep { to { translate: 100% 0; } }
+
+/* Sliding tab indicator (ui/sliding-pill). Only mounted on desktop; without it, tabs keep their own fill. */
+[data-sliding] > :is([aria-current="page"], [aria-pressed="true"], [data-state="active"]) { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+[data-sliding] > :not([data-sliding-pill]) { position: relative; z-index: 1; }
+[data-sliding-pill] { position: absolute; pointer-events: none; }
+/* Jelly: the edge facing the new tab leaves first. The other sets off while it is still travelling, so the pill
+   stretches and gathers in one movement. */
+[data-sliding-pill] { --lead: 0.4s cubic-bezier(0.4, 0, 0.2, 1); --trail: 0.42s cubic-bezier(0.4, 0, 0.2, 1.15) 0.09s; }
+[data-sliding-pill][data-direction="right"] { transition: right var(--lead), left var(--trail), top 0.3s, height 0.3s; }
+[data-sliding-pill][data-direction="left"] { transition: left var(--lead), right var(--trail), top 0.3s, height 0.3s; }
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .swap-in[data-state="active"] { animation: swap-in 0.3s var(--ease-enter); }
+}
+@keyframes swap-in { from { opacity: 0; translate: 0 6px; } }

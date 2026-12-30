@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth, needsOnboarding } from "@/hooks/useAuth";
 import ProgressDashboard from "@/components/dashboard/ProgressDashboard";
-import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardSkeleton } from "@/components/skeletons";
 
 export default function DashboardPage() {
   const { user, loading } = useAuth();
@@ -24,7 +24,7 @@ export default function DashboardPage() {
           <p className="mt-1 text-muted">Your progress across LeetCode, Codeforces, CodeChef and AtCoder.</p>
         </header>
         {user && !needsOnboarding(user) ? <ProgressDashboard userId={user.id} owner /> : (
-          <div role="status" aria-label="Loading dashboard"><Skeleton className="h-64 rounded-panel" /></div>
+          <DashboardSkeleton />
         )}
       </div>
     </div>

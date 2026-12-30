@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import { RowsSkeleton } from "./skeletons";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
 const CommandResults = dynamic(() => import("./CommandResults").then((module) => module.CommandResults), {
-  loading: () => <p role="status" className="p-4 text-sm text-muted">Loading search…</p>,
+  loading: () => <RowsSkeleton label="Loading search" className="p-3" />,
 });
 
 export function CommandPalette({ signedIn }: { signedIn: boolean }) {

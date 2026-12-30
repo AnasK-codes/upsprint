@@ -12,6 +12,8 @@ import { AtCoderGlyph, CodeChefGlyph, CodeforcesGlyph, LeetCodeGlyph } from "@/c
 import { BadgeGroup } from "@/components/ui/badge-group";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingPill } from "@/components/ui/sliding-pill";
+import { DashboardSkeleton } from "@/components/skeletons";
 import { cn } from "@/utils/cn";
 import { platformName } from "@/utils/platforms";
 import Badges from "./Badges";
@@ -106,18 +108,6 @@ function ChangeRow({ title, window, platforms, allSelected }: {
   );
 }
 
-function Loading() {
-  return (
-    <div role="status" aria-label="Loading progress">
-      <BentoGrid>
-        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 rounded-panel md:col-span-2" />)}
-        <Skeleton className="h-[28rem] rounded-panel md:col-span-6" />
-        <Skeleton className="h-64 rounded-panel md:col-span-4" /><Skeleton className="h-64 rounded-panel md:col-span-2" />
-      </BentoGrid>
-    </div>
-  );
-}
-
 function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
   const [range, setRange] = useState<ProgressRange>("90d");
   const [hidden, setHidden] = useState<string[]>([]);
@@ -133,7 +123,7 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
   const selected = linked.filter((platform) => !hidden.includes(platform));
   const everySelected = selected.length === linked.length;
 
-  if (query.isPending) return <Loading />;
+  if (query.isPending) return <DashboardSkeleton />;
   if (query.isError || !data) {
     const missing = query.error instanceof ApiError && query.error.status === 404;
     return (
@@ -187,7 +177,8 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
   return (
     <div className="premium-surface grid grid-cols-[minmax(0,1fr)] gap-5 sm:gap-6" aria-busy={query.isFetching}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Time range" className="solar-panel inline-flex gap-1 !rounded-full p-1">
+        <div role="group" aria-label="Time range" className="solar-panel relative inline-flex gap-1 !rounded-full p-1">
+          <SlidingPill className="rounded-full bg-accent" />
           {ranges.map(({ id, label }) => (
             <button key={id} type="button" aria-pressed={range === id} onClick={() => setRange(id)}
               className="min-h-9 rounded-full px-3.5 text-sm font-semibold text-muted transition-colors hover:bg-cream/70 hover:text-ink aria-pressed:bg-accent aria-pressed:text-on-accent focus-visible:outline-2 focus-visible:outline-accent">
@@ -273,7 +264,7 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
 
         <BentoCard className="md:col-span-6 lg:col-span-4" name="Daily activity" Icon={Grid3x3} description={`Problems solved per day across ${platformNames}`}>
           {coverage.supported
-            ? <div className="grid h-full content-center"><Heatmap data={data} platforms={selected} coverage={coverage} /></div>
+            ? <div className="grid h-full grid-cols-[minmax(0,1fr)] content-center"><Heatmap data={data} platforms={selected} coverage={coverage} /></div>
             : <Unavailable>Daily activity isn’t available for {selected.map(platformName).join(" or ")}, so there’s nothing to chart. This isn’t zero activity.</Unavailable>}
         </BentoCard>
         <BentoCard className="md:col-span-6 lg:col-span-2" name="Difficulty" Icon={Layers} description={`Solved by difficulty over ${rangeLabel[range]}`}>

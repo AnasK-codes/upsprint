@@ -89,7 +89,7 @@ export function LeaderboardPodium({ rows, metric, label, action }: { rows: Leade
   );
 }
 
-const bone = "rounded-full bg-ink/10 motion-safe:animate-[board-shimmer_1.4s_ease-in-out_infinite]";
+const bone = "skeleton block rounded-full";
 
 /** Loading placeholder that mirrors the podium and row layout so the page does not jump when data arrives. */
 export function BoardSkeleton() {

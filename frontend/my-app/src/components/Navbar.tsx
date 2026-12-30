@@ -8,6 +8,7 @@ import type { UserProfile } from "@/services/api";
 import { cn } from "@/utils/cn";
 import { CommandPalette } from "./CommandPalette";
 import { CoderAvatar } from "./CoderAvatar";
+import { SlidingPill } from "./ui/sliding-pill";
 import { NotificationBell } from "./NotificationBell";
 import { BoltMark } from "./marketing/landing/icons";
 import { Button, buttonVariants } from "./ui/button";
@@ -60,7 +61,8 @@ export default function Navbar() {
           <BoltMark />
           UpSprint
         </Link>
-        <nav aria-label={user ? "App navigation" : "Main navigation"} className="hidden h-full items-center gap-1 lg:flex">
+        <nav aria-label={user ? "App navigation" : "Main navigation"} className="relative hidden h-full items-center gap-1 lg:flex">
+          <SlidingPill className="rounded-full bg-accent" />
           {primaryLinks.map(({ href, text }) => (
             <Link key={href} href={href} aria-current={activeRoute(pathname, href) ? "page" : undefined}
               className="flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-cream/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent">
