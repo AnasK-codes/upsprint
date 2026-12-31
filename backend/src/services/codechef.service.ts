@@ -7,7 +7,8 @@ import { platformRequestConfig } from "../utils/http.js";
 
 export interface CodeChefProfile {
   username: string;
-  rating: number;
+  /** null when the page shows no rating: unrated, or markup we could not read. */
+  rating: number | null;
   stars: string;
   globalRank: number | null;
   countryRank: number | null;
@@ -45,9 +46,13 @@ export const fetchCodeChefProfile = async (username: string): Promise<CodeChefPr
 
     const html = response.data;
 
-    // Extract Rating
-    const ratingMatch = html.match(/class="rating-number">(\d+)<\/div>/);
-    const rating = ratingMatch ? parseInt(ratingMatch[1], 10) : 0;
+    // Extract Rating. The number may be followed by other text inside the element.
+    const ratingMatch = html.match(/class="rating-number">\s*(\d+)/);
+    const contests = codechefContests(html);
+    // If the header cannot be read, the latest rated contest carries the same number.
+    const latestContest = [...contests].sort((a, b) => b.date.getTime() - a.date.getTime())
+      .find((contest) => contest.newRating);
+    const rating = (ratingMatch ? parseInt(ratingMatch[1], 10) : latestContest?.newRating) || null;
 
     // Extract Stars
     const starsMatch = html.match(/class="rating-star">.*?<span>(.*?)<\/span>/s);
@@ -71,7 +76,7 @@ export const fetchCodeChefProfile = async (username: string): Promise<CodeChefPr
       globalRank,
       countryRank,
       raw: { rating, globalRank, countryRank },
-      contests: codechefContests(html),
+      contests,
       calendar: codechefCalendar(html),
     };
   } catch (error: any) {
