@@ -1,4 +1,8 @@
-import { inject } from "vitest";
+import { inject, vi } from "vitest";
+
+// src/ calls dotenv, which would fill anything not set below from the developer's real .env.
+vi.mock("dotenv", () => ({ default: { config: () => ({}) }, config: () => ({}) }));
+vi.mock("dotenv/config", () => ({}));
 
 // Runs before every test file and before any src/ module is imported, so
 // config/db.ts, passport.ts and the JWT code see these values. They are fake,
