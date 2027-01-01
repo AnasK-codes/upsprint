@@ -25,11 +25,16 @@ describe("GET /leaderboard", () => {
       ],
     });
 
+    await prisma.linkedAccount.createMany({ data: [
+      { userId: visible.id, platform: "leetcode", username: "v", verifiedAt: new Date() },
+      { userId: visible.id, platform: "codechef", username: "v" }, // unverified, so not shown
+    ] });
+
     const res = await request(app).get("/leaderboard");
 
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(1);
-    expect(res.body.data[0]).toMatchObject({ userId: visible.id, rank: 1, score: 90 });
+    expect(res.body.data[0]).toMatchObject({ userId: visible.id, rank: 1, score: 90, user: { platforms: ["leetcode"] } });
   });
 
   it("rejects an invalid batch year with 400", async () => {
