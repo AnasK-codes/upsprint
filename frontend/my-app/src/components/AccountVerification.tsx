@@ -13,6 +13,9 @@ export default function AccountVerification({ account, onVerified }: {
   const [error, setError] = useState<string>();
   const grace = account.verificationGraceUntil && new Date(account.verificationGraceUntil);
 
+  const [openedAt] = useState(Date.now);
+  const graceOpen = !!grace && grace.getTime() > openedAt;
+
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(undefined);
@@ -65,7 +68,7 @@ export default function AccountVerification({ account, onVerified }: {
             We import stats and add you to leaderboards only after you prove this handle is yours.
           </p>
           {grace && (
-            <p className="text-xs leading-relaxed text-muted">{grace.getTime() > Date.now()
+            <p className="text-xs leading-relaxed text-muted">{graceOpen
               ? `Verify your existing link by ${grace.toLocaleDateString()} during the transition.`
               : "The transition period ended. You can still verify this link."}</p>
           )}
