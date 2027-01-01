@@ -152,11 +152,11 @@ export function codechefHtml(username, p, day = dayStart(Math.floor(Date.now() /
 <div class="user-details-container"><h1>${username}</h1></div>
 <div class="rating-header text-center">
   <div class="rating-number">${p.rating}</div>
-  <div class="rating-star"><span>${stars(p.rating)}</span></div>
+  <div class="rating-star">${'<span style="background-color:#D0011B">&#9733;</span>'.repeat(parseInt(stars(p.rating), 10))}</div>
 </div>
 <div class="rating-ranks-alt">
-  <div>Global Rank <strong>${p.globalRank}</strong></div>
-  <div>Country Rank <strong>${p.countryRank}</strong></div>
+  <ul class="inline-list"><li><a href="/ratings/all"><strong>${p.globalRank}</strong></a> Global Rank</li>
+  <li><a href="/ratings/all"><strong>${p.countryRank}</strong></a> Country Rank</li></ul>
 </div>
 <script>var all_rating = ${JSON.stringify([{
   code: "MOCK1", name: "Mock Starters", date: "2026-01-10",

@@ -3,11 +3,29 @@ import { Prisma } from "@prisma/client";
 import type { SnapshotStats } from "../platforms/types.js";
 import { backboneEnabled, emitEvent } from "../events/outbox.js";
 
+/**
+ * Platforms sometimes leave out a value they showed before. None of these ever goes back to "none" for a
+ * real account, so a missing one is a bad read and the last known value stays. Changes `stats` in place.
+ */
+async function keepKnownValues(tx: Prisma.TransactionClient, linkedAccountId: number, stats: SnapshotStats) {
+  const last = await tx.platformStatsCurrent.findUnique({ where: { linkedAccountId } });
+  if (!last) return;
+  stats.rating ??= last.rating;
+  stats.maxRating ??= last.maxRating;
+  stats.rankTitle ??= last.rankTitle;
+  stats.problemsSolved ??= last.problemsSolved;
+  stats.easy ??= last.easy;
+  stats.medium ??= last.medium;
+  stats.hard ??= last.hard;
+  if (stats.globalRank === undefined) stats.globalRank = last.globalRank;
+}
+
 export async function writePlatformStats(
   tx: Prisma.TransactionClient, linkedAccountId: number, stats: SnapshotStats, observedAt: Date,
   /** Set for verified accounts: the owner, who receives contest.finished events for new contests. */
   announceTo?: number,
 ) {
+  await keepKnownValues(tx, linkedAccountId, stats);
   const summary = {
     rating: stats.rating, problemsSolved: stats.problemsSolved,
     easy: stats.easy ?? null, medium: stats.medium ?? null, hard: stats.hard ?? null,
@@ -43,7 +61,8 @@ export async function writePlatformStats(
       VALUES ${Prisma.join(values)}
       ON CONFLICT ("linkedAccountId", "contestId") DO UPDATE
       SET "contestName" = EXCLUDED."contestName", date = EXCLUDED.date,
-        rank = EXCLUDED.rank, "oldRating" = EXCLUDED."oldRating", "newRating" = EXCLUDED."newRating"
+        rank = COALESCE(EXCLUDED.rank, "ContestResult".rank), "oldRating" = COALESCE(EXCLUDED."oldRating", "ContestResult"."oldRating"),
+        "newRating" = COALESCE(EXCLUDED."newRating", "ContestResult"."newRating")
       RETURNING "contestId", "contestName", date, rank, "oldRating", "newRating", platform, (xmax = 0) AS inserted
     `;
     if (announceTo !== undefined && backboneEnabled()) {
@@ -56,7 +75,7 @@ export async function writePlatformStats(
     }
   }
 
-  if (stats.tags !== undefined) {
+  if (stats.tags && Object.keys(stats.tags).length) {
     await tx.tagStat.deleteMany({ where: { linkedAccountId } });
     await tx.tagStat.createMany({
       data: Object.entries(stats.tags).map(([tag, solvedCount]) => ({ linkedAccountId, tag, solvedCount })),

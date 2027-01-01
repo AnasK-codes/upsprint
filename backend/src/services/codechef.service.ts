@@ -10,11 +10,19 @@ export interface CodeChefProfile {
   /** null when the page shows no rating: unrated, or markup we could not read. */
   rating: number | null;
   stars: string;
-  globalRank: number | null;
-  countryRank: number | null;
+  /** null when CodeChef shows the user as inactive; undefined when the page could not be read. */
+  globalRank?: number | null;
+  countryRank?: number | null;
   raw: any;
   contests?: ContestStats[];
   calendar?: Record<string, number>;
+}
+
+/** The rank is above its label: `<strong>61</strong></a> Global Rank`. Inactive users have a word there instead. */
+function profileRank(html: string, label: string) {
+  const value = html.match(new RegExp(`<strong>\\s*([\\w,]+)\\s*</strong>\\s*</a>\\s*(?:&nbsp;)?\\s*${label}`))?.[1];
+  if (value === undefined) return undefined;
+  return /^[\d,]+$/.test(value) ? Number(value.replace(/,/g, "")) : null;
 }
 
 const codeChefProfileUrl = (username: string) =>
@@ -41,10 +49,16 @@ export const fetchCodeChefProfile = async (username: string): Promise<CodeChefPr
   try {
     const response = await observePlatformRequest("codechef", () => axios.get(
       codeChefProfileUrl(username),
-      platformRequestConfig
+      { ...platformRequestConfig, maxContentLength: 4 * 1024 * 1024 }
     ));
 
     const html = response.data;
+    if (!/class="[^"]*user-details-container/.test(html)) {
+      // CodeChef sends unknown users to its home page. Any other page without a profile is a bad answer worth retrying.
+      const landedOn: string | undefined = response.request?.res?.responseUrl;
+      if (landedOn && !new URL(landedOn).pathname.startsWith("/users/")) throw new Error("User not found");
+      throw new Error("CodeChef profile layout unavailable");
+    }
 
     // Extract Rating. The number may be followed by other text inside the element.
     const ratingMatch = html.match(/class="rating-number">\s*(\d+)/);
@@ -55,19 +69,12 @@ export const fetchCodeChefProfile = async (username: string): Promise<CodeChefPr
     const rating = (ratingMatch ? parseInt(ratingMatch[1], 10) : latestContest?.newRating) || null;
 
     // Extract Stars
-    const starsMatch = html.match(/class="rating-star">.*?<span>(.*?)<\/span>/s);
-    const stars = starsMatch ? starsMatch[1].trim() : "";
+    const starCount = html.match(/class="rating-star">([\s\S]*?)<\/div>/)?.[1].match(/★|&#9733;/g)?.length;
+    const stars = starCount ? `${starCount}★` : "";
 
     // Extract Ranks
-    const globalRankMatch = html.match(/Global Rank.*?<strong>(\d+)<\/strong>/s);
-    const globalRank = globalRankMatch ? parseInt(globalRankMatch[1], 10) : null;
-
-    const countryRankMatch = html.match(/Country Rank.*?<strong>(\d+)<\/strong>/s);
-    const countryRank = countryRankMatch ? parseInt(countryRankMatch[1], 10) : null;
-
-    if (!ratingMatch && !/class="[^"]*user-details-container/.test(html)) {
-      throw new Error("User not found");
-    }
+    const globalRank = profileRank(html, "Global Rank");
+    const countryRank = profileRank(html, "Country Rank");
 
     return {
       username,
