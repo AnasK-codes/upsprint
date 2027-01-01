@@ -15,7 +15,8 @@ export const HOURLY_LIMIT = Number(process.env.NOTIFICATION_HOURLY_LIMIT) || 6;
 
 export type NewNotification = { type: NotificationType; title: string; body: string; url?: string; dedupeKey: string; data?: Prisma.InputJsonValue; /** Set false when a richer email is sent separately. */ email?: boolean };
 
-async function announce(userId: number) {
+/** Tells every open stream of this user that the unread count changed. */
+export async function announce(userId: number) {
   if (!process.env.REDIS_URL) return;
   try { await (await getConnectedRedis()).publish(userChannel(userId), "new"); } catch (error) { logger.warn("Notification publish failed", { userId, error }); }
 }
@@ -41,13 +42,13 @@ export async function notify(userId: number, input: NewNotification, now = new D
     if (recent >= HOURLY_LIMIT) {
       const bucket = now.toISOString().slice(0, 13);
       await prisma.$executeRaw`
-        INSERT INTO "Notification" ("userId", type, title, body, data, "dedupeKey", "createdAt")
-        VALUES (${userId}, ${input.type}, 'More updates', '1 more update this hour', ${JSON.stringify({ count: 1 })}::jsonb, ${`rollup:${bucket}`}, ${now})
+        INSERT INTO "Notification" ("userId", type, title, body, data, "dedupeKey", "readAt", "createdAt")
+        VALUES (${userId}, ${input.type}, 'More updates', '1 more update this hour', ${JSON.stringify({ count: 1 })}::jsonb, ${`rollup:${bucket}`}, ${prefs.inApp ? null : now}, ${now})
         ON CONFLICT ("userId", "dedupeKey") DO UPDATE SET
           data = jsonb_set("Notification".data, '{count}', to_jsonb(COALESCE(("Notification".data->>'count')::int, 1) + 1)),
-          body = (COALESCE(("Notification".data->>'count')::int, 1) + 1) || ' more updates this hour', "readAt" = NULL`;
+          body = (COALESCE(("Notification".data->>'count')::int, 1) + 1) || ' more updates this hour', "readAt" = EXCLUDED."readAt"`;
       created.inc({ type: input.type, outcome: "rolled-up" });
-      await announce(userId);
+      if (prefs.inApp) await announce(userId);
       return "rolled-up" as const;
     }
   }

@@ -287,6 +287,14 @@ describe("when something fails or backs up", () => {
     expect(post.mock.calls[0][2]?.headers).toMatchObject({ "Idempotency-Key": `notification-${id}` });
   });
 
+  it("keeps roll-ups out of the inbox count when in-app notifications are off", async () => {
+    const user = await makeUser();
+    await prisma.notificationPreference.create({ data: { userId: user.id, inApp: false, email: true } });
+    for (let i = 0; i < 9; i++) await notify(user.id, { type: "badge.awarded", title: "t", body: "b", dedupeKey: `quiet${i}` });
+    expect(await prisma.notification.count({ where: { userId: user.id, dedupeKey: { startsWith: "rollup:" } } })).toBe(1);
+    expect(await prisma.notification.count({ where: { userId: user.id, readAt: null } })).toBe(0);
+  });
+
   it("does not count a repeated event towards the hourly roll-up", async () => {
     const user = await makeUser();
     for (let i = 0; i < HOURLY_LIMIT; i++) await notify(user.id, { type: "badge.awarded", title: "t", body: "b", dedupeKey: `k${i}` }, NOW);
@@ -415,6 +423,10 @@ describe("notification API", () => {
       }
       await read;
       expect(seen).toMatch(/event: unread\ndata: {"unread":[1-9]/);
+      // Reading them elsewhere clears the count on this stream too.
+      await request(app).post("/notifications/read").set("Cookie", as(user.id)).set("Origin", ORIGIN).send({ all: true }).expect(200);
+      let text = "";
+      while (!text.includes('"unread":0')) text = await next();
       closeNotificationStreams();
       for (;;) if ((await reader.read()).done) break;
     } finally {

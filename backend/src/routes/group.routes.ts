@@ -83,13 +83,13 @@ router.post("/join", authenticate, validate({ body: joinGroupBody }), async (req
     const member = await joinGroup(userId, code);
     res.json(member.group);
   } catch (err: any) {
-    logger.error("POST /groups/join error:", { error: err });
     if (err.message === "Group not found") {
       return res.status(404).json({ message: "Invalid invite code" });
     }
     if (err.message === "Already a member") {
       return res.status(400).json({ message: "You are already a member of this group" });
     }
+    logger.error("POST /groups/join error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });

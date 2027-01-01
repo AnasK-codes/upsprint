@@ -3,6 +3,7 @@ import prisma from "../config/db.js";
 import { authenticate, type AuthRequest } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import { getPreferences } from "../notifications/preferences.js";
+import { announce } from "../notifications/service.js";
 import { syncUserReminders } from "../notifications/reminders.js";
 import { notificationStream, unreadCount } from "../notifications/stream.js";
 import logger from "../utils/logger.js";
@@ -31,6 +32,7 @@ router.post("/read", authenticate, validate({ body: markReadBody }), async (req:
       where: { userId: req.userId!, readAt: null, ...("all" in body ? {} : { id: { in: body.ids } }) }, data: { readAt: new Date() },
     });
     res.json({ unread: await unreadCount(req.userId!) });
+    void announce(req.userId!); // the bell, and any other open tab
   } catch (error) { fail(res, error, "Mark read error:"); }
 });
 
