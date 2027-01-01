@@ -83,7 +83,7 @@ describe("Codeforces snapshots", () => {
   it("route: POST /snapshots/codeforces/:id stores null problemsSolved", async () => {
     mockedAxios.get.mockResolvedValue({ data: { result: [cfUser] } });
     const { userId, cookie } = await createUserWithCookie();
-    const acc = await prisma.linkedAccount.create({ data: { userId, platform: "codeforces", username: "tourist" } });
+    const acc = await prisma.linkedAccount.create({ data: { userId, platform: "codeforces", username: "tourist", verifiedAt: new Date() } });
 
     const res = await request(app).post(`/snapshots/codeforces/${acc.id}`).set("Cookie", cookie).set("Origin", ORIGIN);
 
@@ -91,5 +91,16 @@ describe("Codeforces snapshots", () => {
     const snap = await prisma.platformSnapshot.findFirstOrThrow();
     expect(snap.problemsSolved).toBeNull();
     expect((snap.rawData as { maxRating: number }).maxRating).toBe(3800);
+  });
+
+  it("route: refuses an unverified handle and reports an upstream failure as 502", async () => {
+    const { userId, cookie } = await createUserWithCookie();
+    const acc = await prisma.linkedAccount.create({ data: { userId, platform: "codeforces", username: "tourist" } });
+    const post = () => request(app).post(`/snapshots/codeforces/${acc.id}`).set("Cookie", cookie).set("Origin", ORIGIN);
+    await post().expect(403);
+    await prisma.linkedAccount.update({ where: { id: acc.id }, data: { verifiedAt: new Date() } });
+    mockedAxios.get.mockRejectedValue(new Error("down"));
+    await post().expect(502);
+    expect(await prisma.platformSnapshot.count()).toBe(0);
   });
 });
