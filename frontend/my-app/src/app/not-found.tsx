@@ -5,6 +5,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { BoltMark } from "@/components/marketing/landing/icons";
 import { cn } from "@/utils/cn";
 
+export const metadata = { title: "Page not found | UpSprint" };
+
 export default function NotFound() {
   // AppFrame renders this route without the app navigation, as in the design.
   return (
