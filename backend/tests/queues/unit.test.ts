@@ -65,6 +65,21 @@ describe("CircuitBreaker", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it("keeps trying to close when resuming the queue fails", async () => {
+    vi.useFakeTimers();
+    try {
+      const onClose = vi.fn().mockRejectedValueOnce(new Error("redis is down")).mockResolvedValue(undefined);
+      const breaker = new CircuitBreaker({ windowSize: 2, minSamples: 1, failureThreshold: 0.5, cooldownMs: 1000 }, async () => { throw new Error("redis is down"); }, onClose);
+      breaker.record(false);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(onClose).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("closes after the cooldown and starts from a fresh window", () => {
     vi.useFakeTimers();
     const onOpen = vi.fn();

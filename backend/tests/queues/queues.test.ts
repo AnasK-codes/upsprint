@@ -1,12 +1,14 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Redis } from "ioredis";
 import request from "supertest";
 import { app, createAdminWithCookie, createUserWithCookie, prisma, resetDb } from "../helpers.js";
 import { getQueue, getQueueCounts, type QueueCounts } from "../../src/queues/index.js";
+import { syncQueueName } from "../../src/queues/config.js";
 import { enqueueAllSyncs, registerSchedules, runSchedulerTick } from "../../src/queues/scheduler.js";
 import { createSyncWorker, reconcileBreakerPauses, startWorkers } from "../../src/queues/workers.js";
 import { closeRedis } from "../../src/config/redis.js";
 import {
-  resetQueues, seedAccounts, startMock, useQueueEnv, waitFor, type MockServer,
+  redisUrl, resetQueues, seedAccounts, startMock, useQueueEnv, waitFor, type MockServer,
 } from "./helpers.js";
 
 // Integration tests: real Postgres + Redis (testcontainers) and the benchmark mock
@@ -237,6 +239,31 @@ describe("circuit breaker", () => {
     await q.pause();
     await reconcileBreakerPauses(); // no breaker marker in Redis -> treated as stale
     expect(await q.isPaused()).toBe(false);
+  });
+});
+
+describe("recovery", () => {
+  it("resumes a queue whose breaker cooldown was still running at restart", async () => {
+    const queue = getQueue(syncQueueName("leetcode"));
+    await queue.pause();
+    const redis = new Redis(redisUrl());
+    await redis.set("upsprint:breaker:open:leetcode", "1", "PX", 300);
+    await redis.quit();
+    await reconcileBreakerPauses();
+    expect(await queue.isPaused()).toBe(true);
+    await waitFor(async () => !await queue.isPaused(), 5_000, "queue to resume");
+  });
+
+  it("marks every account of a Codeforces batch as failed once retries run out", async () => {
+    const accounts = await seedAccounts("codeforces", 2);
+    await mock.control({ failNext: 50, failStatus: 503 });
+    await enqueueAllSyncs();
+    const handle = startWorkers();
+    try {
+      await waitFor(async () => await prisma.linkedAccount.count({ where: { id: { in: accounts.map((a) => a.id) }, syncStatus: "FAILED" } }) === 2);
+    } finally {
+      await handle.close();
+    }
   });
 });
 
