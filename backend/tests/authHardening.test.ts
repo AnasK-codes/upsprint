@@ -162,7 +162,7 @@ describe("sessions and input", () => {
     await prisma.linkedAccount.create({ data: { userId, platform: "codeforces", username: "old", archivedAt: new Date() } });
     await prisma.dailyActivity.create({ data: { linkedAccountId: now.id, date: new Date("2026-02-01"), count: 1 } });
     const { body } = await request(app).get("/users/activity").set("Cookie", cookie).expect(200);
-    expect(body.map((row: { title: string }) => row.title).sort()).toEqual(["1 submission", "Connected leetcode"]);
+    expect(body.map((row: { title: string }) => row.title).sort()).toEqual(["1 submission", "Connected LeetCode"]);
   });
 
   it("sends a failed Google sign-in back to the login page", async () => {

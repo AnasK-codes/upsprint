@@ -56,7 +56,7 @@ export function StreakCard({ current, longest, week, className }: { current: num
       </div>
       <div className="relative mt-auto">
         <p className="mb-2 flex flex-wrap justify-between gap-2 text-xs text-[#ffd9a8]">
-          <span>Last 7 days · <strong className="text-[#fff4e2]">{total.toLocaleString()}</strong> problems</span>
+          <span>Last 7 days · <strong className="text-[#fff4e2]">{total.toLocaleString()}</strong> problem{total === 1 ? "" : "s"}</span>
           <span>{today == null ? "No data for today" : today > 0 ? "Today counted" : "Nothing yet today"}</span>
         </p>
         <ul className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
@@ -71,7 +71,7 @@ export function StreakCard({ current, longest, week, className }: { current: num
                   initial={false} animate={animate ? { scaleY: [0, 1] } : undefined} transition={{ duration: 0.6, delay: index * 0.07, ease: "easeOut" }} />
               </div>
               <span aria-hidden className="truncate text-[11px] text-[#ffd9a8]">{index === week.length - 1 ? "Today" : weekday(day.date, "short")}</span>
-              <span className="sr-only">{weekday(day.date, "long")}: {day.count === null ? "no data" : `${day.count} problems`}</span>
+              <span className="sr-only">{weekday(day.date, "long")}: {day.count === null ? "no data" : `${day.count} problem${day.count === 1 ? "" : "s"}`}</span>
             </li>
           ))}
         </ul>

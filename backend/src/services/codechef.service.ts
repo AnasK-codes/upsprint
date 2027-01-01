@@ -90,7 +90,8 @@ export const fetchCodeChefProfile = async (username: string): Promise<CodeChefPr
     if (error.response && error.response.status === 404) {
       throw new Error("User not found");
     }
-    logger.error("CodeChef profile lookup failed", { error });
+    // A mistyped handle is routine; only real failures belong at error level.
+    logger[error instanceof Error && error.message === "User not found" ? "info" : "error"]("CodeChef profile lookup failed", { error });
     throw error;
   }
 };

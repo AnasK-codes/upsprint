@@ -30,7 +30,10 @@ export default function ActivityTimeline({ activities, publicProfile, publicStre
               <p className="text-sm text-muted">{activity.description}</p>
             </div>
             <time dateTime={activity.date} className="shrink-0 text-xs text-muted">
-              {new Date(activity.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+              {new Date(activity.date).toLocaleDateString(undefined, {
+                // Daily counts belong to a UTC date; local time would show the day before in the Americas.
+                month: "short", day: "numeric", timeZone: activity.type === "solve" ? "UTC" : undefined,
+              })}
             </time>
           </li>
         );

@@ -120,7 +120,7 @@ export const GROUP_METRICS = [
 
 // ---- pagination / filters (query) ----------------------------------------
 
-const page = z.coerce.number().int().min(1).default(1);
+const page = z.coerce.number().int().min(1).max(1_000_000).default(1);
 const limit = z.coerce.number().int().min(1).transform((n) => Math.min(100, n)).default(50);
 
 export const paginationQuery = z.object({ page, limit });

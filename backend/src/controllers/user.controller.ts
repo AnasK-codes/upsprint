@@ -1,3 +1,4 @@
+import { platformLabel } from "../utils/platformLabel.js";
 import { Response } from "express";
 import prisma from "../config/db.js";
 import { AuthRequest } from "../middleware/auth.middleware.js";
@@ -302,9 +303,11 @@ export const getUserActivity = async (req: AuthRequest, res: Response) => {
       return {
         id: `daily-${activity.id}`,
         type: 'solve', // Icon type
-        // The platforms report submissions per day, not distinct problems.
-        title: `${activity.count} submission${activity.count === 1 ? "" : "s"}`,
-        description: `${account?.platform} (${account?.username})`,
+        // Codeforces days count solved problems. LeetCode and CodeChef only report submissions.
+        title: account?.platform === "codeforces"
+          ? `Solved ${activity.count} problem${activity.count === 1 ? "" : "s"}`
+          : `${activity.count} submission${activity.count === 1 ? "" : "s"}`,
+        description: `${platformLabel(account?.platform ?? "")} (${account?.username})`,
         date: activity.date.toISOString(), // Send ISO date, let frontend format
         timestamp: activity.date.getTime()
       };
@@ -314,7 +317,7 @@ export const getUserActivity = async (req: AuthRequest, res: Response) => {
     const connectionEvents = accounts.map(account => ({
       id: `conn-${account.id}`,
       type: 'connection',
-      title: `Connected ${account.platform}`,
+      title: `Connected ${platformLabel(account.platform)}`,
       description: `Synced as ${account.username}`,
       date: account.createdAt.toISOString(),
       timestamp: account.createdAt.getTime()
