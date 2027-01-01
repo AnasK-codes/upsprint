@@ -243,6 +243,55 @@ describe("email", () => {
   });
 });
 
+describe("when something fails or backs up", () => {
+  const email = () => { vi.stubEnv("RESEND_API_KEY", "test-key"); vi.stubEnv("EMAIL_FROM", "UpSprint <hi@example.test>"); };
+
+  it("still sends the other reminders and the emails when one reminder fails", async () => {
+    email();
+    const post = vi.spyOn(axios, "post").mockResolvedValue({ data: {} });
+    const users = [await makeUser(), await makeUser(), await makeUser()];
+    for (const user of users) await prefs(user.id, { email: true, quietStart: null, quietEnd: null });
+    await contest("c1", hours(2));
+    await generateReminders({ now: NOW });
+    const find = prisma.notificationPreference.findUnique.bind(prisma.notificationPreference);
+    const spy = vi.spyOn(prisma.notificationPreference, "findUnique").mockImplementation(((args: { where: { userId: number } }) =>
+      args.where.userId === users[0].id ? Promise.reject(new Error("blip")) : find(args as never)) as never);
+    await runNotifyTick(hours(1));
+    expect(post).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+    await runNotifyTick(new Date(hours(1).getTime() + 60_000));
+    expect(post).toHaveBeenCalledTimes(3);
+  });
+
+  it("is not blocked by a queue of emails held for quiet hours", async () => {
+    email();
+    vi.spyOn(axios, "post").mockResolvedValue({ data: {} });
+    const asleep = await makeUser(), awake = await makeUser();
+    await prefs(asleep.id, { email: true, quietStart: 0, quietEnd: 1380 });
+    await prefs(awake.id, { email: true, quietStart: null, quietEnd: null });
+    const row = (userId: number, key: string) => ({ userId, type: "badge.awarded", title: key, body: key, dedupeKey: key, emailPending: true, createdAt: NOW });
+    await prisma.notification.createMany({ data: [...Array.from({ length: 5 }, (_, i) => row(asleep.id, `held${i}`)), row(awake.id, "ready")] });
+    expect(await dispatchEmails(NOW, 3)).toMatchObject({ sent: 1, held: 5 });
+  });
+
+  it("gives each email an idempotency key, so a retry cannot send it twice", async () => {
+    email();
+    const post = vi.spyOn(axios, "post").mockResolvedValue({ data: {} });
+    const user = await makeUser();
+    await prefs(user.id, { email: true, quietStart: null, quietEnd: null });
+    await notify(user.id, { type: "badge.awarded", title: "t", body: "b", dedupeKey: "k" }, NOW);
+    await dispatchEmails(NOW);
+    const { id } = await prisma.notification.findFirstOrThrow();
+    expect(post.mock.calls[0][2]?.headers).toMatchObject({ "Idempotency-Key": `notification-${id}` });
+  });
+
+  it("does not count a repeated event towards the hourly roll-up", async () => {
+    const user = await makeUser();
+    for (let i = 0; i < HOURLY_LIMIT; i++) await notify(user.id, { type: "badge.awarded", title: "t", body: "b", dedupeKey: `k${i}` }, NOW);
+    expect(await notify(user.id, { type: "badge.awarded", title: "t", body: "b", dedupeKey: "k0" }, NOW)).toBe("duplicate");
+  });
+});
+
 describe("rank messages", () => {
   it("announces entering the global top 10 and falling behind in a group, and nothing else", () => {
     expect(rankMessage({ board: "global", before: 25, after: 8 })?.title).toContain("top 10");

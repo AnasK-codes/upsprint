@@ -31,6 +31,10 @@ export async function notify(userId: number, input: NewNotification, now = new D
 
   // Reminders are something the user asked for, so they are never rolled up.
   if (input.type !== "contest.reminder") {
+    if (await prisma.notification.findUnique({ where: { userId_dedupeKey: { userId, dedupeKey: input.dedupeKey } }, select: { id: true } })) {
+      created.inc({ type: input.type, outcome: "duplicate" });
+      return "duplicate" as const;
+    }
     const recent = await prisma.notification.count({
       where: { userId, type: { not: "contest.reminder" }, createdAt: { gte: new Date(now.getTime() - 3_600_000) }, NOT: { dedupeKey: { startsWith: "rollup:" } } },
     });
@@ -62,24 +66,30 @@ export async function notify(userId: number, input: NewNotification, now = new D
 /** Send queued emails that are not inside the user's quiet hours. Failed sends stay queued for a day. */
 export async function dispatchEmails(now = new Date(), limit = 100) {
   if (!emailConfigured()) return { sent: 0, held: 0, failed: 0 };
-  const rows = await prisma.notification.findMany({
-    where: { emailPending: true, createdAt: { gte: new Date(now.getTime() - 86_400_000) } },
+  // Read on past emails held for quiet hours, or a page full of them would block everyone behind it.
+  const page = (after: number) => prisma.notification.findMany({
+    where: { id: { gt: after }, emailPending: true, createdAt: { gte: new Date(now.getTime() - 86_400_000) } },
     orderBy: { id: "asc" }, take: limit,
     include: { user: { select: { email: true, timezone: true, notificationPreference: { select: { quietStart: true, quietEnd: true, email: true } } } } },
   });
   let sent = 0, held = 0, failed = 0;
-  for (const row of rows) {
-    const pref = row.user.notificationPreference;
-    if (!pref?.email) { await prisma.notification.update({ where: { id: row.id }, data: { emailPending: false } }); continue; }
-    if (inQuietHours(now, row.user.timezone, pref.quietStart, pref.quietEnd)) { held++; continue; }
-    try {
-      await sendEmail(row.user.email, renderEmail(row));
-      await prisma.notification.update({ where: { id: row.id }, data: { emailPending: false, emailSentAt: now } });
-      sent++;
-    } catch (error) {
-      failed++;
-      logger.warn("Notification email failed", { id: row.id, error });
+  let rows = await page(0);
+  while (rows.length) {
+    for (const row of rows) {
+      const pref = row.user.notificationPreference;
+      if (!pref?.email) { await prisma.notification.update({ where: { id: row.id }, data: { emailPending: false } }); continue; }
+      if (inQuietHours(now, row.user.timezone, pref.quietStart, pref.quietEnd)) { held++; continue; }
+      try {
+        await sendEmail(row.user.email, renderEmail(row), `notification-${row.id}`);
+        await prisma.notification.update({ where: { id: row.id }, data: { emailPending: false, emailSentAt: now } });
+        sent++;
+      } catch (error) {
+        failed++;
+        logger.warn("Notification email failed", { id: row.id, error });
+      }
     }
+    // `limit` bounds the emails attempted per run, not the rows looked at.
+    rows = rows.length === limit && sent + failed < limit ? await page(rows[rows.length - 1].id) : [];
   }
   return { sent, held, failed };
 }
