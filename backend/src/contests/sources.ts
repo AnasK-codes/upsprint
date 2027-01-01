@@ -57,12 +57,15 @@ export function parseCodeChef(payload: unknown): ContestInfo[] {
   });
 }
 
+// Resolved per call, like the profile services, so a local worker can use the mock server.
+const baseUrl = (name: string, fallback: string) => process.env[`${name}_BASE_URL`] ?? fallback;
+
 export function defaultSources(get: JsonFetcher = httpJson): ContestSource[] {
   return [
-    { platform: "codeforces", complete: true, fetch: async () => parseCodeforces(await get("https://codeforces.com/api/contest.list?gym=false")) },
+    { platform: "codeforces", complete: true, fetch: async () => parseCodeforces(await get(`${baseUrl("CODEFORCES", "https://codeforces.com")}/api/contest.list?gym=false`)) },
     // topTwoContests only lists the next weekly and biweekly, so absence is not a cancellation.
-    { platform: "leetcode", complete: false, fetch: async () => parseLeetCode(await get("https://leetcode.com/graphql", {
+    { platform: "leetcode", complete: false, fetch: async () => parseLeetCode(await get(`${baseUrl("LEETCODE", "https://leetcode.com")}/graphql`, {
       method: "POST", body: { query: "{ topTwoContests { title titleSlug startTime duration } }" } })) },
-    { platform: "codechef", complete: true, fetch: async () => parseCodeChef(await get("https://www.codechef.com/api/list/contests/all?sort_by=START&sorting_order=asc&offset=0&mode=all")) },
+    { platform: "codechef", complete: true, fetch: async () => parseCodeChef(await get(`${baseUrl("CODECHEF", "https://www.codechef.com")}/api/list/contests/all?sort_by=START&sorting_order=asc&offset=0&mode=all`)) },
   ];
 }

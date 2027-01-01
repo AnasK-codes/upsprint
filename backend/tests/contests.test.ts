@@ -47,6 +47,16 @@ describe("parsers", () => {
   });
 });
 
+describe("base URLs", () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+  it("can point at a mock server, like the profile services", async () => {
+    for (const name of ["CODEFORCES", "LEETCODE", "CODECHEF"]) vi.stubEnv(`${name}_BASE_URL`, "http://mock.test");
+    const calls: string[] = [];
+    for (const s of defaultSources(async (url) => { calls.push(url); return {}; })) await s.fetch().catch(() => undefined);
+    expect(calls.map((url) => new URL(url).origin)).toEqual(Array(3).fill("http://mock.test"));
+  });
+});
+
 describe("syncContests", () => {
   it("stores contests, is idempotent, and counts moves", async () => {
     let list = [info("codeforces", "1", hours(48)), info("codeforces", "2", hours(72))];
@@ -81,6 +91,21 @@ describe("syncContests", () => {
     list = new Error("outage");
     expect(await syncContests(complete, NOW)).toMatchObject({ cancelled: 0, failed: ["leetcode"] });
     expect(await prisma.contest.count({ where: { status: "UPCOMING" } })).toBe(2);
+  });
+
+  it("does not take an empty answer as every contest being cancelled", async () => {
+    let list = [info("codechef", "A", hours(30)), info("codechef", "B", hours(40))];
+    const sources = [source("codechef", true, () => list)];
+    await syncContests(sources, NOW);
+    list = [];
+    expect((await syncContests(sources, NOW)).cancelled).toBe(0);
+    expect(await prisma.contest.count({ where: { status: "UPCOMING" } })).toBe(2);
+  });
+
+  it("keeps going when one platform's contests cannot be stored", async () => {
+    const broken = { ...info("codeforces", "1", hours(10)), durationSeconds: 9_999_999_999 };
+    const result = await syncContests([source("codeforces", true, () => [broken]), source("codechef", true, () => [info("codechef", "X", hours(10))])], NOW);
+    expect(result).toMatchObject({ created: 1, failed: ["codeforces"] });
   });
 
   it("keeps going when one platform fails", async () => {
