@@ -20,7 +20,7 @@ Tests are in `backend/tests/`. "Browser" means checked by clicking through the l
 | --- | --- | --- |
 | Anyone could sign up with an admin's address and get admin rights, because sign-up does not verify addresses | `middleware/admin.middleware.ts` | `authHardening` |
 | Google sign-in matched accounts by address only, ignored Google's own id and accepted unverified addresses | `services/googleUser.service.ts`, `config/passport.ts` | `authHardening` |
-| A slow Redis answer at startup crashed the worker, and the API with it (seen in production, 28 December to 1 January) | `worker.ts`, `utils/retry.ts` | `queues/unit` |
+| A slow Redis answer at startup crashed the worker, and the API with it (seen in production, 28 December to 1 January) | `worker.ts`, `utils/retry.ts` | `startupRetry` (the retry and timeouts, not a whole worker start) |
 | Rate limits counted shared Cloudflare addresses, so strangers could lock each other out | `utils/clientIp.ts`, `middleware/rateLimit.middleware.ts` | `clientAddress` |
 | One empty answer from a platform cancelled every upcoming contest | `contests/sync.ts` | `contests` |
 | A missing value in a platform's answer erased good ratings, ranks, solved counts and topics | `jobs/writePlatformStats.ts` | `dataSafety` |
@@ -47,7 +47,7 @@ Tests are in `backend/tests/`. "Browser" means checked by clicking through the l
 ### Low
 
 - While Redis was down, every request waited about 2 seconds (login 4.1 s). Now 5 to 50 ms. Timed by hand on the local stack, not a benchmark (`queues/ratelimit`).
-- Duplicate sign-up, oversized ids, unknown time zones and leaving a group you are not in gave 500; parallel requests could pass the goal limit (`authHardening` and neighbours).
+- Duplicate sign-up, oversized ids, unknown time zones and leaving a group you are not in gave 500; parallel requests could pass the goal limit (`authHardening`, `groups`, `goals`).
 - Failed Google sign-in showed raw JSON. Avatar addresses accepted any scheme. Signed-in responses could be cached.
 - The manual Codeforces snapshot worked for unverified handles and gave 500 when Codeforces was down (`codeforces`).
 - Activity said "problems" where LeetCode and CodeChef report submissions. The unread badge did not clear in other tabs.
@@ -118,7 +118,7 @@ Tests are in `backend/tests/`. "Browser" means checked by clicking through the l
 
 | Check | Before | After |
 | --- | --- | --- |
-| `backend`: `npm run check` | Pass: 284 tests in 40 files, 24 lint warnings | Pass: 336 tests in 43 files, 24 lint warnings |
+| `backend`: `npm run check` | Pass: 284 tests in 40 files, 24 lint warnings | Pass: 339 tests in 44 files, 24 lint warnings |
 | `frontend/my-app`: `npm run check` | Pass: 4 tests, build | Pass: 4 tests, build |
 | `backend`: `npm audit` | 30 (1 critical, 18 high) | 7 (5 high, 2 moderate) |
 | `frontend/my-app`: `npm audit` | 18 (2 critical, 11 high) | 0 |
