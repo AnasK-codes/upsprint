@@ -16,7 +16,7 @@ import { reconcileBreakerPauses, startWorkers } from "./queues/workers.js";
 import { startEventBackbone } from "./events/runtime.js";
 import logger from "./utils/logger.js";
 import { withRetry } from "./utils/retry.js";
-import { catchUpMissedRuns } from "./queues/catchUp.js";
+import { catchUpMissedRuns, restoreSchedules } from "./queues/catchUp.js";
 import { useWorkerTimeouts } from "./queues/connection.js";
 
 for (const key of ["DATABASE_URL", "REDIS_URL"]) {
@@ -32,9 +32,13 @@ const HEALTH_PORT = Number(process.env.WORKER_HEALTH_PORT) || 4001;
 useWorkerTimeouts();
 await withRetry("resume paused queues", reconcileBreakerPauses);
 const handle = startWorkers();
+let scheduleCheck: NodeJS.Timeout | undefined;
 if (process.env.BENCH_WORKER_NO_SCHEDULE !== "true") {
   await withRetry("register schedules", registerSchedules);
   await withRetry("catch up missed runs", () => catchUpMissedRuns());
+  scheduleCheck = setInterval(() => {
+    restoreSchedules().catch((error) => logger.warn("Schedule check failed", { error }));
+  }, 5 * 60_000);
 }
 if (usesRedisLeaderboard() && !await withRetry("check the leaderboard", redisLeaderboardStore)) {
   await getQueue(LEADERBOARD_QUEUE).add("rebuild", {}, {
@@ -66,6 +70,7 @@ async function shutdown(signal: string) {
   force.unref();
   try {
     health.close();
+    clearInterval(scheduleCheck);
     stopMetricSampling();
     await stopAccountTasks();
     await stopEvents();

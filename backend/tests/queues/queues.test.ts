@@ -5,11 +5,11 @@ import { app, createAdminWithCookie, createUserWithCookie, prisma, resetDb } fro
 import { getQueue, getQueueCounts, type QueueCounts } from "../../src/queues/index.js";
 import { syncQueueName } from "../../src/queues/config.js";
 import { enqueueAllSyncs, registerSchedules, runSchedulerTick } from "../../src/queues/scheduler.js";
-import { catchUpMissedRuns } from "../../src/queues/catchUp.js";
+import { catchUpMissedRuns, restoreSchedules } from "../../src/queues/catchUp.js";
 import { createSyncWorker, reconcileBreakerPauses, startWorkers } from "../../src/queues/workers.js";
 import { closeRedis } from "../../src/config/redis.js";
 import {
-  redisUrl, resetQueues, seedAccounts, startMock, useQueueEnv, waitFor, type MockServer,
+  flushRedis, redisUrl, resetQueues, seedAccounts, startMock, useQueueEnv, waitFor, type MockServer,
 } from "./helpers.js";
 
 // Integration tests: real Postgres + Redis (testcontainers) and the benchmark mock
@@ -97,6 +97,16 @@ describe("scheduler", () => {
     expect(total(counts["sync-leetcode"])).toBe(0);
     expect(await prisma.jobRun.count({ where: { jobName: "snapshot" } })).toBe(0);
     expect(await prisma.platformSnapshot.count()).toBe(0);
+  });
+
+  it("puts schedules back after Redis lost its data", async () => {
+    await registerSchedules();
+    expect(await restoreSchedules()).toBe(false);
+    await flushRedis();
+    expect(await restoreSchedules()).toBe(true);
+    expect(await getQueue("scheduler").getJobSchedulers()).toHaveLength(5);
+    expect(await getQueue("leaderboard").getJobSchedulers()).toHaveLength(1);
+    expect(await restoreSchedules()).toBe(false);
   });
 
   it("also avoids a startup sync for intervals that do not divide the day", async () => {

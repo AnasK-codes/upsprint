@@ -3,6 +3,7 @@ import logger from "../utils/logger.js";
 import { weekStartOf } from "../digest/service.js";
 import { LEADERBOARD_QUEUE, SCHEDULER_QUEUE, getQueueConfig } from "./config.js";
 import { getQueue } from "./index.js";
+import { registerSchedules } from "./scheduler.js";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -36,4 +37,18 @@ export async function catchUpMissedRuns(now = Date.now()): Promise<string[]> {
   }
   if (queued.length) logger.info("Queued scheduled jobs missed while no worker was running", { jobs: queued });
   return queued;
+}
+
+/**
+ * Schedules live only in Redis. One that restarts without persistence comes back empty, and nothing would
+ * run again until the worker restarted. Returns true if the schedules were missing and have been put back.
+ */
+export async function restoreSchedules(): Promise<boolean> {
+  if (await getQueue(SCHEDULER_QUEUE).getJobSchedulersCount()) return false;
+  logger.warn("Schedules are missing from Redis, registering them again");
+  await registerSchedules();
+  await catchUpMissedRuns();
+  // The Redis boards went with them. Reads use PostgreSQL until this has run.
+  await getQueue(LEADERBOARD_QUEUE).add("rebuild", {}, { jobId: "redis-initial-reconcile", removeOnComplete: true, removeOnFail: true });
+  return true;
 }
