@@ -1,73 +1,29 @@
-# UpSprint Frontend
+# UpSprint web app
 
-The modern, responsive web interface for UpSprint using Next.js 14 and Tailwind CSS.
+Next.js 16 (App Router), React 19, Tailwind CSS v4, TanStack Query and Framer Motion. Setup is in the [main README](../../README.md).
 
-## 📁 Routing Structure
+## Pages
 
-We use the Next.js **App Router** for a hierarchical and efficient routing system:
+| Path | Access |
+| --- | --- |
+| `/`, `/contests`, `/privacy`, `/terms` | Public |
+| `/leaderboard`, `/user/[id]` | Public; the Groups tab needs a session |
+| `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/oauth-success` | Signing in |
+| `/onboarding`, `/dashboard`, `/profile`, `/notifications` | Signed in |
+| `/design` | Component showcase, in development only |
 
-- **`/`**: Landing page (Public).
-- **`/login`, `/signup`**: Authentication pages (Protected: Guest Only).
-- **`/profile`**: User dashboard for managing connected accounts (Protected: Auth Only).
-- **`/leaderboard`**: The core social hub (Protected: Auth Only).
-  - Toggles between Global, LeetCode, Daily, and Group views via client-side state.
-- **`/user/[id]`**: Public profile view of other users.
+## How it fits together
 
-## 🔐 Authentication Flow
+- `src/services/api.ts` is the only API client. It sends the session cookie, and its types mirror the API.
+- `src/hooks/useAuth.tsx` holds the signed-in user, retries when the API cannot be reached, and returns to sign-in when a session ends.
+- Live updates use server-sent events, with polling as the fallback.
+- `src/styles/globals.css` holds the design tokens. The theme is light only.
 
-Authentication is managed via a centralized `AuthContext` + Custom Hooks:
-
-1. **`useAuth` Hook**: Exposes usage of specific `login`, `logout` methods and the current `user` object.
-2. **Session Persistence**: Relies on HTTP-only cookies set by the backend. The frontend attempts to fetch `/api/users/profile` on mount.
-3. **Route Protection**:
-   - `useEffect` middleware in `AuthProvider` redirects unauthenticated users away from protected routes.
-   - Redirects authenticated users _away_ from `/login`.
-
-## 🏆 Leaderboard UI Logic
-
-The leaderboard is designed for high responsiveness:
-
-- **Client-Side Filters**: Batch, Branch, and Platform filters update URL params (`searchParams`) to allow deep-linking.
-- **Caching**: Implements a `useRef` cache to store pages/tab data. Switching tabs feels instant as data is retrieved from memory if previously fetched.
-- **Optimistic Updates**: UI updates immediately on interaction (e.g., joining a group) while background revalidation ensures data consistency.
-
-## 📡 Real-Time & Updates
-
-While the platform currently uses **Polling/Revalidation** for simplicity, it is architected for WebSocket scalability:
-
-- **Current State**: Data is fetched on-mount and revalidated on explicit user actions (pull-to-refresh logic in `retry`).
-- **Future Integration**: The `LeaderboardClient` is isolated, making it easy to swap the `fetcher` logic with `useSocket` subscription hooks without refactoring the UI components.
-
-## ⚡ Gamification Elements
-
-Gamification is woven into the UI DNA:
-
-- **Streaks**: Visual flame icons (🔥) next to usernames indicating daily consistency.
-- **Badges**: Placeholder components ready for achievement system integration.
-- **Activity Feed**: A vertical timeline component (`ActivityTimeline`) visualizing submission history.
-
-## 🎨 Animations
-
-We use **Framer Motion** for "delight" micro-interactions:
-
-- **Page Transitions**: Smooth fade-in/slide-up effects on route changes.
-- **Tab Switching**: A floating "magic layout" background that slides between active tabs (`layoutId="activeTab"`).
-- **Hover Effects**: Buttons and cards scale slightly on interaction.
-
-## 🛠️ Tech Stack
-
-- **Framework**: Next.js 14 (App Router)
-- **Styling**: Tailwind CSS
-- **Icons**: Lucide React
-- **Animation**: Framer Motion
-- **Data Fetching**: Native `fetch` / Axios with Interceptors
-
-## 🏃‍♂️ Running Locally
+## Commands
 
 ```bash
-cd frontend/my-app
-npm install
-npm run dev
+npm run dev     # port 3000
+npm run check   # lint, types, tests and a production build
 ```
 
-Visit `http://localhost:3000`.
+Settings are listed in [.env.example](.env.example).
