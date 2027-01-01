@@ -50,7 +50,7 @@ export function codechefContests(html: string): ContestStats[] {
   try {
     const rows: Array<Record<string, unknown>> = JSON.parse(match[1]);
     if (!Array.isArray(rows)) return [];
-    return rows.flatMap((row) => {
+    const contests = rows.flatMap((row): ContestStats[] => {
       if (!row || typeof row.code !== "string" || typeof row.name !== "string") return [];
       const date = new Date(String(row.end_date ?? row.date ?? "").replace(" ", "T") + (
         /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(String(row.end_date)) ? "Z" : ""
@@ -60,7 +60,10 @@ export function codechefContests(html: string): ContestStats[] {
         platform: "codechef", contestId: row.code, contestName: row.name, date,
         rank: optionalInteger(row.rank), oldRating: optionalInteger(row.old_rating), newRating: optionalInteger(row.rating),
       }];
-    });
+    }).sort((a, b) => a.date.getTime() - b.date.getTime());
+    // The chart lists only the rating after each contest, so the one before it comes from the previous row.
+    contests.forEach((contest, i) => { contest.oldRating ??= contests[i - 1]?.newRating ?? null; });
+    return contests;
   } catch {
     return [];
   }
@@ -75,10 +78,12 @@ export function codechefCalendar(html: string): Record<string, number> | undefin
     if (!Array.isArray(rows)) return undefined;
     const pairs: Array<[string, number]> = [];
     for (const row of rows) {
-      const date = typeof row?.date === "string" && /^\d{4}-\d\d-\d\d$/.test(row.date)
-        ? new Date(`${row.date}T00:00:00Z`) : null;
+      // CodeChef writes 2025-3-9, without leading zeros.
+      const [, year, month, day] = typeof row?.date === "string" ? /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(row.date) ?? [] : [];
+      const label = year && `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+      const date = label ? new Date(`${label}T00:00:00Z`) : null;
       const count = optionalInteger(row?.count ?? row?.value);
-      if (date && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === row.date && count !== null && count >= 0) {
+      if (date && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === label && count !== null && count >= 0) {
         pairs.push([String(date.getTime() / 1000), count]);
       }
     }

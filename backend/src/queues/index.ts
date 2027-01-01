@@ -14,7 +14,8 @@ const queues = new Map<string, Queue>();
 function defaultJobOptions(name: string): JobsOptions {
   const cfg = getQueueConfig();
   if (name === SCHEDULER_QUEUE) {
-    return { attempts: 1, removeOnComplete: { count: 20 }, removeOnFail: { count: 100 } };
+    // Every scheduled job is safe to repeat, and the next sync tick may be hours away.
+    return { attempts: 3, backoff: { type: BACKOFF_TYPE, delay: cfg.backoffBaseMs }, removeOnComplete: { count: 20 }, removeOnFail: { count: 100 } };
   }
   if (name === DIGEST_QUEUE) {
     return { attempts: 3, backoff: { type: BACKOFF_TYPE, delay: cfg.backoffBaseMs }, removeOnComplete: { age: 7 * 24 * 3600 }, removeOnFail: { age: 7 * 24 * 3600 } };

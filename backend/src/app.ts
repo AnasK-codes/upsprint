@@ -28,6 +28,7 @@ import { requireMetricsToken } from "./middleware/metrics.middleware.js";
 
 const app = express();
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
 
 app.use(requestContext, requestMetrics);
 
@@ -42,7 +43,9 @@ app.use(helmet());
 app.use(cors({
   origin: (origin, callback) => callback(null, !origin || isAllowedOrigin(origin)),
   credentials: true,
-  exposedHeaders: ["X-Request-Id", "Location"]
+  exposedHeaders: ["X-Request-Id", "Location"],
+  // Lets browsers reuse a preflight answer instead of asking before every call.
+  maxAge: 7200,
 }));
 
 // Cookie parser

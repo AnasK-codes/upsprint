@@ -13,7 +13,10 @@ const mono = Spline_Sans_Mono({ subsets: ["latin"], variable: "--font-spline-mon
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: "UpSprint",
-  description: "Competitive Programming Leaderboard",
+  description: "Track your LeetCode, Codeforces and CodeChef progress in one place, with leaderboards, streaks and study groups.",
+  applicationName: "UpSprint",
+  openGraph: { siteName: "UpSprint", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

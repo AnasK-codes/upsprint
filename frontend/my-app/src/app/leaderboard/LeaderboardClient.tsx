@@ -181,7 +181,11 @@ export default function LeaderboardPage() {
         considerOvertake(message);
         queueRefresh();
       },
-      ready: queueRefresh,
+      ready: () => {
+        // A board fetched in the last few seconds is current. After a reconnect it may not be.
+        const loaded = Math.max(0, ...queryClient.getQueryCache().findAll({ queryKey: ["leaderboard", scope] }).map(({ state }) => state.dataUpdatedAt));
+        if (loaded && Date.now() - loaded > 5_000) queueRefresh();
+      },
       refresh: queueRefresh,
       reset: () => {
         setRankChanges(undefined);
@@ -441,6 +445,8 @@ const GroupSelector = memo(function GroupSelector({
   );
 });
 
+const MAX_PAGE = 100_000;
+
 /** Page dock: step back or forward, or type a page number. The API doesn't report a page count. */
 function Pager({ page, hasNext, onChange }: { page: number; hasNext: boolean; onChange: (page: number) => void }) {
   const round = "grid size-9 shrink-0 place-items-center rounded-full text-on-accent transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[#ffd45a] disabled:pointer-events-none disabled:opacity-35";
@@ -451,10 +457,10 @@ function Pager({ page, hasNext, onChange }: { page: number; hasNext: boolean; on
       <form className="flex items-center gap-2 px-1 text-sm font-semibold text-on-accent" onSubmit={(event) => {
         event.preventDefault();
         const next = Math.trunc(Number(new FormData(event.currentTarget).get("page")));
-        if (next >= 1 && next !== page) onChange(next);
+        if (next >= 1 && next <= MAX_PAGE && next !== page) onChange(next);
       }}>
         <label htmlFor="board-page" className="max-sm:sr-only">Page</label>
-        <input key={page} id="board-page" name="page" type="number" inputMode="numeric" min={1} defaultValue={page} enterKeyHint="go"
+        <input key={page} id="board-page" name="page" type="number" inputMode="numeric" min={1} max={MAX_PAGE} defaultValue={page} enterKeyHint="go"
           title="Type a page number and press Enter" onFocus={(event) => event.currentTarget.select()}
           className="h-9 w-14 rounded-full bg-white text-center font-display text-base font-extrabold tabular-nums text-ink [appearance:textfield] focus-visible:outline-2 focus-visible:outline-[#ffd45a] [&::-webkit-inner-spin-button]:appearance-none" />
       </form>

@@ -214,7 +214,7 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
         <Kpi delay={0.1} className="md:col-span-2" icon={<Medal aria-hidden />} label="Best rating" value={bestRating ? <CountUp value={bestRating.current!} /> : "—"}
           hint={bestRating ? `${platformName(bestRating.platform)}${bestRating.peak && bestRating.peak > bestRating.current! ? ` · peak ${number(bestRating.peak)}` : ""}` : "No rated contests yet"} />
         <Kpi delay={0.2} className="md:col-span-2" icon={<Crown aria-hidden />} label="Standing"
-          value={percentile != null ? <>Top <CountUp value={Math.max(1, 100 - percentile)} suffix="%" /></> : rankings.status === "ranked" && rankings.global ? `#${rankings.global.rank}` : "—"}
+          value={percentile != null ? <>Top <CountUp value={Math.ceil((100 * rankings.global!.rank) / rankings.global!.of)} suffix="%" /></> : rankings.status === "ranked" && rankings.global ? `#${rankings.global.rank}` : "—"}
           hint={rankings.status === "ranked" && rankings.global
             ? `Rank ${number(rankings.global.rank)} of ${number(rankings.global.of)}${rankings.batch ? ` · batch ${rankings.batch.label}: ${number(rankings.batch.rank)} of ${number(rankings.batch.of)}` : ""}`
             : rankings.status === "hidden" ? "Hidden from public leaderboards" : "Verify a handle to be ranked"}
@@ -262,7 +262,7 @@ function Dashboard({ userId, owner }: { userId: number; owner: boolean }) {
           </div>
         </BentoCard>
 
-        <BentoCard className="md:col-span-6 lg:col-span-4" name="Daily activity" Icon={Grid3x3} description={`Problems solved per day across ${platformNames}`}>
+        <BentoCard className="md:col-span-6 lg:col-span-4" name="Daily activity" Icon={Grid3x3} description={`Daily counts across ${platformNames}. Codeforces counts solved problems; LeetCode and CodeChef report submissions.`}>
           {coverage.supported
             ? <div className="grid h-full grid-cols-[minmax(0,1fr)] content-center"><Heatmap data={data} platforms={selected} coverage={coverage} /></div>
             : <Unavailable>Daily activity isn’t available for {selected.map(platformName).join(" or ")}, so there’s nothing to chart. This isn’t zero activity.</Unavailable>}

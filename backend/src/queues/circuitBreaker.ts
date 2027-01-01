@@ -1,3 +1,7 @@
+import logger from "../utils/logger.js";
+
+const CLOSE_RETRY_MS = 5_000;
+
 export interface BreakerOptions {
   /** Outcomes remembered per platform. */
   windowSize: number;
@@ -46,8 +50,23 @@ export class CircuitBreaker {
   private trip(): void {
     this.openUntil = this.now() + this.opts.cooldownMs;
     this.outcomes = []; // half-open: judge the next samples fresh after cooldown
-    void this.onOpen(this.opts.cooldownMs);
-    this.timer = setTimeout(() => void this.onClose(), this.opts.cooldownMs);
+    void this.call(() => this.onOpen(this.opts.cooldownMs), "open");
+    this.timer = setTimeout(() => void this.close(), this.opts.cooldownMs);
+  }
+
+  /** A queue that fails to resume would stay paused for good, so keep trying. */
+  private async close(): Promise<void> {
+    if (!await this.call(() => this.onClose(), "close")) this.timer = setTimeout(() => void this.close(), CLOSE_RETRY_MS);
+  }
+
+  private async call(run: () => void | Promise<void>, step: string): Promise<boolean> {
+    try {
+      await run();
+      return true;
+    } catch (error) {
+      logger.error(`Circuit breaker could not ${step}`, { error });
+      return false;
+    }
   }
 
   dispose(): void {

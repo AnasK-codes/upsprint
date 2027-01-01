@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarPlus, Download, ExternalLink } from "lucide-react";
 import LeaderboardQueryProvider from "@/app/leaderboard/LeaderboardQueryProvider";
@@ -49,7 +50,7 @@ function Calendar() {
       <div className="mx-auto grid max-w-4xl gap-5">
         <header>
           <h1 className="text-4xl font-bold text-ink sm:text-5xl">Contest calendar</h1>
-          <p className="mt-1 text-muted">Upcoming contests on LeetCode, Codeforces and CodeChef. Times are shown in {timeZone.replace("_", " ")}.</p>
+          <p className="mt-1 text-muted">Upcoming contests on LeetCode, Codeforces and CodeChef. Times are shown in {timeZone.replaceAll("_", " ")}.</p>
         </header>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div role="group" aria-label="Platforms" className="flex flex-wrap gap-2">
@@ -94,7 +95,7 @@ function Calendar() {
               </ul>
             </section>
           ))}
-        {user && <p className="text-sm text-muted">Want reminders? Choose platforms and lead times in <a className="underline" href="/notifications">notification settings</a>.</p>}
+        {user && <p className="text-sm text-muted">Want reminders? Choose platforms and lead times in <Link className="underline" href="/notifications">notification settings</Link>.</p>}
       </div>
     </div>
   );

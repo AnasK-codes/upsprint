@@ -56,14 +56,6 @@ export async function syncAccountStats(
     const previous = ranked ? await tx.platformStatsCurrent.findUnique({
       where: { linkedAccountId: current.id }, select: { rating: true, problemsSolved: true, rankTitle: true },
     }) : null;
-    // CodeChef ratings are read from page markup, and a rated account never becomes unrated.
-    // A missing value keeps the last one instead of erasing it.
-    if (current.platform === "codechef" && stats.rating === null) {
-      const last = await tx.platformStatsCurrent.findUnique({
-        where: { linkedAccountId: current.id }, select: { rating: true },
-      });
-      stats.rating = last?.rating || null;
-    }
     const activityChanged = await writeAccountActivity(tx, current, stats, submissions);
     if (current.verifiedAt) {
       await refreshUserActivity(tx, current.userId);

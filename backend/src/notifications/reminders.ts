@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
+import logger from "../utils/logger.js";
 import { notify } from "./service.js";
 
 const HORIZON_DAYS = 14;
@@ -60,6 +61,7 @@ export async function dispatchReminders(now = new Date()) {
     WHERE r."contestId" = c.id AND r."sentAt" IS NULL AND r."cancelledAt" IS NULL AND r."remindAt" <= ${now} AND c.status = 'UPCOMING' AND c."startsAt" > ${now}
     RETURNING r."userId", r.minutes, c.id AS "contestId", c.name, c.platform, c."startsAt", c.url`;
   const zones = new Map((await prisma.user.findMany({ where: { id: { in: [...new Set(due.map((r) => r.userId))] } }, select: { id: true, timezone: true } })).map((u) => [u.id, u.timezone]));
+  let sent = 0;
   for (const reminder of due) {
     const timezone = zones.get(reminder.userId) ?? "UTC";
     const when = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(reminder.startsAt);
@@ -69,11 +71,12 @@ export async function dispatchReminders(now = new Date()) {
         body: `${reminder.name} on ${reminder.platform} begins ${when}.`, url: "/contests",
         dedupeKey: `contest-reminder:${reminder.contestId}:${reminder.minutes}`, data: { contestId: reminder.contestId, startsAt: reminder.startsAt.toISOString(), url: reminder.url },
       }, now);
+      sent++;
     } catch (error) {
-      // Release the claim so the next tick retries instead of losing the reminder.
+      // Release only this claim, so the next tick retries it, and carry on with the others.
+      logger.warn("Contest reminder failed, will retry", { userId: reminder.userId, contestId: reminder.contestId, error });
       await prisma.contestReminder.updateMany({ where: { userId: reminder.userId, contestId: reminder.contestId, minutes: reminder.minutes }, data: { sentAt: null } });
-      throw error;
     }
   }
-  return due.length;
+  return sent;
 }

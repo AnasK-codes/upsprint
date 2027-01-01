@@ -19,13 +19,14 @@ export interface ContestStats {
   newRating: number | null;
 }
 
-/** Platform-independent snapshot fields, ready to store in PlatformSnapshot. */
+/** Platform-independent snapshot fields. A null value means "not reported": the last known one is kept. */
 export interface SnapshotStats {
   rating: number | null;
   rankTitle: string | null;
   problemsSolved: number | null;
   rawData: Prisma.InputJsonValue;
   maxRating?: number | null;
+  /** null means the platform shows no rank; undefined means it could not be read, so the last one stays. */
   globalRank?: number | null;
   easy?: number | null;
   medium?: number | null;

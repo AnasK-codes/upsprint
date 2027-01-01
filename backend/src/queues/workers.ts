@@ -1,6 +1,6 @@
 import { runContestSync } from "../contests/sync.js";
 import { runNotifyTick } from "../notifications/tick.js";
-import { enqueueDigests, processDigestJob } from "../digest/service.js";
+import { processDigestJob, runDigestFanout } from "../digest/service.js";
 import { publishAccountStatus } from "../leaderboard/events.js";
 import { UnrecoverableError, Worker, type Job } from "bullmq";
 import prisma from "../config/db.js";
@@ -105,10 +105,12 @@ export function createSyncWorker(platform: PlatformName): { worker: Worker; brea
         return result;
       } catch (error) {
         const permanent = isPermanentError(error);
-        if (job.data.accountId !== undefined && (permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1))) {
-          const [account] = await prisma.linkedAccount.updateManyAndReturn({
+        // A Codeforces batch carries many accounts; every other sync job carries one.
+        const ids: number[] = job.data.accountIds ?? (job.data.accountId === undefined ? [] : [job.data.accountId]);
+        if (ids.length && (permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1))) {
+          const failed = await prisma.linkedAccount.updateManyAndReturn({
             where: {
-              id: job.data.accountId,
+              id: { in: ids },
               archivedAt: null,
               OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lte: attemptStartedAt } }],
             },
@@ -118,7 +120,7 @@ export function createSyncWorker(platform: PlatformName): { worker: Worker; brea
             },
             select: { id: true, userId: true },
           });
-          if (account) await publishAccountStatus(account.userId, account.id, "FAILED");
+          for (const account of failed) await publishAccountStatus(account.userId, account.id, "FAILED");
         }
         if (permanent) {
           throw new UnrecoverableError(error instanceof Error ? error.message : String(error));
@@ -146,8 +148,15 @@ export async function reconcileBreakerPauses(): Promise<void> {
   for (const platform of PLATFORM_NAMES) {
     const queue = getQueue(syncQueueName(platform));
     if (await queue.isPaused()) {
-      const marker = await (await getConnectedRedis()).exists(breakerKey(platform));
-      if (!marker) {
+      const remainingMs = await (await getConnectedRedis()).pttl(breakerKey(platform));
+      if (remainingMs > 0) {
+        // The process that opened the breaker is gone, so its timer is too. Finish the cooldown here.
+        const resume = () => queue.resume().catch((error) => {
+          logger.error(`[${platform}] could not resume queue, retrying`, { error });
+          setTimeout(resume, 5_000).unref();
+        });
+        setTimeout(resume, remainingMs).unref();
+      } else {
         logger.warn(`[${platform}] queue was paused without an active breaker, resuming`);
         await queue.resume();
       }
@@ -178,11 +187,15 @@ export function startWorkers(): WorkerHandle {
       if (job.name === "maintain-stats-partitions") return runPartitionMaintenance();
       if (job.name === "contest-sync") return runContestSync();
       if (job.name === "notify-tick") return runNotifyTick();
-      if (job.name === "digest-fanout") return enqueueDigests();
+      if (job.name === "digest-fanout") return runDigestFanout();
       return runSchedulerTick();
     }), {
     connection: bullConnection(),
     concurrency: 1,
+    settings: {
+      backoffStrategy: (attemptsMade, type) =>
+        type === BACKOFF_TYPE ? computeBackoff(attemptsMade, cfg.backoffBaseMs, cfg.backoffMaxMs) : 0,
+    },
   });
   const digest = new Worker(DIGEST_QUEUE, (job) => observedJob(job, "none", () => processDigestJob(job.data)), {
     connection: bullConnection(),

@@ -1,3 +1,4 @@
+import { platformLabel } from "../utils/platformLabel.js";
 import { Response } from "express";
 import prisma from "../config/db.js";
 import { AuthRequest } from "../middleware/auth.middleware.js";
@@ -66,6 +67,11 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
     }
 
     const userId = req.userId!;
+    // Node knows a few old zone names PostgreSQL does not, and a stored one would break queries that group days.
+    if (timezone) {
+      const known = await prisma.$queryRaw<unknown[]>`SELECT 1 FROM pg_timezone_names WHERE lower(name) = lower(${timezone})`;
+      if (!known.length) return res.status(400).json({ message: "Use an IANA timezone such as Asia/Kolkata" });
+    }
     const { user, task } = await prisma.$transaction(async (tx) => {
       const previous = await tx.user.findUniqueOrThrow({
         where: { id: userId }, select: { name: true, batch: true, branch: true, avatarUrl: true, timezone: true },
@@ -278,7 +284,7 @@ export const getAccounts = async (req: AuthRequest, res: Response) => {
 export const getUserActivity = async (req: AuthRequest, res: Response) => {
   try {
     const accounts = await prisma.linkedAccount.findMany({
-      where: { userId: req.userId },
+      where: { userId: req.userId, archivedAt: null },
       select: { id: true, platform: true, username: true, createdAt: true }
     });
 
@@ -286,7 +292,7 @@ export const getUserActivity = async (req: AuthRequest, res: Response) => {
 
     // Fetch daily activities (problems solved)
     const dailyActivities = await prisma.dailyActivity.findMany({
-      where: { linkedAccountId: { in: accountIds } },
+      where: { linkedAccountId: { in: accountIds }, count: { gt: 0 } },
       orderBy: { date: 'desc' },
       take: 20
     });
@@ -297,8 +303,11 @@ export const getUserActivity = async (req: AuthRequest, res: Response) => {
       return {
         id: `daily-${activity.id}`,
         type: 'solve', // Icon type
-        title: `Solved ${activity.count} problems`,
-        description: `${account?.platform} (${account?.username})`,
+        // Codeforces days count solved problems. LeetCode and CodeChef only report submissions.
+        title: account?.platform === "codeforces"
+          ? `Solved ${activity.count} problem${activity.count === 1 ? "" : "s"}`
+          : `${activity.count} submission${activity.count === 1 ? "" : "s"}`,
+        description: `${platformLabel(account?.platform ?? "")} (${account?.username})`,
         date: activity.date.toISOString(), // Send ISO date, let frontend format
         timestamp: activity.date.getTime()
       };
@@ -308,7 +317,7 @@ export const getUserActivity = async (req: AuthRequest, res: Response) => {
     const connectionEvents = accounts.map(account => ({
       id: `conn-${account.id}`,
       type: 'connection',
-      title: `Connected ${account.platform}`,
+      title: `Connected ${platformLabel(account.platform)}`,
       description: `Synced as ${account.username}`,
       date: account.createdAt.toISOString(),
       timestamp: account.createdAt.getTime()

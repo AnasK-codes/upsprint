@@ -7,7 +7,9 @@ import { RANKED_PLATFORMS } from "../platforms/types.js";
 
 const batchYear = z.string().regex(/^\d{4}$/, "Invalid batch year");
 const branch = z.string().refine((b) => VALID_BRANCHES.includes(b), "Invalid branch");
-const positiveInt = z.coerce.number().int().positive();
+/** Ids are 32-bit in the database; anything larger would fail inside the query. */
+const MAX_ID = 2_147_483_647;
+const positiveInt = z.coerce.number().int().positive().max(MAX_ID);
 
 // ---- auth ----------------------------------------------------------------
 
@@ -28,7 +30,7 @@ export const registerBody = z.object({
 });
 
 export const loginBody = z.object({
-  email: z.string({ error: "Email and password required" }).min(1, "Email and password required").max(254),
+  email: z.string({ error: "Email and password required" }).trim().min(1, "Email and password required").max(254),
   password: z.string({ error: "Email and password required" }).min(1, "Email and password required").max(128),
 });
 
@@ -45,9 +47,6 @@ export const exchangeBody = z.object({
   code: z.string({ error: "Code is required" }).min(1, "Code is required").max(200),
 });
 
-export const oauthCallbackQuery = z.object({
-  state: z.string({ error: "Invalid state parameter" }).min(1).max(200),
-});
 
 // ---- users ---------------------------------------------------------------
 
@@ -56,7 +55,7 @@ export const updateProfileBody = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   batch: batchYear.nullish(),
   branch: branch.nullish(),
-  avatarUrl: z.url().max(2048).nullish(),
+  avatarUrl: z.url({ protocol: /^https$/, error: "Use an https:// image address" }).max(2048).nullish(),
 });
 
 export const onboardingBody = z.object({ step: z.number().int().min(1).max(4) });
@@ -99,6 +98,7 @@ export const topNParams = z.object({ n: z.coerce.number().int().min(1).transform
 export const createGroupBody = z.object({
   name: z
     .string({ error: "Group name is required" })
+    .trim()
     .min(1, "Group name is required")
     .min(3, "Name must be between 3 and 50 characters")
     .max(50, "Name must be between 3 and 50 characters"),
@@ -120,7 +120,7 @@ export const GROUP_METRICS = [
 
 // ---- pagination / filters (query) ----------------------------------------
 
-const page = z.coerce.number().int().min(1).default(1);
+const page = z.coerce.number().int().min(1).max(1_000_000).default(1);
 const limit = z.coerce.number().int().min(1).transform((n) => Math.min(100, n)).default(50);
 
 export const paginationQuery = z.object({ page, limit });
@@ -178,12 +178,12 @@ export const contestsQuery = z.object({
 });
 export const notificationsQuery = z.object({
   unread: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
-  cursor: z.coerce.number().int().min(1).optional(),
+  cursor: positiveInt.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 export const markReadBody = z.union([
   z.object({ all: z.literal(true) }),
-  z.object({ ids: z.array(z.number().int().positive()).min(1).max(100) }),
+  z.object({ ids: z.array(z.number().int().positive().max(MAX_ID)).min(1).max(100) }),
 ]);
 const minuteOfDay = z.number().int().min(0).max(1439);
 export const preferencesBody = z.object({

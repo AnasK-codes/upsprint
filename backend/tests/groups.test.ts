@@ -60,6 +60,23 @@ describe("invite codes", () => {
   });
 });
 
+describe("group input", () => {
+  const send = (cookie: string, path: string, body: object) => request(app).post(path).set("Cookie", cookie).set("Origin", ORIGIN).send(body);
+
+  it("accepts an invite code typed in lower case", async () => {
+    const { cookie } = await createUserWithCookie();
+    await prisma.group.create({ data: { name: "Team", code: "ABC234" } });
+    expect((await send(cookie, "/groups/join", { code: "abc234" })).status).toBe(200);
+    expect((await send(cookie, "/groups/join", { code: "abc235" })).status).toBe(404);
+  });
+
+  it("does not accept a name made of spaces", async () => {
+    const { cookie } = await createUserWithCookie();
+    expect((await send(cookie, "/groups", { name: "     " })).status).toBe(400);
+    expect((await send(cookie, "/groups", { name: "  Team A " })).body.name).toBe("Team A");
+  });
+});
+
 describe("leaving a group", () => {
   const leave = (cookie: string, groupId: number) =>
     request(app).post(`/groups/${groupId}/leave`).set("Cookie", cookie).set("Origin", ORIGIN);
@@ -74,6 +91,12 @@ describe("leaving a group", () => {
     await prisma.groupMember.create({ data: { userId: newer.userId, groupId: group.id, joinedAt: new Date("2026-03-01") } });
     return { admin, older, newer, group };
   }
+
+  it("answers 404 when the person is not a member", async () => {
+    const { group } = await setup();
+    const outsider = await createUserWithCookie("outsider@x.test");
+    expect((await leave(outsider.cookie, group.id)).status).toBe(404);
+  });
 
   it("promotes the oldest member when the last admin leaves", async () => {
     const { admin, older, newer, group } = await setup();

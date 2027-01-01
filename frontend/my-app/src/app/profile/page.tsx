@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useState, useCallback, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, Zap } from "lucide-react";
@@ -44,9 +44,8 @@ export default function ProfilePage() {
   const platformHeading = useRef<HTMLHeadingElement>(null);
   const editorTrigger = useRef<HTMLElement | null>(null);
 
-  const fetchProfile = useCallback(async (showSpinner = true) => {
+  const fetchProfile = useCallback(async () => {
     const request = ++requestVersion.current;
-    if (showSpinner) setLoading(true);
     try {
       const profile = await api.getProfile();
       if (request !== requestVersion.current) return;
@@ -72,20 +71,29 @@ export default function ProfilePage() {
 
   const invalidateProfileRequest = useCallback(() => { requestVersion.current++; }, []);
   useEffect(() => {
+    // State is only set once the request has answered, never during the effect itself.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchProfile();
     return invalidateProfileRequest;
   }, [fetchProfile, invalidateProfileRequest]);
 
   const profileId = user?.id;
+  const hasPendingSync = useEffectEvent(() => !!user?.accounts.some(({ syncStatus }) => syncStatus === "PENDING_SYNC"));
   useEffect(() => {
     if (!profileId) return;
     let refresh: ReturnType<typeof setTimeout> | undefined;
+    let opened = false;
     function onUpdate() {
       clearTimeout(refresh);
-      refresh = setTimeout(() => void fetchProfile(false), 150);
+      refresh = setTimeout(() => void fetchProfile(), 150);
+    }
+    function onReady() {
+      // The profile was fetched a moment ago. Later "ready" events follow a reconnect, when updates may have been missed.
+      if (opened || hasPendingSync()) onUpdate();
+      opened = true;
     }
     const stop = openLeaderboardStream(new URLSearchParams({ accounts: "1" }),
-      { ready: onUpdate, account: onUpdate, "account-refresh": onUpdate, reset: onUpdate });
+      { ready: onReady, account: onUpdate, "account-refresh": onUpdate, reset: onUpdate });
     return () => {
       clearTimeout(refresh);
       stop();
@@ -106,7 +114,7 @@ export default function ProfilePage() {
       requestVersion.current++;
       setUser(updated);
       if (visibility === "GROUPS_ONLY") setStats(undefined);
-      else void fetchProfile(false);
+      else void fetchProfile();
     } catch (err) {
       setVisibilityError(err instanceof Error ? err.message : "Couldn’t update visibility. Try again.");
     } finally {
@@ -140,7 +148,7 @@ export default function ProfilePage() {
         ...current, accounts: [...current.accounts.filter(({ id }) => id !== previousId && id !== account.id), account],
       });
       setEditor(undefined);
-      if (previousId) void fetchProfile(false);
+      if (previousId) void fetchProfile();
     } catch (err) {
       setConnectError(err instanceof Error ? err.message : "Couldn’t save this handle. Try again.");
     } finally {
@@ -152,7 +160,7 @@ export default function ProfilePage() {
     await api.disconnectAccount(accountId);
     requestVersion.current++;
     setUser((current) => current && { ...current, accounts: current.accounts.filter(({ id }) => id !== accountId) });
-    void fetchProfile(false);
+    void fetchProfile();
   }
 
   function verified(account: LinkedAccount) {
@@ -160,7 +168,7 @@ export default function ProfilePage() {
     setUser((current) => current && {
       ...current, accounts: current.accounts.map((linked) => linked.id === account.id ? account : linked),
     });
-    void fetchProfile(false);
+    void fetchProfile();
   }
 
   if (loading) return (
@@ -168,7 +176,7 @@ export default function ProfilePage() {
   );
   if (!user) return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      {error && <div role="alert" className="flex flex-wrap items-center gap-3 solar-panel p-4 text-sm text-danger">{error} <Button variant="outline" onClick={() => void fetchProfile()}>Retry</Button></div>}
+      {error && <div role="alert" className="flex flex-wrap items-center gap-3 solar-panel p-4 text-sm text-danger">{error} <Button variant="outline" onClick={() => { setLoading(true); void fetchProfile(); }}>Retry</Button></div>}
     </div>
   );
 
@@ -176,7 +184,7 @@ export default function ProfilePage() {
     <div className="px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto grid max-w-6xl gap-5">
         <ProfileCard user={user} stats={stats} onUpdate={updateProfile} />
-        {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error} <Button variant="ghost" size="sm" onClick={() => void fetchProfile(false)}>Retry</Button></p>}
+        {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error} <Button variant="ghost" size="sm" onClick={() => void fetchProfile()}>Retry</Button></p>}
         {needsOnboarding(user) && (
           <section aria-labelledby="resume-setup" className="flex flex-wrap items-center justify-between gap-3 solar-panel p-4">
             <div><h2 id="resume-setup" className="font-semibold text-ink">Finish setting up your profile</h2><p className="mt-1 text-sm text-muted">Pick up where you left off.</p></div>
@@ -213,7 +221,7 @@ export default function ProfilePage() {
             description="Updates appear as your coding platforms sync."
             header={activityError ? (
               <p role="alert" className="text-sm text-danger">
-                Couldn’t load your activity. <Button variant="outline" size="sm" onClick={() => void fetchProfile(false)}>Retry</Button>
+                Couldn’t load your activity. <Button variant="outline" size="sm" onClick={() => void fetchProfile()}>Retry</Button>
               </p>
             ) : <ActivityTimeline bare activities={activities ?? []} />} />
 

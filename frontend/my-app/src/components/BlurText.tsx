@@ -296,13 +296,9 @@ const BlurText = ({
 
   useEffect(() => {
     if (phase !== 'from') return undefined;
-    if (trigger === 'load') {
-      setPhase('in');
-      return undefined;
-    }
-    if (trigger === 'hover' || trigger === 'click') {
-      setPhase('rest');
-      return undefined;
+    if (trigger !== 'view') {
+      const frame = requestAnimationFrame(() => setPhase(trigger === 'load' ? 'in' : 'rest'));
+      return () => cancelAnimationFrame(frame);
     }
     const element = ref.current;
     if (!element) return undefined;

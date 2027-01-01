@@ -19,7 +19,7 @@ async function currentVersion(userId: number): Promise<number | null> {
   return user.sessionVersion;
 }
 
-/** The signed-in user behind a session token, or null if it is invalid, expired or revoked. */
+/** The signed-in user behind a session token, or null if it is invalid, expired or revoked. Throws if that cannot be checked. */
 export async function readSession(token: string): Promise<{ userId: number; expires: number } | null> {
   let claims: string | jwt.JwtPayload;
   try {
@@ -33,7 +33,7 @@ export async function readSession(token: string): Promise<{ userId: number; expi
     if (await currentVersion(claims.userId) !== (claims.v ?? 0)) return null;
   } catch (error) {
     logger.error("Session lookup failed", { error });
-    return null;
+    throw error;
   }
   return { userId: claims.userId, expires: (claims.exp ?? 0) * 1000 };
 }

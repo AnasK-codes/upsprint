@@ -83,13 +83,13 @@ router.post("/join", authenticate, validate({ body: joinGroupBody }), async (req
     const member = await joinGroup(userId, code);
     res.json(member.group);
   } catch (err: any) {
-    logger.error("POST /groups/join error:", { error: err });
     if (err.message === "Group not found") {
       return res.status(404).json({ message: "Invalid invite code" });
     }
     if (err.message === "Already a member") {
       return res.status(400).json({ message: "You are already a member of this group" });
     }
+    logger.error("POST /groups/join error:", { error: err });
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -103,7 +103,7 @@ router.post("/:groupId/leave", authenticate, validate({ params: groupIdParams })
     const userId = req.userId;
     const groupId = Number(req.params.groupId);
 
-    await leaveGroup(userId, groupId);
+    if (!await leaveGroup(userId, groupId)) return res.status(404).json({ message: "You are not a member of this group" });
     res.json({ message: "Left group successfully" });
   } catch (err) {
     logger.error("POST /groups/:groupId/leave error:", { error: err });

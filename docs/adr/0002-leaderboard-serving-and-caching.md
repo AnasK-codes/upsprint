@@ -85,10 +85,10 @@ A previously served public response may live through the HTTP or Next.js cache l
 - Redis stores hydrated pages for 12–15 seconds. Keys include the backend version and
   revision. A short lock coalesces misses across replicas. The cache has no in-process
   page store.
-- Public GETs use ETags and five seconds of shared freshness plus a five-second
-  stale-while-revalidate window. User ranks, group pages and SSE use private, no-store
+- Public GETs use ETags and must be revalidated on every use (`max-age=0, must-revalidate`), so
+  someone who switches to groups only is not served from an HTTP cache. User ranks, group pages and SSE use private, no-store
   responses.
-- The landing page's server-rendered top five revalidates every 30 seconds. The leaderboard
+- The landing page's server-rendered top five revalidates every two minutes. The leaderboard
   uses TanStack Query with a 10-second stale time and keeps the prior page in the same view
   while fetching the next.
 - Each API replica subscribes to Redis Pub/Sub once and fans out to its own connections.

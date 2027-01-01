@@ -3,6 +3,7 @@ import { invalidateLeaderboard } from "../leaderboard/cache.js";
 import { reconcileRedisLeaderboard } from "../leaderboard/projection.js";
 import logger from "../utils/logger.js";
 import { recordJobRun } from "./jobRun.js";
+import { expireStreaks } from "./activityProjection.js";
 import { leaderboardRebuild } from "../utils/metrics.js";
 import { currentStatsJoin } from "../services/platformStatsRead.js";
 import { eligibleAccount } from "../leaderboard/eligibility.js";
@@ -14,6 +15,7 @@ export async function rebuildLeaderboard() {
     const start = Date.now();
     leaderboardRebuild.runs.inc();
     try {
+      await expireStreaks();
       const { totalUsers, snapshots } = await prisma.$transaction(async (tx) => {
         await lockLeaderboard(tx);
         const [counts] = await tx.$queryRaw<{ totalUsers: number; snapshots: number }[]>`

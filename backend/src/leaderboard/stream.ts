@@ -79,7 +79,12 @@ export async function leaderboardStream(req: Request, res: Response) {
   const groupId = group ? Number(group[1]) : 0;
   const accounts = req.query.accounts === "1";
   const token: string = req.cookies?.token ?? "";
-  const auth = accounts || groupId ? await readSession(token) : null;
+  let auth: Awaited<ReturnType<typeof readSession>> = null;
+  try {
+    if (accounts || groupId) auth = await readSession(token);
+  } catch {
+    return res.status(503).json({ message: "Live updates unavailable" });
+  }
   const lastId = req.get("Last-Event-ID");
   if ((lastId && !idPattern.test(lastId)) || groupId > 2147483647 ||
       (!accounts && !groupId && !["global", "platform", "streak"].includes(requested))) {

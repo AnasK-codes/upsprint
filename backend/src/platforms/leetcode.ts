@@ -20,7 +20,7 @@ export const leetcodeAdapter: PlatformAdapter<Profile> = {
     const topics = data.raw?.matchedUser?.tagProblemCounts;
     return {
       easy: data.easySolved, medium: data.mediumSolved, hard: data.hardSolved,
-      globalRank: data.globalRanking,
+      globalRank: data.globalRanking ?? undefined,
       contests: Array.isArray(history) ? leetcodeContests(history) : undefined,
       tags: topics && typeof topics === "object" ? leetcodeTags(topics) : undefined,
       rating: data.rating ?? null,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -81,28 +81,36 @@ function SettingsForm({ initial }: { initial: NotificationPreferences }) {
   );
 }
 
+function InboxLink({ url, children }: { url: string | null; children: ReactNode }) {
+  const className = "block min-w-0 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-accent";
+  return url ? <Link href={url} className={className}>{children}</Link> : <div className={className}>{children}</div>;
+}
+
 function Inbox() {
   const client = useQueryClient();
   const [extra, setExtra] = useState<Awaited<ReturnType<typeof api.getNotifications>>["notifications"]>([]);
   const [cursor, setCursor] = useState<number | null | undefined>(undefined);
   const first = useQuery({ queryKey: ["notifications"], queryFn: ({ signal }) => api.getNotifications({}, signal) });
-  const items = [...(first.data?.notifications ?? []), ...extra];
+  // New arrivals push older items down a page, so the same one can come back with "Load more".
+  const items = [...new Map([...(first.data?.notifications ?? []), ...extra].map((item) => [item.id, item])).values()];
   const next = cursor === undefined ? first.data?.nextCursor ?? null : cursor;
   const readAll = useMutation({ mutationFn: () => api.markNotificationsRead({ all: true }), onSuccess: () => { setExtra([]); setCursor(undefined); void client.invalidateQueries({ queryKey: ["notifications"] }); } });
+  const more = useMutation({ mutationFn: (after: number) => api.getNotifications({ cursor: after }), onSuccess: (page) => { setExtra((cur) => [...cur, ...page.notifications]); setCursor(page.nextCursor); } });
   return (
     <section aria-labelledby="inbox" className="solar-panel grid gap-3 p-5">
       <div className="flex items-center justify-between gap-3"><h2 id="inbox" className="text-xl font-bold text-ink">Inbox</h2>
-        {(first.data?.unread ?? 0) > 0 && <Button variant="outline" size="sm" onClick={() => readAll.mutate()}>Mark all read</Button>}</div>
-      {first.isPending ? <RowsSkeleton label="Loading notifications" /> : items.length === 0 ? <p className="text-sm text-muted">Nothing here yet.</p> : (
+        {(first.data?.unread ?? 0) > 0 && <Button variant="outline" size="sm" disabled={readAll.isPending} onClick={() => readAll.mutate()}>Mark all read</Button>}</div>
+      {first.isPending ? <RowsSkeleton label="Loading notifications" /> : first.isError && !first.data ? <p role="alert" className="text-sm text-danger">Couldn’t load your notifications. <button className="underline" onClick={() => void first.refetch()}>Try again</button></p> : items.length === 0 ? <p className="text-sm text-muted">Nothing here yet.</p> : (
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">{items.map((item) => (
           <li key={item.id} className="min-w-0 rounded-2xl solar-inset p-3">
-            <Link href={item.url ?? "#"} className="block min-w-0 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-accent">
+            <InboxLink url={item.url}>
               <p className="flex items-center gap-2 text-sm font-semibold text-ink">{!item.readAt && <span aria-label="Unread" className="size-2 shrink-0 rounded-full bg-solar-heat" />}{item.title}</p>
               <p className="text-xs text-muted">{item.body}</p>
               <p className="mt-0.5 text-xs text-muted">{new Date(item.createdAt).toLocaleString()}</p>
-            </Link>
+            </InboxLink>
           </li>))}</ul>)}
-      {next && <Button variant="outline" size="sm" className="justify-self-start" onClick={() => void api.getNotifications({ cursor: next }).then((page) => { setExtra((cur) => [...cur, ...page.notifications]); setCursor(page.nextCursor); })}>Load more</Button>}
+      {(more.isError || readAll.isError) && <p role="alert" className="text-sm text-danger">That didn’t work. Try again.</p>}
+      {next && <Button variant="outline" size="sm" className="justify-self-start" disabled={more.isPending} onClick={() => more.mutate(next)}>{more.isPending ? "Loading…" : "Load more"}</Button>}
     </section>
   );
 }

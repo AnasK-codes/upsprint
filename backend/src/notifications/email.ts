@@ -19,9 +19,14 @@ ${link ? `<p><a href="${escapeHtml(link)}" style="background:#2b1710;color:#fff;
   return { subject: input.title, html, text };
 }
 
-/** Sends through Resend's HTTP API. Throws on failure so the caller keeps the row pending. */
-export async function sendEmail(to: string, message: { subject: string; html: string; text: string }) {
+/**
+ * Sends through Resend's HTTP API. Throws on failure so the caller keeps the row pending. The idempotency key
+ * makes a retry after a lost answer, or a second worker, harmless: Resend sends each key once within a day.
+ */
+export async function sendEmail(to: string, message: { subject: string; html: string; text: string }, idempotencyKey?: string) {
   await axios.post("https://api.resend.com/emails",
     { from: process.env.EMAIL_FROM, to: [to], subject: message.subject, html: message.html, text: message.text },
-    { timeout: HTTP_TIMEOUT_MS, headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` } });
+    { timeout: HTTP_TIMEOUT_MS, headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`, ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+    } });
 }

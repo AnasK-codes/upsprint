@@ -4,7 +4,7 @@ import { Response, NextFunction } from "express";
 import { AuthRequest } from "./auth.middleware.js";
 import prisma from "../config/db.js";
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "").split(",");
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
 
 export const requireAdmin = async (
   req: AuthRequest,
@@ -18,10 +18,11 @@ export const requireAdmin = async (
 
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
-      select: { email: true },
+      select: { email: true, googleId: true },
     });
 
-    if (!user || !ADMIN_EMAILS.includes(user.email)) {
+    // Sign-up does not verify addresses, so a matching email alone proves nothing. Google does verify them.
+    if (!user?.googleId || !ADMIN_EMAILS.includes(user.email.toLowerCase())) {
       logger.warn("Unauthorized admin access attempt", { userId: req.userId });
       return res.status(403).json({ message: "Forbidden: Admin access required" });
     }

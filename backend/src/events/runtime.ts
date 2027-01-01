@@ -1,6 +1,6 @@
 import logger from "../utils/logger.js";
 import { allConsumers } from "./consumers.js";
-import { ensureTopics, KafkaTransport, kafkaConfigured } from "./kafka.js";
+import { KafkaTransport, kafkaConfigured } from "./kafka.js";
 import { backboneEnabled } from "./outbox.js";
 import { pruneOutbox, sampleOutbox, startRelay } from "./relay.js";
 import { InlineTransport, type EventTransport } from "./transport.js";
@@ -14,7 +14,6 @@ import "./registry.js";
 export async function startEventBackbone() {
   if (!backboneEnabled()) return async () => undefined;
   const kafka = kafkaConfigured();
-  if (kafka) await ensureTopics();
   const transport: EventTransport = kafka ? new KafkaTransport() : new InlineTransport(allConsumers);
   logger.info("Event backbone started", { transport: kafka ? "kafka" : "inline" });
   const stopRelay = startRelay(transport);

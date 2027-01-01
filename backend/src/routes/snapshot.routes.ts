@@ -6,6 +6,7 @@ import { fetchCodeforcesUser } from "../services/codeforces.service.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { snapshotLimiter } from "../middleware/rateLimit.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
+import logger from "../utils/logger.js";
 import { accountIdParams } from "../validation/schemas.js";
 
 const router = Router();
@@ -33,7 +34,18 @@ router.post("/codeforces/:accountId", authenticate, snapshotLimiter, validate({ 
     return res.status(400).json({ message: "Unsupported platform" });
   }
 
-  const data = await fetchCodeforcesUser(account.username);
+  // Like every other sync: nothing is imported for a handle nobody has proved is theirs.
+  if (!account.verifiedAt) {
+    return res.status(403).json({ message: "Verify this handle first" });
+  }
+
+  let data;
+  try {
+    data = await fetchCodeforcesUser(account.username);
+  } catch (error) {
+    logger.warn("Manual Codeforces snapshot failed", { accountId: account.id, error });
+    return res.status(502).json({ message: "Codeforces could not be reached. Try again later." });
+  }
 
   const snapshot = await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<Array<{ id: number }>>`

@@ -1,19 +1,19 @@
 import logger from "../utils/logger.js";
 import { Request, Response } from "express";
 import bcrypt from "bcrypt";
+import { Prisma } from "@prisma/client";
 import prisma from "../config/db.js";
 import jwt from "jsonwebtoken";
 import { COOKIE_OPTIONS } from "../utils/constants.js";
 import { consumeOAuthCode } from "../services/oauthCode.service.js";
+import { findUserByEmail } from "../services/userEmail.js";
 
 export const register = async (req: Request, res: Response) => {
   try {
     const { email, password, name, batch, branch } = req.body;
 
     // Body is validated by validate(registerBody) in auth.routes.ts.
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
+    const existingUser = await findUserByEmail(email);
     if (existingUser) {
       return res.status(409).json({ message: "User already exists" });
     }
@@ -21,7 +21,7 @@ export const register = async (req: Request, res: Response) => {
 
     const user = await prisma.user.create({
       data: {
-        email,
+        email: email.toLowerCase(),
         password: hashedPassword,
         name,
         batch,
@@ -38,6 +38,10 @@ export const register = async (req: Request, res: Response) => {
       user: { id: user.id, email: user.email, name: user.name },
     });
   } catch (error) {
+    // Two sign-ups for one address can both pass the check above; the database keeps only the first.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return res.status(409).json({ message: "User already exists" });
+    }
     logger.error("Authentication request failed", { error });
     res.status(500).json({ message: "Internal Server Error" });
   }
@@ -53,9 +57,7 @@ export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-    });
+    const user = await findUserByEmail(email);
 
     if (!user) {
       return res.status(401).json({ message: "Invalid credentials" });

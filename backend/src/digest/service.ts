@@ -8,6 +8,7 @@ import { getPreferences, inQuietHours } from "../notifications/preferences.js";
 import { notify } from "../notifications/service.js";
 import logger from "../utils/logger.js";
 import { registry } from "../utils/metrics.js";
+import { recordJobRun } from "../jobs/jobRun.js";
 import { buildDigest } from "./build.js";
 import { digestSummary, renderDigest } from "./render.js";
 
@@ -65,7 +66,7 @@ export async function processDigestJob({ userId, weekStart }: DigestJob, now = n
     let emailedAt: Date | null = null;
     if (emailConfigured()) {
       const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
-      await sendEmail(user.email, renderDigest(data));
+      await sendEmail(user.email, renderDigest(data), `digest-${userId}-${weekStart}`);
       emailedAt = now;
     }
     await finish(userId, weekStart, { status: "SENT", payload: data as unknown as Prisma.InputJsonValue, emailedAt, reason: emailedAt ? null : "email not configured; in-app only" });
@@ -77,6 +78,9 @@ export async function processDigestJob({ userId, weekStart }: DigestJob, now = n
     throw error;
   }
 }
+
+/** Recorded, so a worker that was down on Monday can tell whether this week was missed. */
+export const runDigestFanout = () => recordJobRun("digest-fanout", () => enqueueDigests(), (r) => `${r.users} digests enqueued for ${r.weekStart}`);
 
 /**
  * Monday job: one queue job per opted-in user. The job id embeds the week, so a second

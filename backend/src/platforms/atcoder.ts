@@ -12,7 +12,7 @@ export const atcoderAdapter: PlatformAdapter<AtCoderProfile> = {
       rating: profile.rating,
       maxRating: profile.maxRating,
       rankTitle: profile.title,
-      globalRank: profile.globalRank,
+      globalRank: profile.globalRank ?? undefined,
       // AtCoder shows no solved count, difficulty split, topics or submission calendar on the profile page.
       problemsSolved: null,
       rawData,

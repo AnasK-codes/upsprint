@@ -1,12 +1,15 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Redis } from "ioredis";
 import request from "supertest";
-import { app, createUserWithCookie, prisma, resetDb } from "../helpers.js";
+import { app, createAdminWithCookie, createUserWithCookie, prisma, resetDb } from "../helpers.js";
 import { getQueue, getQueueCounts, type QueueCounts } from "../../src/queues/index.js";
+import { syncQueueName } from "../../src/queues/config.js";
 import { enqueueAllSyncs, registerSchedules, runSchedulerTick } from "../../src/queues/scheduler.js";
+import { catchUpMissedRuns, restoreSchedules } from "../../src/queues/catchUp.js";
 import { createSyncWorker, reconcileBreakerPauses, startWorkers } from "../../src/queues/workers.js";
 import { closeRedis } from "../../src/config/redis.js";
 import {
-  resetQueues, seedAccounts, startMock, useQueueEnv, waitFor, type MockServer,
+  flushRedis, redisUrl, resetQueues, seedAccounts, startMock, useQueueEnv, waitFor, type MockServer,
 } from "./helpers.js";
 
 // Integration tests: real Postgres + Redis (testcontainers) and the benchmark mock
@@ -94,6 +97,16 @@ describe("scheduler", () => {
     expect(total(counts["sync-leetcode"])).toBe(0);
     expect(await prisma.jobRun.count({ where: { jobName: "snapshot" } })).toBe(0);
     expect(await prisma.platformSnapshot.count()).toBe(0);
+  });
+
+  it("puts schedules back after Redis lost its data", async () => {
+    await registerSchedules();
+    expect(await restoreSchedules()).toBe(false);
+    await flushRedis();
+    expect(await restoreSchedules()).toBe(true);
+    expect(await getQueue("scheduler").getJobSchedulers()).toHaveLength(5);
+    expect(await getQueue("leaderboard").getJobSchedulers()).toHaveLength(1);
+    expect(await restoreSchedules()).toBe(false);
   });
 
   it("also avoids a startup sync for intervals that do not divide the day", async () => {
@@ -240,6 +253,53 @@ describe("circuit breaker", () => {
   });
 });
 
+describe("recovery", () => {
+  it("queues the scheduled jobs that fell due while no worker was running, once", async () => {
+    const wednesday = Date.parse("2027-01-06T07:00:00Z");
+    const ran = (jobName: string, startedAt: string, status = "success") => prisma.jobRun.create({ data: { jobName, status, startedAt: new Date(startedAt) } });
+    await ran("snapshot", "2027-01-05T18:00:00Z"); // the 00:00 and 06:00 ticks were missed
+    await ran("contest-sync", "2027-01-06T06:05:00Z"); // up to date
+    await ran("stats-partitions", "2027-01-06T02:15:00Z", "failed"); // tried, but not done
+    await ran("leaderboard", "2027-01-04T01:00:00Z");
+    expect(await catchUpMissedRuns(wednesday)).toEqual(["tick", "maintain-stats-partitions", "rebuild"]);
+    await catchUpMissedRuns(wednesday);
+    expect(total((await getQueueCounts()).scheduler)).toBe(2);
+    expect(total((await getQueueCounts()).leaderboard)).toBe(1);
+  });
+
+  it("sends a missed weekly digest up to two days late, not later", async () => {
+    for (const jobName of ["snapshot", "contest-sync", "stats-partitions", "leaderboard"]) {
+      await prisma.jobRun.create({ data: { jobName, status: "success", startedAt: new Date("2027-02-01T00:00:00Z") } });
+    }
+    expect(await catchUpMissedRuns(Date.parse("2027-01-04T03:00:00Z"))).toEqual([]);
+    expect(await catchUpMissedRuns(Date.parse("2027-01-05T09:00:00Z"))).toEqual(["digest-fanout"]);
+    expect(await catchUpMissedRuns(Date.parse("2027-01-07T09:00:00Z"))).toEqual([]);
+  });
+
+  it("resumes a queue whose breaker cooldown was still running at restart", async () => {
+    const queue = getQueue(syncQueueName("leetcode"));
+    await queue.pause();
+    const redis = new Redis(redisUrl());
+    await redis.set("upsprint:breaker:open:leetcode", "1", "PX", 300);
+    await redis.quit();
+    await reconcileBreakerPauses();
+    expect(await queue.isPaused()).toBe(true);
+    await waitFor(async () => !await queue.isPaused(), 5_000, "queue to resume");
+  });
+
+  it("marks every account of a Codeforces batch as failed once retries run out", async () => {
+    const accounts = await seedAccounts("codeforces", 2);
+    await mock.control({ failNext: 50, failStatus: 503 });
+    await enqueueAllSyncs();
+    const handle = startWorkers();
+    try {
+      await waitFor(async () => await prisma.linkedAccount.count({ where: { id: { in: accounts.map((a) => a.id) }, syncStatus: "FAILED" } }) === 2);
+    } finally {
+      await handle.close();
+    }
+  });
+});
+
 describe("rate limiting per platform", () => {
   it("spaces jobs according to the platform limiter", async () => {
     useQueueEnv(mock.url, {
@@ -264,7 +324,7 @@ describe("admin visibility", () => {
   });
 
   it("GET /admin/jobs/summary includes per-queue counts, including failed (DLQ)", async () => {
-    const { cookie } = await createUserWithCookie("admin@example.test");
+    const { cookie } = await createAdminWithCookie();
     const [acc] = await seedAccounts("leetcode", 1, "nouser_adm");
     track(createSyncWorker("leetcode").worker);
     await getQueue("sync-leetcode").add("sync", { accountId: acc.id, window: 1 });
@@ -286,7 +346,7 @@ describe("admin visibility", () => {
     const user = await createUserWithCookie("someone@example.test");
     expect((await request(app).get("/admin/queues").set("Cookie", user.cookie)).status).toBe(403);
 
-    const admin = await createUserWithCookie("admin@example.test");
+    const admin = await createAdminWithCookie();
     const res = await request(app).get("/admin/queues").set("Cookie", admin.cookie);
     expect(res.status).toBe(200);
     expect(res.text).toContain("<html");

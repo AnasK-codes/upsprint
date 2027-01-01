@@ -6,6 +6,7 @@ import { Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, type PublicCoder } from "@/services/api";
 import { BOARD_FILTER_OPTIONS, leaderboardHref, readBoardTab, type BoardFilter } from "@/utils/leaderboardFilters";
+import { platformName } from "@/utils/platforms";
 import { Button } from "./ui/button";
 import { DialogClose } from "./ui/dialog";
 
@@ -95,7 +96,7 @@ export function CommandResults({ signedIn, close }: { signedIn: boolean; close: 
             {activeResult?.rows.map(({ id, name, handle, platform }) => (
               <Command.Item key={id} value={`coder-${id}`} onSelect={() => go(`/user/${id}`)} className={itemClass}>
                 <span className="truncate">{name || (handle ? `@${handle}` : "Anonymous")}</span>
-                {handle && name && <span className="truncate text-right text-xs text-muted">@{handle} · {platform}</span>}
+                {handle && name && <span className="truncate text-right text-xs text-muted">@{handle}{platform && ` · ${platformName(platform)}`}</span>}
               </Command.Item>
             ))}
           </Command.Group>

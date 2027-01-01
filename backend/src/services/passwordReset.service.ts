@@ -6,6 +6,7 @@ import { brandedHtml } from "../notifications/layout.js";
 import logger from "../utils/logger.js";
 import { primaryFrontendUrl } from "../utils/origins.js";
 import { forgetSessionVersion } from "./session.service.js";
+import { findUserByEmail } from "./userEmail.js";
 
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 
@@ -30,7 +31,7 @@ export async function sendResetLink(email: string): Promise<void> {
     logger.warn("Password reset requested, but email is not configured");
     return;
   }
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true } });
+  const user = await findUserByEmail(email);
   if (!user) return;
 
   const token = crypto.randomBytes(32).toString("base64url");

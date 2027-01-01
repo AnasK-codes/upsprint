@@ -1,5 +1,7 @@
 import { eligibleAccount } from "../leaderboard/eligibility.js";
 import { Prisma } from "@prisma/client";
+import prisma from "../config/db.js";
+import { invalidateProgress } from "../services/progressCache.js";
 import { summarizeActivity } from "../utils/activityDays.js";
 import type { SnapshotStats } from "../platforms/types.js";
 import type { fetchCodeforcesActivity } from "../services/codeforcesActivity.js";
@@ -43,12 +45,42 @@ async function storedDays(tx: Prisma.TransactionClient, linkedAccountId: number)
     .map((row) => row.date);
 }
 
-export async function refreshAccountActivity(tx: Prisma.TransactionClient, accountId: number, timezone: string) {
+export async function refreshAccountActivity(tx: Prisma.TransactionClient, accountId: number, timezone: string, now = new Date()) {
   const days = await storedDays(tx, accountId);
   await tx.linkedAccount.update({
     where: { id: accountId },
-    data: summarizeActivity(days, timezone),
+    data: summarizeActivity(days, timezone, now),
   });
+}
+
+/**
+ * Streaks are stored numbers, updated when an account syncs. If a platform is down for days nothing would
+ * end them, so the nightly job recomputes those whose last active day is too old to count.
+ */
+export async function expireStreaks(now = new Date()) {
+  const cutoff = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1));
+  let cursor = 0, refreshed = 0;
+  for (;;) {
+    const users = await prisma.user.findMany({
+      where: { id: { gt: cursor }, OR: [
+        { combinedStreak: { gt: 0 }, combinedLastActivityDate: { lt: cutoff } },
+        { accounts: { some: { archivedAt: null, currentStreak: { gt: 0 }, lastActivityDate: { lt: cutoff } } } },
+      ] },
+      select: { id: true, timezone: true }, orderBy: { id: "asc" }, take: 200,
+    });
+    if (!users.length) return refreshed;
+    cursor = users[users.length - 1].id;
+    for (const user of users) {
+      await prisma.$transaction(async (tx) => {
+        const accounts = await tx.$queryRaw<Array<{ id: number }>>`
+          SELECT id FROM "LinkedAccount" WHERE "userId" = ${user.id} AND "archivedAt" IS NULL ORDER BY id FOR UPDATE`;
+        for (const { id } of accounts) await refreshAccountActivity(tx, id, user.timezone, now);
+        await refreshUserActivity(tx, user.id, now);
+      });
+      await invalidateProgress(user.id);
+      refreshed++;
+    }
+  }
 }
 
 export async function writeAccountActivity(
@@ -127,14 +159,15 @@ export async function writeAccountActivity(
     }
   }
 
-  const activitySupported = Boolean(stats.calendar || submissionSync);
+  // Only ever switched on: one page without the heatmap does not mean the platform stopped having one.
+  const reported = Boolean(stats.calendar || submissionSync);
   const days = await storedDays(tx, linkedAccountId);
   const summary = summarizeActivity(days, user.timezone);
   const before = await tx.linkedAccount.updateMany({
     where: {
       id: linkedAccountId,
       OR: [
-        { activitySupported: { not: activitySupported } },
+        ...(reported ? [{ activitySupported: false }] : []),
         { currentStreak: { not: summary.currentStreak } },
         { totalActiveDays: { not: summary.totalActiveDays } },
         ...(summary.lastActivityDate
@@ -142,7 +175,7 @@ export async function writeAccountActivity(
           : [{ lastActivityDate: { not: null } }]),
       ],
     },
-    data: { activitySupported, ...summary },
+    data: { ...(reported ? { activitySupported: true } : {}), ...summary },
   });
   return changed || before.count > 0;
 }

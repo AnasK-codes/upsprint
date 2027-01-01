@@ -45,7 +45,7 @@ export async function createGroup(userId: number, name: string, description?: st
 export async function joinGroup(userId: number, code: string) {
   const { member, task } = await prisma.$transaction(async (tx) => {
     const [group] = await tx.$queryRaw<{ id: number }[]>`
-      SELECT id FROM "Group" WHERE code = ${code} FOR UPDATE
+      SELECT id FROM "Group" WHERE code IN (${code}, ${code.toUpperCase()}) ORDER BY code = ${code} DESC LIMIT 1 FOR UPDATE
     `;
     if (!group) throw new Error("Group not found");
     const existing = await tx.groupMember.findUnique({ where: { userId_groupId: { userId, groupId: group.id } } });
@@ -63,9 +63,9 @@ export async function leaveGroup(userId: number, groupId: number) {
   const { left, task } = await prisma.$transaction(async (tx) => {
     // Serialize concurrent departures before deciding who should be the next admin.
     await tx.$queryRaw`SELECT id FROM "Group" WHERE id = ${groupId} FOR UPDATE`;
-    const left = await tx.groupMember.delete({
-      where: { userId_groupId: { userId, groupId } },
-    });
+    const left = await tx.groupMember.findUnique({ where: { userId_groupId: { userId, groupId } } });
+    if (!left) return { left: null, task: undefined };
+    await tx.groupMember.delete({ where: { id: left.id } });
     if (left.role === "ADMIN") {
       const remainingAdmins = await tx.groupMember.count({ where: { groupId, role: "ADMIN" } });
       if (remainingAdmins === 0) {

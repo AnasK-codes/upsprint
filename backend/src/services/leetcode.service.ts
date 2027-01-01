@@ -96,7 +96,8 @@ export const fetchLeetCodeProfile = async (username: string, includeHistory = fa
       raw: data,
     };
   } catch (error: any) {
-    logger.error("LeetCode profile lookup failed", { error });
+    // A mistyped handle is routine; only real failures belong at error level.
+    logger[error instanceof Error && error.message === "User not found" ? "info" : "error"]("LeetCode profile lookup failed", { error });
     throw error;
   }
 };

@@ -62,7 +62,7 @@ function Row({ coder }: { coder: SampleCoder }) {
 /** A real leaderboard entry. The public top-N endpoint exposes the combined score and which platforms are linked. */
 function LiveRow({ entry, index }: { entry: LeaderboardEntry; index: number }) {
   const rank = entry.position ?? entry.rank ?? index + 1;
-  const linked = new Set((entry.user.accounts ?? []).map((account) => account.platform.toLowerCase()));
+  const linked = new Set(entry.user.platforms);
   const name = entry.user.name || entry.user.handle || "UpSprint coder";
   const mark = (platform: string, glyph: React.ReactNode) => (
     <span className="inline-flex items-center justify-center text-muted">{linked.has(platform) ? glyph : <span aria-label="Not linked">–</span>}</span>

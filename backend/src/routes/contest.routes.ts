@@ -31,8 +31,10 @@ const shape = (row: Awaited<ReturnType<typeof find>>[number]) => ({
 
 router.get("/", validate({ query: contestsQuery }), async (req: Request, res: Response) => {
   try {
+    const contests = (await find(req.query as unknown as Query)).map(shape);
+    // Set only once there is an answer, so an error is never cached.
     res.set("Cache-Control", "public, max-age=60");
-    res.json({ contests: (await find(req.query as unknown as Query)).map(shape) });
+    res.json({ contests });
   } catch (error) {
     logger.error("List contests error:", { error });
     res.status(500).json({ message: "Internal server error" });

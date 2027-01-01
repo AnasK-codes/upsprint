@@ -131,12 +131,16 @@ export async function createGoal(userId: number, input: GoalInput) {
   if (input.difficulty && input.platform && input.platform !== "leetcode") {
     throw new GoalError("Difficulty goals are only available for LeetCode.", 400);
   }
-  const active = await prisma.goal.findMany({ where: { userId, archivedAt: null }, select: { period: true, platform: true, difficulty: true } });
-  if (active.length >= MAX_ACTIVE_GOALS) throw new GoalError(`You can have up to ${MAX_ACTIVE_GOALS} active goals.`, 409);
-  if (active.some((goal) => goal.period === input.period && goal.platform === platform && goal.difficulty === (input.difficulty ?? null))) {
-    throw new GoalError("You already have a goal like this. Edit its target instead.", 409);
-  }
-  await prisma.goal.create({ data: { userId, period: input.period, target: input.target, platform, difficulty: input.difficulty ?? null } });
+  await prisma.$transaction(async (tx) => {
+    // Two quick clicks must not both pass the checks below.
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+    const active = await tx.goal.findMany({ where: { userId, archivedAt: null }, select: { period: true, platform: true, difficulty: true } });
+    if (active.length >= MAX_ACTIVE_GOALS) throw new GoalError(`You can have up to ${MAX_ACTIVE_GOALS} active goals.`, 409);
+    if (active.some((goal) => goal.period === input.period && goal.platform === platform && goal.difficulty === (input.difficulty ?? null))) {
+      throw new GoalError("You already have a goal like this. Edit its target instead.", 409);
+    }
+    await tx.goal.create({ data: { userId, period: input.period, target: input.target, platform, difficulty: input.difficulty ?? null } });
+  });
 }
 
 export async function updateGoalTarget(userId: number, id: number, target: number) {

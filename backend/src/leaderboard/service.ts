@@ -12,7 +12,9 @@ function present(board: Board, slot: Slot, profile: BoardProfile) {
   const { id, name, avatarUrl } = profile;
   const user = { id, name, avatarUrl };
   if (board.kind === "global") {
-    return { id: profile.leaderboard?.id ?? id, userId: id, rank, position, user,
+    return { id: profile.leaderboard?.id ?? id, userId: id, rank, position,
+      // The home page marks which platforms each coder has linked.
+      user: { ...user, platforms: profile.accounts.map(({ platform }) => platform) },
       score: profile.leaderboard?.score ?? scoreFromPoints(slot.points),
       scoreType: "normalized", updatedAt: profile.leaderboard?.updatedAt };
   }

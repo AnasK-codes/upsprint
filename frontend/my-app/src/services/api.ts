@@ -17,6 +17,8 @@ export interface LeaderboardEntry {
     batch: string | null;
     branch: string | null;
     accounts?: LinkedAccount[];
+    /** Verified platforms; sent with the global board. */
+    platforms?: string[];
     handle?: string;
   };
 }
@@ -221,6 +223,8 @@ export type NotificationPreferences = {
   reminderMinutes: number[]; types: Partial<Record<NotificationType, boolean>>; weeklyDigest: boolean;
 };
 
+export const SESSION_ENDED = "upsprint:session-ended";
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -231,19 +235,20 @@ async function request<T>(
   url: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const headers: HeadersInit = {
-    ...options.headers,
-    "Content-Type": "application/json",
-  };
-
   const res = await fetch(`${API_BASE}${url}`, {
     ...options,
-    headers,
+    // Only with a body: on a plain GET this header makes browsers ask permission with an extra request first.
+    headers: options.body ? { ...options.headers, "Content-Type": "application/json" } : options.headers,
     credentials: "include", // Important for cookies
     cache: "no-store",
+  }).catch((error: unknown) => {
+    if (options.signal?.aborted) throw error;
+    throw new ApiError("Couldn’t reach UpSprint. Check your connection and try again.", 0);
   });
 
   if (!res.ok) {
+    // The session ended somewhere else or expired. AuthProvider listens and signs this tab out.
+    if (res.status === 401 && !url.startsWith("/auth/")) window.dispatchEvent(new Event(SESSION_ENDED));
     const errorData = await res.json().catch(() => ({}));
     const message = typeof errorData.message === "string" ? errorData.message.trim() : "";
     const generic = /^(?:internal server error|server error)$/i.test(message);
