@@ -19,6 +19,17 @@ import { flushRedis, redisUrl } from "./queues/helpers.js";
 beforeEach(async () => { await resetDb(); vi.stubEnv("EVENT_BACKBONE", "on"); });
 afterEach(() => { vi.unstubAllEnvs(); });
 
+it("starts the worker side without waiting for an unreachable Kafka broker", async () => {
+  vi.stubEnv("KAFKA_BROKERS", "127.0.0.1:1");
+  const { startEventBackbone } = await import("../src/events/runtime.js");
+  const user = await prisma.user.create({ data: { email: "kafka-down@example.test" } });
+  await emitSeveral([user.id]);
+  const stop = await startEventBackbone();
+  await stop();
+  // Nothing is lost: the event is still waiting.
+  expect(await prisma.outboxEvent.count({ where: { publishedAt: null } })).toBe(1);
+}, 60_000);
+
 const emitSeveral = async (userIds: number[]) => {
   for (const userId of userIds) await prisma.$transaction((tx) => emitEvent(tx, "user.activity", userId, { currentStreak: userId, activeDays: 1 }));
 };

@@ -38,6 +38,8 @@ export class KafkaTransport implements EventTransport {
 
   private async connect() {
     if (!this.producer) {
+      // Here and not at worker start: with the broker down, events wait in the outbox and everything else runs.
+      await ensureTopics();
       // Idempotent producer: broker-side dedupe of retried sends within a session.
       const producer = getKafka().producer({ idempotent: true, maxInFlightRequests: 1 });
       await producer.connect();
