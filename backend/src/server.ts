@@ -7,6 +7,7 @@ import { closeRateLimitRedis } from "./middleware/rateLimit.middleware.js";
 import { closeQueues } from "./queues/index.js";
 import { markShuttingDown } from "./services/health.service.js";
 import { closeLeaderboardStreams } from "./leaderboard/stream.js";
+import { closeNotificationStreams } from "./notifications/stream.js";
 import logger from "./utils/logger.js";
 import { startPublicStatsRefresh } from "./services/publicStats.js";
 
@@ -14,7 +15,11 @@ const PORT = process.env.PORT || 4000;
 const SHUTDOWN_TIMEOUT_MS = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10_000;
 
 const stopPublicStats = startPublicStatsRefresh();
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, (error) => {
+  if (error) {
+    logger.error("Server could not start", { port: PORT, error });
+    process.exit(1);
+  }
   logger.info(`Server is running on port ${PORT}`);
 });
 
@@ -38,6 +43,7 @@ async function shutdown(signal: string): Promise<void> {
 
   try {
     closeLeaderboardStreams();
+    closeNotificationStreams();
     await new Promise<void>((resolve, reject) => {
       // Stops accepting new connections; callback fires once all have ended.
       server.close((err) => (err ? reject(err) : resolve()));

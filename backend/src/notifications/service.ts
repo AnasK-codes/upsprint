@@ -4,6 +4,7 @@ import prisma from "../config/db.js";
 import { getConnectedRedis } from "../config/redis.js";
 import logger from "../utils/logger.js";
 import { registry } from "../utils/metrics.js";
+import { userChannel } from "./stream.js";
 import { emailConfigured, renderEmail, sendEmail } from "./email.js";
 import { getPreferences, inQuietHours, typeEnabled, type NotificationType } from "./preferences.js";
 
@@ -11,7 +12,6 @@ const created = new Counter({ name: "upsprint_notifications_total", help: "Notif
 
 /** More than this many non-reminder notifications in an hour collapse into one roll-up. */
 export const HOURLY_LIMIT = Number(process.env.NOTIFICATION_HOURLY_LIMIT) || 6;
-export const userChannel = (userId: number) => `notifications:user:${userId}`;
 
 export type NewNotification = { type: NotificationType; title: string; body: string; url?: string; dedupeKey: string; data?: Prisma.InputJsonValue; /** Set false when a richer email is sent separately. */ email?: boolean };
 

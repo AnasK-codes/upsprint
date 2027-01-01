@@ -1,17 +1,15 @@
 import { Router, type Response } from "express";
 import prisma from "../config/db.js";
-import { getConnectedRedis } from "../config/redis.js";
 import { authenticate, type AuthRequest } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import { getPreferences } from "../notifications/preferences.js";
 import { syncUserReminders } from "../notifications/reminders.js";
-import { userChannel } from "../notifications/service.js";
+import { notificationStream, unreadCount } from "../notifications/stream.js";
 import logger from "../utils/logger.js";
 import { markReadBody, notificationsQuery, preferencesBody } from "../validation/schemas.js";
 
 const router = Router();
 const fail = (res: Response, error: unknown, label: string) => { logger.error(label, { error }); res.status(500).json({ message: "Internal server error" }); };
-const unreadCount = (userId: number) => prisma.notification.count({ where: { userId, readAt: null } });
 
 router.get("/", authenticate, validate({ query: notificationsQuery }), async (req: AuthRequest, res) => {
   try {
@@ -52,24 +50,6 @@ router.put("/preferences", authenticate, validate({ body: preferencesBody }), as
   } catch (error) { fail(res, error, "Update preferences error:"); }
 });
 
-/** Server-sent events: the unread count now, and again whenever something new arrives. Clients also poll. */
-router.get("/stream", authenticate, async (req: AuthRequest, res) => {
-  const userId = req.userId!;
-  res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
-  res.flushHeaders();
-  const send = async () => { res.write(`event: unread\ndata: ${JSON.stringify({ unread: await unreadCount(userId) })}\n\n`); };
-  await send().catch(() => undefined);
-  const heartbeat = setInterval(() => res.write(": keep-alive\n\n"), 25_000);
-  let subscriber: Awaited<ReturnType<typeof getConnectedRedis>> | undefined;
-  if (process.env.REDIS_URL) {
-    try {
-      subscriber = (await getConnectedRedis()).duplicate();
-      subscriber.on("error", () => undefined);
-      await subscriber.subscribe(userChannel(userId));
-      subscriber.on("message", () => { void send().catch(() => undefined); });
-    } catch (error) { logger.warn("Notification stream subscribe failed", { error }); }
-  }
-  req.on("close", () => { clearInterval(heartbeat); subscriber?.disconnect(); });
-});
+router.get("/stream", authenticate, notificationStream);
 
 export default router;

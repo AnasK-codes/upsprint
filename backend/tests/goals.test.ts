@@ -135,6 +135,14 @@ describe("goal endpoints", () => {
     expect(await prisma.goal.count({ where: { id, archivedAt: { not: null } } })).toBe(1);
   });
 
+  it("creates one goal when the same request arrives several times at once", async () => {
+    const { userId, cookie } = await userWith();
+    const add = () => request(app).post("/users/me/goals").set("Cookie", cookie).set("Origin", ORIGIN).send({ period: "DAILY", target: 2 });
+    const statuses = (await Promise.all([add(), add(), add(), add()])).map((res) => res.status).sort();
+    expect(statuses.filter((status) => status === 409)).toHaveLength(3);
+    expect(await prisma.goal.count({ where: { userId } })).toBe(1);
+  });
+
   it("limits active goals and keeps other people's goals out of reach", async () => {
     const { userId, cookie } = await userWith();
     const other = await userWith("UTC", "other@example.test");

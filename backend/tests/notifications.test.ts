@@ -10,6 +10,8 @@ import { rankMessage } from "../src/notifications/consumer.js";
 import { renderEmail } from "../src/notifications/email.js";
 import { inQuietHours } from "../src/notifications/preferences.js";
 import { cancelRemindersForCancelledContests, dispatchReminders, generateReminders, syncUserReminders } from "../src/notifications/reminders.js";
+import { closeNotificationStreams } from "../src/notifications/stream.js";
+import { closeRedis } from "../src/config/redis.js";
 import { dispatchEmails, HOURLY_LIMIT, notify } from "../src/notifications/service.js";
 import { runNotifyTick } from "../src/notifications/tick.js";
 import { app, ORIGIN, prisma, resetDb } from "./helpers.js";
@@ -393,6 +395,33 @@ describe("notification API", () => {
     expect((await put({ ...good, quietStart: 2000 })).status).toBe(400);
     expect((await put({ ...good, followedPlatforms: ["hackerrank"] })).status).toBe(400);
     expect((await put({ ...good, types: { nonsense: true } })).status).toBe(400);
+  });
+
+  it("pushes a new notification to an open stream, and ends the stream on shutdown", async () => {
+    vi.stubEnv("REDIS_URL", process.env.TEST_REDIS_URL!);
+    const user = await makeUser();
+    const server = app.listen(0);
+    try {
+      const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/notifications/stream`, { headers: { Cookie: as(user.id) } });
+      const reader = res.body!.getReader();
+      const next = async () => new TextDecoder().decode((await reader.read()).value);
+      expect(await next()).toContain('"unread":0');
+      // The subscription is set up in the background, so repeat until it is live.
+      let seen = "";
+      const read = (async () => { seen = await next(); })();
+      for (let i = 0; i < 40 && !seen; i++) {
+        await notify(user.id, { type: "contest.reminder", title: "t", body: "b", dedupeKey: `live${i}` });
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      await read;
+      expect(seen).toMatch(/event: unread\ndata: {"unread":[1-9]/);
+      closeNotificationStreams();
+      for (;;) if ((await reader.read()).done) break;
+    } finally {
+      closeNotificationStreams();
+      server.close();
+      await closeRedis();
+    }
   });
 
   it("streams the unread count over server-sent events", async () => {

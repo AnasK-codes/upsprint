@@ -1,6 +1,6 @@
 import { runContestSync } from "../contests/sync.js";
 import { runNotifyTick } from "../notifications/tick.js";
-import { enqueueDigests, processDigestJob } from "../digest/service.js";
+import { processDigestJob, runDigestFanout } from "../digest/service.js";
 import { publishAccountStatus } from "../leaderboard/events.js";
 import { UnrecoverableError, Worker, type Job } from "bullmq";
 import prisma from "../config/db.js";
@@ -187,7 +187,7 @@ export function startWorkers(): WorkerHandle {
       if (job.name === "maintain-stats-partitions") return runPartitionMaintenance();
       if (job.name === "contest-sync") return runContestSync();
       if (job.name === "notify-tick") return runNotifyTick();
-      if (job.name === "digest-fanout") return enqueueDigests();
+      if (job.name === "digest-fanout") return runDigestFanout();
       return runSchedulerTick();
     }), {
     connection: bullConnection(),

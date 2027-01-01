@@ -142,6 +142,29 @@ describe("sessions and input", () => {
     }
   });
 
+  it("counts only failed sign-ins towards the limit", async () => {
+    await post("/auth/register", { email: "lab@example.test", password: "password123" });
+    for (let i = 0; i < 12; i++) expect((await post("/auth/login", { email: "lab@example.test", password: "password123" })).status).toBe(200);
+    for (let i = 0; i < 10; i++) expect((await post("/auth/login", { email: "lab@example.test", password: "wrong-password" })).status).toBe(401);
+    expect((await post("/auth/login", { email: "lab@example.test", password: "wrong-password" })).status).toBe(429);
+  });
+
+  it("does not let a failed contest list be cached", async () => {
+    vi.spyOn(prisma.contest, "findMany").mockRejectedValue(new Error("database is down"));
+    const res = await request(app).get("/contests");
+    expect(res.status).toBe(500);
+    expect(res.headers["cache-control"] ?? "").not.toContain("public");
+  });
+
+  it("lists only current accounts as recent activity, counted as submissions", async () => {
+    const { userId, cookie } = await createUserWithCookie();
+    const now = await prisma.linkedAccount.create({ data: { userId, platform: "leetcode", username: "now" } });
+    await prisma.linkedAccount.create({ data: { userId, platform: "codeforces", username: "old", archivedAt: new Date() } });
+    await prisma.dailyActivity.create({ data: { linkedAccountId: now.id, date: new Date("2026-02-01"), count: 1 } });
+    const { body } = await request(app).get("/users/activity").set("Cookie", cookie).expect(200);
+    expect(body.map((row: { title: string }) => row.title).sort()).toEqual(["1 submission", "Connected leetcode"]);
+  });
+
   it("sends a failed Google sign-in back to the login page", async () => {
     const res = await request(app).get("/auth/google/callback?state=evil").set("Cookie", "oauth_state=abc");
     expect(res.status).toBe(302);

@@ -6,7 +6,10 @@ import logger from "../utils/logger.js";
 import { prismaQueryDuration } from "../utils/metrics.js";
 const { Pool } = pg;
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Without a limit, requests wait forever for a connection while the database is unreachable.
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
+// An idle connection dropped by the server is reported here; unhandled, it would end the process.
+pool.on("error", (error) => logger.warn("Idle database connection lost", { error: error.message }));
 const adapter = new PrismaPg(pool);
 
 const log = [

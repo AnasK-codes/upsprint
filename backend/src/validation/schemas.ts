@@ -98,6 +98,7 @@ export const topNParams = z.object({ n: z.coerce.number().int().min(1).transform
 export const createGroupBody = z.object({
   name: z
     .string({ error: "Group name is required" })
+    .trim()
     .min(1, "Group name is required")
     .min(3, "Name must be between 3 and 50 characters")
     .max(50, "Name must be between 3 and 50 characters"),

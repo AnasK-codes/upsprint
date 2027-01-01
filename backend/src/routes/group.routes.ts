@@ -103,7 +103,7 @@ router.post("/:groupId/leave", authenticate, validate({ params: groupIdParams })
     const userId = req.userId;
     const groupId = Number(req.params.groupId);
 
-    await leaveGroup(userId, groupId);
+    if (!await leaveGroup(userId, groupId)) return res.status(404).json({ message: "You are not a member of this group" });
     res.json({ message: "Left group successfully" });
   } catch (err) {
     logger.error("POST /groups/:groupId/leave error:", { error: err });

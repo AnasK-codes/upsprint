@@ -5,6 +5,7 @@ import { app, createAdminWithCookie, createUserWithCookie, prisma, resetDb } fro
 import { getQueue, getQueueCounts, type QueueCounts } from "../../src/queues/index.js";
 import { syncQueueName } from "../../src/queues/config.js";
 import { enqueueAllSyncs, registerSchedules, runSchedulerTick } from "../../src/queues/scheduler.js";
+import { catchUpMissedRuns } from "../../src/queues/catchUp.js";
 import { createSyncWorker, reconcileBreakerPauses, startWorkers } from "../../src/queues/workers.js";
 import { closeRedis } from "../../src/config/redis.js";
 import {
@@ -243,6 +244,28 @@ describe("circuit breaker", () => {
 });
 
 describe("recovery", () => {
+  it("queues the scheduled jobs that fell due while no worker was running, once", async () => {
+    const wednesday = Date.parse("2027-01-06T07:00:00Z");
+    const ran = (jobName: string, startedAt: string, status = "success") => prisma.jobRun.create({ data: { jobName, status, startedAt: new Date(startedAt) } });
+    await ran("snapshot", "2027-01-05T18:00:00Z"); // the 00:00 and 06:00 ticks were missed
+    await ran("contest-sync", "2027-01-06T06:05:00Z"); // up to date
+    await ran("stats-partitions", "2027-01-06T02:15:00Z", "failed"); // tried, but not done
+    await ran("leaderboard", "2027-01-04T01:00:00Z");
+    expect(await catchUpMissedRuns(wednesday)).toEqual(["tick", "maintain-stats-partitions", "rebuild"]);
+    await catchUpMissedRuns(wednesday);
+    expect(total((await getQueueCounts()).scheduler)).toBe(2);
+    expect(total((await getQueueCounts()).leaderboard)).toBe(1);
+  });
+
+  it("sends a missed weekly digest up to two days late, not later", async () => {
+    for (const jobName of ["snapshot", "contest-sync", "stats-partitions", "leaderboard"]) {
+      await prisma.jobRun.create({ data: { jobName, status: "success", startedAt: new Date("2027-02-01T00:00:00Z") } });
+    }
+    expect(await catchUpMissedRuns(Date.parse("2027-01-04T03:00:00Z"))).toEqual([]);
+    expect(await catchUpMissedRuns(Date.parse("2027-01-05T09:00:00Z"))).toEqual(["digest-fanout"]);
+    expect(await catchUpMissedRuns(Date.parse("2027-01-07T09:00:00Z"))).toEqual([]);
+  });
+
   it("resumes a queue whose breaker cooldown was still running at restart", async () => {
     const queue = getQueue(syncQueueName("leetcode"));
     await queue.pause();

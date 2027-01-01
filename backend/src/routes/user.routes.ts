@@ -21,7 +21,7 @@ router.post("/accounts/check", authenticate, handleCheckLimiter, validate({ body
 router.patch("/leaderboard-visibility", authenticate, validate({ body: visibilityBody }), updateLeaderboardVisibility);
 
 /* POST connect a coding account */
-router.post("/accounts/connect", authenticate, validate({ body: connectAccountBody }), connectAccount);
+router.post("/accounts/connect", authenticate, handleCheckLimiter, validate({ body: connectAccountBody }), connectAccount);
 
 router.patch("/accounts/:id/handle", authenticate, ownershipLimiter,
   validate({ params: idParams, body: changeAccountHandleBody }), changeAccountHandle);

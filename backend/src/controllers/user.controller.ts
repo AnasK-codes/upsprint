@@ -283,7 +283,7 @@ export const getAccounts = async (req: AuthRequest, res: Response) => {
 export const getUserActivity = async (req: AuthRequest, res: Response) => {
   try {
     const accounts = await prisma.linkedAccount.findMany({
-      where: { userId: req.userId },
+      where: { userId: req.userId, archivedAt: null },
       select: { id: true, platform: true, username: true, createdAt: true }
     });
 
@@ -291,7 +291,7 @@ export const getUserActivity = async (req: AuthRequest, res: Response) => {
 
     // Fetch daily activities (problems solved)
     const dailyActivities = await prisma.dailyActivity.findMany({
-      where: { linkedAccountId: { in: accountIds } },
+      where: { linkedAccountId: { in: accountIds }, count: { gt: 0 } },
       orderBy: { date: 'desc' },
       take: 20
     });
@@ -302,7 +302,8 @@ export const getUserActivity = async (req: AuthRequest, res: Response) => {
       return {
         id: `daily-${activity.id}`,
         type: 'solve', // Icon type
-        title: `Solved ${activity.count} problems`,
+        // The platforms report submissions per day, not distinct problems.
+        title: `${activity.count} submission${activity.count === 1 ? "" : "s"}`,
         description: `${account?.platform} (${account?.username})`,
         date: activity.date.toISOString(), // Send ISO date, let frontend format
         timestamp: activity.date.getTime()
