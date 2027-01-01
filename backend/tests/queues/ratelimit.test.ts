@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { connect, createServer, type AddressInfo, type Socket } from "node:net";
 import express from "express";
 import request from "supertest";
 import { flushRedis, redisUrl } from "./helpers.js";
@@ -30,6 +31,34 @@ describe("Redis-backed API rate limiting", () => {
     expect((await request(r1.app).get("/x")).status).toBe(429);
 
     await Promise.all([r1.close(), r2.close()]);
+  });
+
+  it("does not hold requests up after the Redis connection is lost", async () => {
+    await flushRedis();
+    let paused = false;
+    const sockets = new Set<Socket>();
+    const target = new URL(redisUrl());
+    const proxy = createServer((socket) => {
+      sockets.add(socket);
+      if (paused) return; // accepts the connection but never answers, like a proxy whose Redis is gone
+      const upstream = connect(Number(target.port), target.hostname);
+      socket.on("error", () => upstream.destroy()).on("close", () => upstream.destroy());
+      upstream.on("error", () => socket.destroy());
+      socket.pipe(upstream).pipe(socket);
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+    vi.stubEnv("REDIS_URL", `redis://127.0.0.1:${(proxy.address() as AddressInfo).port}`);
+    const r = await replica();
+    expect((await request(r.app).get("/x")).status).toBe(200);
+    paused = true;
+    for (const socket of sockets) socket.destroy();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const started = Date.now();
+    expect((await request(r.app).get("/x")).status).toBe(200);
+    expect(Date.now() - started).toBeLessThan(1_000);
+    for (const socket of sockets) socket.destroy();
+    proxy.close();
+    await r.close();
   });
 
   it("lets requests through when Redis is unreachable", async () => {

@@ -7,6 +7,7 @@ import { clientIp } from "../utils/clientIp.js";
 import logger from "../utils/logger.js";
 
 let client: Redis | null = null;
+let everReady = false;
 
 /**
  * With REDIS_URL set, limiter counters live in Redis so limits hold across API
@@ -19,12 +20,18 @@ function store(prefix: string): RedisStore | undefined {
   if (!url) return undefined;
   if (!client) {
     client = new Redis(url, { maxRetriesPerRequest: 1, connectTimeout: 2_000, commandTimeout: 2_000 });
+    client.on("ready", () => { everReady = true; });
     client.on("error", (err: Error) => logger.warn("Rate limit Redis error", { error: err.message }));
   }
   const c = client;
   return new RedisStore({
     prefix: `upsprint:rl:${prefix}:`,
-    sendCommand: (...args: string[]) => c.call(args[0], ...args.slice(1)) as Promise<any>,
+    sendCommand: async (...args: string[]) => {
+      // Commands queue while the first connection opens. Once an established one is lost, fail at once:
+      // queueing made every request wait for the command timeout during a Redis outage.
+      if (everReady && c.status !== "ready") throw new Error("Rate limit Redis is not connected");
+      return c.call(args[0], ...args.slice(1)) as Promise<any>;
+    },
   });
 }
 
