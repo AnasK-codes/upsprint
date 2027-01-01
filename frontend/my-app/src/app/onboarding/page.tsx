@@ -18,7 +18,7 @@ import { cn } from "@/utils/cn";
 
 const steps = [
   { label: "Basics", title: "Set up your profile", detail: "Add the details that help classmates find you." },
-  { label: "Platforms", title: "Link your coding platforms", detail: "UpSprint imports your activity privately. Verify ownership to count it in rankings." },
+  { label: "Platforms", title: "Link your coding platforms", detail: "Link a handle, then verify it’s yours. UpSprint imports your stats once it’s verified." },
   { label: "Group", title: "Find your study group", detail: "Join with an invite or create a private leaderboard for your group." },
   { label: "Profile", title: "Open your profile", detail: "Your profile brings together your connected platforms, activity, and ranking settings." },
 ];
@@ -133,7 +133,10 @@ function SetupWizard({ initialProfile }: { initialProfile: UserProfile }) {
       const updated = await api.updateProfile({
         name, batch: String(fields.get("batch")).trim() || null, branch: String(fields.get("branch")) || null,
       });
-      setProfile(updated);
+      // Accounts start in UTC, which would end streak days, goals and contest times at the wrong hour.
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const unset = updated.timezone === "UTC" && zone && zone !== "UTC";
+      setProfile(unset ? await api.updateProfile({ timezone: zone }).catch(() => updated) : updated);
     });
   }
 
