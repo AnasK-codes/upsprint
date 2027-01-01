@@ -115,6 +115,7 @@ describe("Phase 4 leaderboard projection", () => {
   it("updates filters and group membership, and safeguards privacy before a projection catches up", async () => {
     const { user, account } = await seedRankedUser({ email: "member@example.test", rating: 1700, batch: "2026" });
     const admin = await seedRankedUser({ email: "admin@example.test", rating: 1000 });
+    await prisma.user.update({ where: { id: admin.user.id }, data: { googleId: "google-admin" } });
     await prisma.user.update({ where: { id: user.id }, data: { branch: "CSE" } });
     const cookie = `token=${generateToken(user.id)}`;
     const adminCookie = `token=${generateToken(admin.user.id)}`;

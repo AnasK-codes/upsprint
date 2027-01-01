@@ -66,6 +66,11 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
     }
 
     const userId = req.userId!;
+    // Node knows a few old zone names PostgreSQL does not, and a stored one would break queries that group days.
+    if (timezone) {
+      const known = await prisma.$queryRaw<unknown[]>`SELECT 1 FROM pg_timezone_names WHERE lower(name) = lower(${timezone})`;
+      if (!known.length) return res.status(400).json({ message: "Use an IANA timezone such as Asia/Kolkata" });
+    }
     const { user, task } = await prisma.$transaction(async (tx) => {
       const previous = await tx.user.findUniqueOrThrow({
         where: { id: userId }, select: { name: true, batch: true, branch: true, avatarUrl: true, timezone: true },

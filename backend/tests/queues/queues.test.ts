@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import { app, createUserWithCookie, prisma, resetDb } from "../helpers.js";
+import { app, createAdminWithCookie, createUserWithCookie, prisma, resetDb } from "../helpers.js";
 import { getQueue, getQueueCounts, type QueueCounts } from "../../src/queues/index.js";
 import { enqueueAllSyncs, registerSchedules, runSchedulerTick } from "../../src/queues/scheduler.js";
 import { createSyncWorker, reconcileBreakerPauses, startWorkers } from "../../src/queues/workers.js";
@@ -264,7 +264,7 @@ describe("admin visibility", () => {
   });
 
   it("GET /admin/jobs/summary includes per-queue counts, including failed (DLQ)", async () => {
-    const { cookie } = await createUserWithCookie("admin@example.test");
+    const { cookie } = await createAdminWithCookie();
     const [acc] = await seedAccounts("leetcode", 1, "nouser_adm");
     track(createSyncWorker("leetcode").worker);
     await getQueue("sync-leetcode").add("sync", { accountId: acc.id, window: 1 });
@@ -286,7 +286,7 @@ describe("admin visibility", () => {
     const user = await createUserWithCookie("someone@example.test");
     expect((await request(app).get("/admin/queues").set("Cookie", user.cookie)).status).toBe(403);
 
-    const admin = await createUserWithCookie("admin@example.test");
+    const admin = await createAdminWithCookie();
     const res = await request(app).get("/admin/queues").set("Cookie", admin.cookie);
     expect(res.status).toBe(200);
     expect(res.text).toContain("<html");

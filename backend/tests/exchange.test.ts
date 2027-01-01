@@ -104,6 +104,7 @@ describe("GET /auth/google/callback", () => {
     const res = await request(app)
       .get("/auth/google/callback?state=evil")
       .set("Cookie", "oauth_state=abc");
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe(`${ORIGIN}/login?error=oauth`);
   });
 });

@@ -15,6 +15,13 @@ export async function createUserWithCookie(email = "user@example.test") {
   return { userId: user.id, cookie: `token=${generateToken(user.id)}` };
 }
 
+/** An admin: the address is in ADMIN_EMAILS and Google has confirmed it. */
+export async function createAdminWithCookie() {
+  const admin = await createUserWithCookie("admin@example.test");
+  await prisma.user.update({ where: { id: admin.userId }, data: { googleId: "google-admin" } });
+  return admin;
+}
+
 /** Empty every table (except Prisma's migration table). */
 export async function resetDb() {
   // Ids restart from 1, so cached session versions must not survive a reset.

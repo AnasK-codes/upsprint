@@ -7,7 +7,7 @@ import { enqueueDigests, processDigestJob, quietDelayMs, weekStartOf } from "../
 import { closeRedis } from "../src/config/redis.js";
 import { closeQueues, getQueue } from "../src/queues/index.js";
 import { DIGEST_QUEUE } from "../src/queues/config.js";
-import { app, createUserWithCookie, prisma, resetDb } from "./helpers.js";
+import { app, createAdminWithCookie, createUserWithCookie, prisma, resetDb } from "./helpers.js";
 import { redisUrl, resetQueues } from "./queues/helpers.js";
 
 const DAY = 86_400_000;
@@ -253,7 +253,7 @@ describe("GET /admin/digest/preview", () => {
     const post = vi.spyOn(axios, "post").mockResolvedValue({ data: {} });
     const { user } = await makeUser("a@example.test", { score: 10 });
     const member = await createUserWithCookie("member@example.test");
-    const admin = await createUserWithCookie("admin@example.test");
+    const admin = await createAdminWithCookie();
 
     await request(app).get(`/admin/digest/preview?userId=${user.id}`).expect(401);
     await request(app).get(`/admin/digest/preview?userId=${user.id}`).set("Cookie", member.cookie).expect(403);
