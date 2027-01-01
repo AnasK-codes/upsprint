@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import { MarketingFooter } from "@/components/MarketingFooter";
 
@@ -12,6 +13,7 @@ import { MarketingFooter } from "@/components/MarketingFooter";
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const segment = useSelectedLayoutSegment();
+  const { unreachable } = useAuth();
   const notFound = segment === "/_not-found";
   // Not the pathname: when Vercel regenerates the cached home page it reports "/index", which
   // rendered the app navigation into the landing page and broke hydration.
@@ -29,6 +31,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div data-bg={bg} className="solar-canvas solar-app flex flex-1 flex-col">
       <Navbar />
+      {unreachable && <p role="status" className="relative z-10 mx-auto mt-4 rounded-full solar-panel px-4 py-2 text-sm text-ink">UpSprint isn’t responding yet. Trying again…</p>}
       <main id="main-content" tabIndex={-1} className="relative z-10 w-full flex-1 scroll-mt-24">{children}</main>
       <MarketingFooter />
     </div>

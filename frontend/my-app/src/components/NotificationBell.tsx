@@ -13,19 +13,23 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let closed = false;
     const poll = () => api.getNotifications({ limit: 1 }).then((data) => { if (!closed) setUnread(data.unread); }).catch(() => undefined);
     void poll();
-    const timer = setInterval(poll, 60_000);
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void poll(); }, 60_000);
     const stop = openVisibleStream("/notifications/stream", {
       unread: (event) => setUnread(JSON.parse(event.data).unread),
     });
     return () => { closed = true; clearInterval(timer); stop(); };
   }, []);
 
-  const load = useCallback(() => { api.getNotifications({ limit: 8 }).then((data) => { setItems(data.notifications); setUnread(data.unread); }).catch(() => setItems([])); }, []);
+  const load = useCallback(() => {
+    api.getNotifications({ limit: 8 }).then((data) => { setFailed(false); setItems(data.notifications); setUnread(data.unread); }).catch(() => setFailed(true));
+  }, []);
+  const markAllRead = () => { api.markNotificationsRead({ all: true }).then((r) => { setUnread(r.unread); load(); }).catch(() => setFailed(true)); };
   useEffect(() => { if (open) load(); }, [open, load]);
 
   return (
@@ -39,10 +43,11 @@ export function NotificationBell() {
       <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-1.5rem)]">
         <div className="flex items-center justify-between px-2 py-1.5">
           <DropdownMenuLabel className="p-0">Notifications</DropdownMenuLabel>
-          {unread > 0 && <button className="text-xs font-semibold text-muted underline hover:text-ink" onClick={() => { void api.markNotificationsRead({ all: true }).then((r) => { setUnread(r.unread); load(); }); }}>Mark all read</button>}
+          {unread > 0 && <button className="text-xs font-semibold text-muted underline hover:text-ink" onClick={markAllRead}>Mark all read</button>}
         </div>
         <DropdownMenuSeparator />
-        {items === null ? <RowsSkeleton label="Loading notifications" className="p-1" />
+        {failed ? <p role="alert" className="px-3 py-4 text-sm text-danger">Couldn’t update notifications. <button className="underline" onClick={load}>Try again</button></p>
+          : items === null ? <RowsSkeleton label="Loading notifications" className="p-1" />
           : items.length === 0 ? <p className="px-3 py-4 text-sm text-muted">You’re all caught up.</p>
           : <ul className="max-h-80 overflow-y-auto">{items.map((item) => (
             <li key={item.id}>
